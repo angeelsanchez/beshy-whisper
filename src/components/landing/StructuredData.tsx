@@ -1,4 +1,5 @@
 import { BASE_URL } from '@/lib/constants';
+import { PLANS } from '@/lib/pricing';
 
 interface FAQItem {
   readonly question: string;
@@ -44,7 +45,7 @@ const FAQ_DATA: readonly FAQItem[] = [
   {
     question: '¿Beshy Whisper es gratuito?',
     answer:
-      'Sí, Beshy Whisper es completamente gratuito. No hay costos ocultos ni suscripciones premium.',
+      'El journaling, la comunidad y tu racha son gratis para siempre. Los planes de pago opcionales (Plus y Pro) desbloquean hábitos ilimitados, analítica completa y creación de comunidad, con 14 días de prueba gratis.',
   },
 ];
 
@@ -58,11 +59,13 @@ export default function StructuredData() {
       'Aplicación de journaling diario anónimo para bienestar y reflexión personal. Escribe susurros, conecta con la comunidad y trackea hábitos.',
     applicationCategory: 'LifestyleApplication',
     operatingSystem: 'Web',
-    offers: {
+    offers: PLANS.map((plan) => ({
       '@type': 'Offer',
-      price: '0',
+      name: plan.name,
+      price: plan.price ? plan.price.monthly.toFixed(2) : '0',
       priceCurrency: 'EUR',
-    },
+      description: plan.tagline,
+    })),
     inLanguage: 'es',
     author: {
       '@type': 'Organization',

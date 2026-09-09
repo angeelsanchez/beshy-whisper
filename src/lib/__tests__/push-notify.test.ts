@@ -37,6 +37,7 @@ beforeEach(() => {
   process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY = 'test-public-key';
   process.env.VAPID_PRIVATE_KEY = 'test-private-key';
   process.env.VAPID_EMAIL = 'mailto:test@test.com';
+  delete process.env.PUSH_ENABLED;
   mockQueryBuilder.select.mockReturnValue(mockQueryBuilder);
   mockQueryBuilder.eq.mockReturnValue(mockQueryBuilder);
   mockQueryBuilder.delete.mockReturnValue(mockQueryBuilder);
@@ -46,7 +47,7 @@ afterAll(() => {
   process.env = originalEnv;
 });
 
-import { sendPushToUser } from '../push-notify';
+import { sendPushToUser, isPushEnabled } from '../push-notify';
 import { supabaseAdmin } from '@/lib/supabase-admin';
 import { logger } from '@/lib/logger';
 
@@ -56,7 +57,32 @@ const payload = {
   tag: 'test-tag',
 };
 
+describe('isPushEnabled', () => {
+  it('is true by default', () => {
+    expect(isPushEnabled()).toBe(true);
+  });
+
+  it('is false when PUSH_ENABLED=false', () => {
+    process.env.PUSH_ENABLED = 'false';
+    expect(isPushEnabled()).toBe(false);
+  });
+});
+
 describe('sendPushToUser', () => {
+  it('skips sending when PUSH_ENABLED=false, without checking VAPID', async () => {
+    process.env.PUSH_ENABLED = 'false';
+    delete process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
+
+    const result = await sendPushToUser('user-1', payload);
+
+    expect(result).toBe(false);
+    expect(logger.info).toHaveBeenCalledWith(
+      'Push notification skipped (PUSH_ENABLED=false)',
+      { userId: 'user-1', tag: 'test-tag' }
+    );
+    expect(supabaseAdmin.from).not.toHaveBeenCalled();
+  });
+
   it('returns false when VAPID keys are not configured', async () => {
     delete process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
 

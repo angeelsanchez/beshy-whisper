@@ -1,6 +1,11 @@
 import { withSentryConfig } from '@sentry/nextjs';
 import type { NextConfig } from "next";
 
+const DEFAULT_SUPABASE_HOSTNAME = 'jpjvphycemtihwzrsgoa.supabase.co';
+const SUPABASE_HOSTNAME = process.env.NEXT_PUBLIC_SUPABASE_URL
+  ? new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).hostname
+  : DEFAULT_SUPABASE_HOSTNAME;
+
 const nextConfig: NextConfig = {
   output: 'standalone',
   reactStrictMode: true,
@@ -19,7 +24,7 @@ const nextConfig: NextConfig = {
       },
       {
         protocol: 'https',
-        hostname: 'jpjvphycemtihwzrsgoa.supabase.co',
+        hostname: SUPABASE_HOSTNAME,
         pathname: '/storage/v1/object/public/**',
       },
     ],
@@ -80,7 +85,7 @@ const nextConfig: NextConfig = {
               "default-src 'self'",
               "script-src 'self' 'unsafe-eval' 'unsafe-inline' https://www.google.com https://www.gstatic.com https://www.googletagmanager.com https://*.sentry-cdn.com",
               "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-              "img-src 'self' data: blob: https://lh3.googleusercontent.com https://jpjvphycemtihwzrsgoa.supabase.co",
+              `img-src 'self' data: blob: https://lh3.googleusercontent.com https://${SUPABASE_HOSTNAME}`,
               "font-src 'self' https://fonts.gstatic.com",
               "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://www.google.com https://fcm.googleapis.com https://www.google-analytics.com https://www.googletagmanager.com https://*.ingest.sentry.io https://*.ingest.de.sentry.io",
               "frame-src 'self' https://www.google.com",

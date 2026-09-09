@@ -3,6 +3,7 @@ import Script from "next/script";
 import "./globals.css";
 import { Montserrat } from "next/font/google";
 import { Providers } from "./providers";
+import { BASE_URL, IS_STAGING } from "@/lib/constants";
 
 const GA_MEASUREMENT_ID = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID;
 
@@ -14,7 +15,7 @@ const montserrat = Montserrat({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://whisper.beshy.es"),
+  metadataBase: new URL(BASE_URL),
   title: {
     default: "BESHY Whisper - Journaling Diario Anónimo",
     template: "%s | BESHY Whisper",
@@ -47,7 +48,7 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     locale: "es_ES",
-    url: "https://whisper.beshy.es",
+    url: BASE_URL,
     siteName: "BESHY Whisper",
     title: "BESHY Whisper - Journaling Diario Anónimo",
     description:
@@ -59,19 +60,21 @@ export const metadata: Metadata = {
     description:
       "Transforma tu vida con journaling diario. Escribe susurros anónimos, conecta con otros y construye hábitos de bienestar.",
   },
-  robots: {
-    index: true,
-    follow: true,
-    googleBot: {
-      index: true,
-      follow: true,
-      "max-video-preview": -1,
-      "max-image-preview": "large",
-      "max-snippet": -1,
-    },
-  },
+  robots: IS_STAGING
+    ? { index: false, follow: false }
+    : {
+        index: true,
+        follow: true,
+        googleBot: {
+          index: true,
+          follow: true,
+          "max-video-preview": -1,
+          "max-image-preview": "large",
+          "max-snippet": -1,
+        },
+      },
   alternates: {
-    canonical: "https://whisper.beshy.es",
+    canonical: BASE_URL,
   },
   verification: {
     google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION ?? "",

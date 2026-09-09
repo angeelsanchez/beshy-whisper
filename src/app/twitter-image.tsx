@@ -1,4 +1,5 @@
 import { ImageResponse } from 'next/og';
+import { BASE_URL } from '@/lib/constants';
 
 export const runtime = 'edge';
 
@@ -120,7 +121,7 @@ export default function TwitterImage(): ImageResponse {
             opacity: 0.5,
           }}
         >
-          whisper.beshy.es
+          {new URL(BASE_URL).hostname}
         </div>
       </div>
     ),

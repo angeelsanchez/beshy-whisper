@@ -1,8 +1,13 @@
 import type { MetadataRoute } from 'next';
-
-const BASE_URL = 'https://whisper.beshy.es';
+import { BASE_URL, IS_STAGING } from '@/lib/constants';
 
 export default function robots(): MetadataRoute.Robots {
+  if (IS_STAGING) {
+    return {
+      rules: [{ userAgent: '*', disallow: ['/'] }],
+    };
+  }
+
   return {
     rules: [
       {

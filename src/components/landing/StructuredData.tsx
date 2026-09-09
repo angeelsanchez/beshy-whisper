@@ -1,3 +1,5 @@
+import { BASE_URL } from '@/lib/constants';
+
 interface FAQItem {
   readonly question: string;
   readonly answer: string;
@@ -51,7 +53,7 @@ export default function StructuredData() {
     '@context': 'https://schema.org',
     '@type': 'WebApplication',
     name: 'Beshy Whisper',
-    url: 'https://whisper.beshy.es',
+    url: BASE_URL,
     description:
       'Aplicación de journaling diario anónimo para bienestar y reflexión personal. Escribe susurros, conecta con la comunidad y trackea hábitos.',
     applicationCategory: 'LifestyleApplication',
@@ -65,7 +67,7 @@ export default function StructuredData() {
     author: {
       '@type': 'Organization',
       name: 'Beshy Whisper',
-      url: 'https://whisper.beshy.es',
+      url: BASE_URL,
     },
   };
 

@@ -30,10 +30,19 @@ export function ensureVapidConfigured(): boolean {
   return true;
 }
 
+export function isPushEnabled(): boolean {
+  return process.env.PUSH_ENABLED !== 'false';
+}
+
 export async function sendPushToUser(
   userId: string,
   payload: PushPayload
 ): Promise<boolean> {
+  if (!isPushEnabled()) {
+    logger.info('Push notification skipped (PUSH_ENABLED=false)', { userId, tag: payload.tag });
+    return false;
+  }
+
   if (!ensureVapidConfigured()) return false;
 
   const { data: token, error: tokenError } = await supabaseAdmin

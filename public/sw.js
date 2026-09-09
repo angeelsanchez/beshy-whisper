@@ -1,4 +1,6 @@
-const CACHE_NAME = 'beshy-v1';
+const CACHE_NAME = 'beshy-v4';
+const DEDUP_CACHE = 'notification-dedup';
+const DEDUP_WINDOW_MS = 60000;
 
 const PRECACHE_URLS = [
   '/offline.html',
@@ -41,7 +43,9 @@ globalThis.addEventListener('activate', (event) => {
     caches.keys()
       .then((names) =>
         Promise.all(
-          names.filter((name) => name !== CACHE_NAME).map((name) => caches.delete(name))
+          names
+            .filter((name) => name !== CACHE_NAME && name !== DEDUP_CACHE)
+            .map((name) => caches.delete(name))
         )
       )
       .then(() => globalThis.clients.claim())
@@ -92,28 +96,46 @@ globalThis.addEventListener('fetch', (event) => {
   }
 });
 
-// ─── Push notifications ───
+// ─── Push notifications (with dedup guard) ───
 globalThis.addEventListener('push', (event) => {
   if (!event.data) return;
 
+  let data;
   try {
-    const data = event.data.json();
-
-    const options = {
-      body: data.body || 'Nueva notificacion',
-      icon: '/icon-192.png',
-      badge: '/icon-192.png',
-      tag: data.tag || 'notification',
-      requireInteraction: data.requireInteraction ?? false,
-      data: data.data || {},
-    };
-
-    event.waitUntil(
-      globalThis.registration.showNotification(data.title || 'BESHY Whisper', options)
-    );
+    data = event.data.json();
   } catch (error) {
-    console.error('[SW] Error processing push data:', error);
+    console.error('[SW] Error parsing push data:', error);
+    return;
   }
+
+  const tag = data.tag || 'notification';
+  const dedupUrl = `${globalThis.registration.scope}_dedup/${encodeURIComponent(tag)}`;
+  const notificationOptions = {
+    body: data.body || 'Nueva notificacion',
+    icon: '/icon-192.png',
+    badge: '/icon-192.png',
+    tag,
+    requireInteraction: data.requireInteraction ?? false,
+    data: data.data || {},
+  };
+  const title = data.title || 'BESHY Whisper';
+
+  event.waitUntil(
+    caches.open(DEDUP_CACHE).then(async (cache) => {
+      const cached = await cache.match(dedupUrl);
+      if (cached) {
+        const ts = await cached.text();
+        if (Date.now() - Number(ts) < DEDUP_WINDOW_MS) {
+          return;
+        }
+      }
+
+      await cache.put(new Request(dedupUrl), new Response(String(Date.now())));
+      return globalThis.registration.showNotification(title, notificationOptions);
+    }).catch(() => {
+      return globalThis.registration.showNotification(title, notificationOptions);
+    })
+  );
 });
 
 // ─── Notification click ───

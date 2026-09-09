@@ -2,7 +2,6 @@
 
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useAuthSession } from '@/hooks/useAuthSession';
-import { useDailyPostStatus } from '@/hooks/useDailyPostStatus';
 
 interface NotificationSettings {
   enabled: boolean;
@@ -39,15 +38,12 @@ function isIOSDevice(): boolean {
 
 export const useNotifications = () => {
   const { session } = useAuthSession();
-  const { hasDayPost, hasNightPost, loading } = useDailyPostStatus();
   const [permission, setPermission] = useState<NotificationPermission>('default');
   const [settings, setSettings] = useState<NotificationSettings>(DEFAULT_SETTINGS);
   const [isRegistering, setIsRegistering] = useState(false);
 
   const initializationRef = useRef(false);
   const registrationTimeoutRef = useRef<ReturnType<typeof globalThis.setTimeout>>();
-  const morningTimeoutRef = useRef<ReturnType<typeof globalThis.setTimeout>>();
-  const nightTimeoutRef = useRef<ReturnType<typeof globalThis.setTimeout>>();
   const pushRegistrationRef = useRef<Promise<boolean> | null>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
 
@@ -89,17 +85,6 @@ export const useNotifications = () => {
     }
   }, [permission]);
 
-  const clearScheduledNotifications = useCallback(() => {
-    if (morningTimeoutRef.current) {
-      clearTimeout(morningTimeoutRef.current);
-      morningTimeoutRef.current = undefined;
-    }
-    if (nightTimeoutRef.current) {
-      clearTimeout(nightTimeoutRef.current);
-      nightTimeoutRef.current = undefined;
-    }
-  }, []);
-
   const isPushSupported = useCallback((): boolean => {
     if (typeof window === 'undefined') return false;
     if (!('serviceWorker' in navigator) || !('PushManager' in window)) return false;
@@ -110,58 +95,6 @@ export const useNotifications = () => {
 
     return true;
   }, []);
-
-  const scheduleNotifications = useCallback(() => {
-    if (isPushSupported() && permission === 'granted') return;
-    if (!session?.user?.id || !settings.enabled || loading) {
-      return;
-    }
-
-    const now = new Date();
-    const [morningHour, morningMin] = settings.morningTime.split(':').map(Number);
-    const [nightHour, nightMin] = settings.nightTime.split(':').map(Number);
-
-    const morningNotification = new Date(now);
-    morningNotification.setHours(morningHour, morningMin, 0, 0);
-
-    const nightNotification = new Date(now);
-    nightNotification.setHours(nightHour, nightMin, 0, 0);
-
-    if (now > morningNotification) {
-      morningNotification.setDate(morningNotification.getDate() + 1);
-    }
-    if (now > nightNotification) {
-      nightNotification.setDate(nightNotification.getDate() + 1);
-    }
-
-    clearScheduledNotifications();
-
-    if (!hasDayPost) {
-      const timeUntilMorning = morningNotification.getTime() - now.getTime();
-      if (timeUntilMorning > 0) {
-        morningTimeoutRef.current = globalThis.setTimeout(() => {
-          showNotification(
-            'Tiempo de tu Whisper matutino',
-            'No olvides compartir tu whisper del día',
-            '/create'
-          );
-        }, timeUntilMorning);
-      }
-    }
-
-    if (!hasNightPost) {
-      const timeUntilNight = nightNotification.getTime() - now.getTime();
-      if (timeUntilNight > 0) {
-        nightTimeoutRef.current = globalThis.setTimeout(() => {
-          showNotification(
-            'Tiempo de tu Whisper nocturno',
-            'No olvides compartir tu whisper de la noche',
-            '/create'
-          );
-        }, timeUntilNight);
-      }
-    }
-  }, [isPushSupported, session?.user?.id, permission, settings, hasDayPost, hasNightPost, loading, showNotification, clearScheduledNotifications]);
 
   const registerPushSubscription = useCallback(async (): Promise<boolean> => {
     if (isRegistering || pushRegistrationRef.current) {
@@ -271,15 +204,7 @@ export const useNotifications = () => {
     const updated = { ...settings, ...newSettings };
     setSettings(updated);
     localStorage.setItem('notificationSettings', JSON.stringify(updated));
-
-    if (registrationTimeoutRef.current) {
-      clearTimeout(registrationTimeoutRef.current);
-    }
-
-    registrationTimeoutRef.current = setTimeout(() => {
-      scheduleNotifications();
-    }, 500);
-  }, [settings, scheduleNotifications]);
+  }, [settings]);
 
   useEffect(() => {
     if (initializationRef.current) return;
@@ -310,16 +235,14 @@ export const useNotifications = () => {
       if (permission === 'granted' && session?.user?.id) {
         await registerPushSubscription().catch(() => false);
       }
-      scheduleNotifications();
     }, 1000);
 
     return () => {
       if (registrationTimeoutRef.current) {
         clearTimeout(registrationTimeoutRef.current);
       }
-      clearScheduledNotifications();
     };
-  }, [session?.user?.id, permission, settings, hasDayPost, hasNightPost, loading, scheduleNotifications, registerPushSubscription, clearScheduledNotifications]);
+  }, [session?.user?.id, permission, registerPushSubscription]);
 
   useEffect(() => {
     return () => {
@@ -329,9 +252,8 @@ export const useNotifications = () => {
       if (registrationTimeoutRef.current) {
         clearTimeout(registrationTimeoutRef.current);
       }
-      clearScheduledNotifications();
     };
-  }, [clearScheduledNotifications]);
+  }, []);
 
   return {
     permission,
@@ -339,8 +261,6 @@ export const useNotifications = () => {
     isRegistering,
     requestPermission,
     updateSettings,
-    scheduleNotifications,
-    clearScheduledNotifications,
     showNotification,
     registerPushSubscription,
   };

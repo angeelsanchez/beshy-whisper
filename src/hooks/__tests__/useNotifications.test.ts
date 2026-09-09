@@ -1,18 +1,13 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { renderHook, act, waitFor } from '@testing-library/react';
 
-const { mockUseAuthSession, mockUseDailyPostStatus } = vi.hoisted(() => {
+const { mockUseAuthSession } = vi.hoisted(() => {
   const mockUseAuthSession = vi.fn();
-  const mockUseDailyPostStatus = vi.fn();
-  return { mockUseAuthSession, mockUseDailyPostStatus };
+  return { mockUseAuthSession };
 });
 
 vi.mock('@/hooks/useAuthSession', () => ({
   useAuthSession: mockUseAuthSession,
-}));
-
-vi.mock('@/hooks/useDailyPostStatus', () => ({
-  useDailyPostStatus: mockUseDailyPostStatus,
 }));
 
 vi.mock('@/lib/logger', () => ({
@@ -24,7 +19,6 @@ import { useNotifications } from '../useNotifications';
 const mockFetch = vi.fn();
 global.fetch = mockFetch;
 
-// Mock Notification API
 const mockNotificationConstructor = vi.fn();
 const mockNotificationClose = vi.fn();
 
@@ -47,7 +41,6 @@ Object.defineProperty(global, 'Notification', {
   configurable: true,
 });
 
-// Mock service worker and PushManager
 const mockGetSubscription = vi.fn();
 const mockPushSubscribe = vi.fn();
 
@@ -70,14 +63,12 @@ Object.defineProperty(global, 'PushManager', {
   configurable: true,
 });
 
-// Mock matchMedia for isStandalonePWA check
 Object.defineProperty(global, 'matchMedia', {
   value: vi.fn().mockReturnValue({ matches: false }),
   writable: true,
   configurable: true,
 });
 
-// Mock localStorage
 const localStorageMock: Record<string, string> = {};
 Object.defineProperty(global, 'localStorage', {
   value: {
@@ -101,14 +92,6 @@ function setupNoSession(): void {
   mockUseAuthSession.mockReturnValue({
     session: null,
     isLoading: false,
-  });
-}
-
-function setupDailyPosts(hasDayPost = false, hasNightPost = false): void {
-  mockUseDailyPostStatus.mockReturnValue({
-    hasDayPost,
-    hasNightPost,
-    loading: false,
   });
 }
 
@@ -143,7 +126,6 @@ describe('useNotifications', () => {
   describe('initial state', () => {
     it('returns default settings and permission', () => {
       setupNoSession();
-      setupDailyPosts();
 
       const { result } = renderHook(() => useNotifications());
 
@@ -156,23 +138,19 @@ describe('useNotifications', () => {
 
     it('exposes all expected functions', () => {
       setupNoSession();
-      setupDailyPosts();
 
       const { result } = renderHook(() => useNotifications());
 
       expect(typeof result.current.requestPermission).toBe('function');
       expect(typeof result.current.updateSettings).toBe('function');
-      expect(typeof result.current.scheduleNotifications).toBe('function');
-      expect(typeof result.current.clearScheduledNotifications).toBe('function');
       expect(typeof result.current.showNotification).toBe('function');
       expect(typeof result.current.registerPushSubscription).toBe('function');
     });
   });
 
-  describe('push-supported browsers skip local notifications', () => {
-    it('does not schedule local notifications when push is supported and permission granted', async () => {
+  describe('push registration', () => {
+    it('registers push subscription when session and permission exist', async () => {
       setupAuthenticatedSession();
-      setupDailyPosts(false, false);
       mockPushSubscription();
       mockFetch.mockResolvedValue({
         ok: true,
@@ -191,33 +169,27 @@ describe('useNotifications', () => {
         expect(result.current.isRegistering).toBe(false);
       });
 
-      mockNotificationConstructor.mockClear();
+      expect(mockGetSubscription).toHaveBeenCalled();
+      expect(mockFetch).toHaveBeenCalledWith(
+        '/api/notifications/register',
+        expect.objectContaining({ method: 'POST' })
+      );
+    });
+
+    it('skips push registration when no session exists', async () => {
+      setupNoSession();
+
+      renderHook(() => useNotifications());
 
       await act(async () => {
-        await vi.advanceTimersByTimeAsync(24 * 60 * 60 * 1000);
+        await vi.advanceTimersByTimeAsync(1500);
       });
 
-      expect(mockNotificationConstructor).not.toHaveBeenCalled();
+      expect(mockGetSubscription).not.toHaveBeenCalled();
     });
 
-    it('scheduleNotifications is always a no-op when push is supported', () => {
+    it('does not schedule any local notifications', async () => {
       setupAuthenticatedSession();
-      setupDailyPosts(false, false);
-
-      const { result } = renderHook(() => useNotifications());
-
-      mockNotificationConstructor.mockClear();
-
-      act(() => {
-        result.current.scheduleNotifications();
-      });
-
-      expect(mockNotificationConstructor).not.toHaveBeenCalled();
-    });
-
-    it('attempts push registration when session and permission exist', async () => {
-      setupAuthenticatedSession();
-      setupDailyPosts(false, false);
       mockPushSubscription();
       mockFetch.mockResolvedValue({
         ok: true,
@@ -232,27 +204,19 @@ describe('useNotifications', () => {
         await vi.advanceTimersByTimeAsync(1500);
       });
 
-      expect(mockGetSubscription).toHaveBeenCalled();
-    });
-
-    it('skips push registration when no session exists', async () => {
-      setupNoSession();
-      setupDailyPosts(false, false);
-
-      renderHook(() => useNotifications());
+      mockNotificationConstructor.mockClear();
 
       await act(async () => {
-        await vi.advanceTimersByTimeAsync(1500);
+        await vi.advanceTimersByTimeAsync(24 * 60 * 60 * 1000);
       });
 
-      expect(mockGetSubscription).not.toHaveBeenCalled();
+      expect(mockNotificationConstructor).not.toHaveBeenCalled();
     });
   });
 
   describe('showNotification (test button)', () => {
     it('creates a Notification when permission is granted', () => {
       setupNoSession();
-      setupDailyPosts();
 
       const { result } = renderHook(() => useNotifications());
 
@@ -272,7 +236,6 @@ describe('useNotifications', () => {
     it('does not create Notification when permission is not granted', () => {
       MockNotification.permission = 'denied';
       setupNoSession();
-      setupDailyPosts();
 
       const { result } = renderHook(() => useNotifications());
 
@@ -287,7 +250,6 @@ describe('useNotifications', () => {
   describe('updateSettings', () => {
     it('saves settings to localStorage', () => {
       setupNoSession();
-      setupDailyPosts();
 
       const { result } = renderHook(() => useNotifications());
 
@@ -305,7 +267,6 @@ describe('useNotifications', () => {
   describe('requestPermission', () => {
     it('requests notification permission from browser', async () => {
       setupNoSession();
-      setupDailyPosts();
 
       const { result } = renderHook(() => useNotifications());
 

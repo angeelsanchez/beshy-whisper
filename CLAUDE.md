@@ -2,7 +2,9 @@
 
 ## Proyecto
 
-App social de journaling anónimo. Los usuarios publican "whispers" diarios (franja DÍA y NOCHE), dan likes, siguen a otros usuarios, gestionan objetivos diarios, trackean hábitos (daily/weekly), mantienen rachas de publicación, personalizan su perfil (foto + bio), reciben push notifications y exportan whispers como imagen/PDF. Dominio: `whisper.beshy.es`.
+App social de journaling anónimo. Los usuarios publican "whispers" diarios (franja DÍA y NOCHE), dan likes, repostean, siguen a otros usuarios, envían mensajes directos 1:1 (con follow mutuo), gestionan objetivos diarios, trackean hábitos (daily/weekly, con niveles de progresión, insignias 21d/90d y partners de accountability), mantienen rachas de publicación, participan en iniciativas grupales (chat, check-ins, stats) y retos creados por admins, escriben manifestaciones/afirmaciones, usan un timer de foco, buscan usuarios, personalizan su perfil (foto + bio), reciben push notifications (18 tipos, con preferencias granulares) y exportan whispers como imagen/PDF. Hay modo invitado y panel de administración. Dominio de producción: `whisper.beshy.es`; entorno de staging en `staging.whisper.beshy.es` (ver sección Deployment).
+
+Esta lista se auditó contra el código el 2026-09-09 porque la versión anterior de este párrafo llevaba meses sin incluir DMs, iniciativas, retos, manifestaciones, niveles/insignias de hábitos, timer o búsqueda. Si añades una feature nueva, actualiza este párrafo y `docs/API.md` en el mismo PR — no dejes que este documento se desactualice otra vez.
 
 ## Tech Stack
 
@@ -253,29 +255,61 @@ WEBHOOK_SECRET                    # Auth para webhook de likes
 INTERNAL_API_KEY                  # Auth para endpoint de envío de notificaciones
 ```
 
-## Deployment
-
-### Containerización
-- **Runtime**: Podman + podman-compose
-- **Compose file**: `compose.yaml` en la raíz del proyecto
-- **Servicios**: app (Next.js en puerto 4000) + Redis 7 Alpine (cache + rate limiting)
-- **Variables de entorno**: `.env.container.example` como referencia para configurar `.env` del contenedor
-- **Dockerfile**: Multi-stage build (deps → builder → runner) con Node 20 slim, standalone output, non-root user
-
-### Secuencia de deploy
-```bash
-# 1. Pull cambios
-git pull origin main
-
-# 2. Build y restart
-podman-compose build && podman-compose down && podman-compose up -d
+Opcionales (entorno / despliegue — ver `src/lib/constants.ts`):
+```
+NEXT_PUBLIC_APP_ENV                # 'staging' en STG; ausente/otro valor = producción.
+                                    # Activa noindex (robots.ts, layout.tsx) y
+                                    # environment='staging' en Sentry.
+NEXT_PUBLIC_BASE_URL               # Origin canónico usado en metadata, OG, sitemap,
+                                    # robots y JSON-LD. Default: https://whisper.beshy.es
+PUSH_ENABLED                       # 'false' desactiva TODO push saliente
+                                    # (src/lib/push-notify.ts) sin tocar VAPID.
+                                    # Obligatorio 'false' en STG mientras comparta
+                                    # usuarios/tokens con PROD.
 ```
 
+## Deployment
+
+> **REGLA: PROD no se toca sin aprobación explícita.** El checkout de producción es
+> `/home/beshy/beshy-whisper`. No hacer `git pull`, `pm2 reload/restart beshy-whisper`
+> (sin `-staging`), ni escribir claves live de Stripe ahí salvo que el usuario lo pida
+> de forma explícita para ese paso. Todo el desarrollo del MVP de monetización se hace
+> en ramas y se despliega solo en STG (ver abajo). Detalle completo del plan en
+> `docs/PLAN_MVP_MONETIZACION.md`.
+
+### Runtime real: PM2 (no Podman)
+El despliegue real de PROD y STG es **PM2**, gestionado por el usuario del sistema
+`beshy`. El `compose.yaml`/Dockerfile (Podman) existen en el repo pero llevan meses sin
+usarse — no reflejan cómo se despliega hoy. No asumir que un `podman-compose up` tiene
+ningún efecto sobre el servicio real.
+
+- **PROD**: proceso PM2 `beshy-whisper`, puerto 4000, `env_file: .env.local`, definido en
+  `ecosystem.config.js` (cwd `/home/beshy/beshy-whisper`). Nginx + certbot delante en
+  `whisper.beshy.es`.
+- **STG**: proceso PM2 `beshy-whisper-staging`, puerto 4001, checkout independiente en
+  `/home/beshy/beshy-whisper-staging`. Nginx delante en `staging.whisper.beshy.es`.
+  Comparte el mismo proyecto Supabase que PROD (ver reglas de aislamiento en
+  `docs/PLAN_MVP_MONETIZACION.md` §3); su `.env.local` ya usa claves VAPID y secretos de
+  cron/webhook **propios**, distintos de PROD, y `PUSH_ENABLED=false`.
+- Todos los procesos corren como el usuario `beshy`; si operas como root usa
+  `sudo -u beshy pm2 ...` y `sudo -u beshy git ...` para no dejar ficheros con
+  propietario incorrecto en esos directorios.
+- **IMPORTANTE sobre `ecosystem.config.js`**: `pm2 restart <nombre>` NO relee el
+  fichero. Para aplicar un cambio de verdad: `pm2 delete <nombre> && pm2 start
+  ecosystem.config.js && pm2 save`, y verificar después con `pm2 jlist`. Ver los
+  comentarios al inicio de `ecosystem.config.js` para el detalle completo (varios
+  incidentes reales documentados ahí).
+
+### Cómo desplegar a STG
+Ver `docs/RUNBOOK_STG.md`. Resumen: en `/home/beshy/beshy-whisper-staging`,
+`sudo -u beshy git fetch/checkout` de la rama a probar, `pnpm install --frozen-lockfile`,
+`pnpm build`, `sudo -u beshy pm2 reload beshy-whisper-staging`.
+
 ### Comandos útiles
-- **Health check**: `curl https://whisper.beshy.es/api/health`
-- **Logs app**: `podman logs -f --tail 50 beshy-whisper`
-- **Logs Redis**: `podman logs -f --tail 50 beshy-redis`
-- **Redis CLI**: `podman exec -it beshy-redis redis-cli`
+- **Health check PROD**: `curl https://whisper.beshy.es/api/health`
+- **Health check STG**: `curl -H "Host: staging.whisper.beshy.es" http://127.0.0.1:4001/api/health`
+- **Logs**: `sudo -u beshy pm2 logs beshy-whisper` / `beshy-whisper-staging`
+- **Estado**: `sudo -u beshy pm2 list` / `sudo -u beshy pm2 jlist`
 
 ## Integraciones Futuras
 

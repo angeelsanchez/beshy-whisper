@@ -2,6 +2,14 @@
 
 Todas las rutas están en `src/app/api/`. Todas requieren session NextAuth excepto donde se indica.
 
+> **Nota (2026-09-09)**: este documento estaba desactualizado ~7 meses y le faltaban por
+> completo las rutas de reposts, challenges, initiatives, manifestations, messages (DMs),
+> habits/{levels,badges,links,evolution,chart-data}, cron/check-badges, user/settings,
+> users/search y generate-pdf. Documentarlas todas es trabajo pendiente fuera del alcance
+> de esta sesión (auditoría de monetización); mientras tanto, `find src/app/api -name
+> route.ts` es la fuente de verdad real. Si tocas una ruta no listada aquí, añádela en el
+> mismo PR — no dejes que la deriva vuelva a crecer.
+
 ## Auth
 
 ### POST /api/auth/register

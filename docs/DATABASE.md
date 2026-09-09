@@ -146,6 +146,25 @@ Registro de notificaciones enviadas.
 | `sent_at` | timestamptz | SÍ | `now()` | |
 | `created_at` | timestamptz | SÍ | `now()` | |
 
+### Tablas añadidas al inventario el 2026-09-09
+
+Esta sección lleva 7 meses de retraso respecto al código. Se añadió tras auditar
+`src/app/api/` contra este documento tal como pedía el plan de MVP de monetización
+(`docs/PLAN_MVP_MONETIZACION.md`). Detalle completo de columnas en el propio archivo
+de migración de cada una — aquí solo el propósito y dónde vive.
+
+| Tabla | Propósito | Migración |
+|---|---|---|
+| `reposts` | Reposts de un whisper de otro usuario | `20260909000002_document_reposts_table.sql` (documenta esquema ya en producción) |
+| `challenges` / `challenge_entries` | Retos creados por admins; entries que participan en uno | `20260909000003_document_challenges_system.sql` (documenta esquema ya en producción) |
+| `habit_badges` | Insignias "building" (21d) / "identity" (90d) por hábito | `20260909000004_habit_badges.sql` — **esta tabla NO existía en producción** hasta esta migración; `GET /api/habits/badges` y `POST /api/cron/check-badges` llevaban desplegados apuntando a una tabla inexistente |
+| `conversations` / `direct_messages` | Mensajería directa 1:1 (requiere follow mutuo) | `20260206000002_direct_messages.sql` (ya existía, solo faltaba en este doc) |
+| `initiatives`, `initiative_participants`, `initiative_logs`, `initiative_daily_stats`, `initiative_messages` | Metas grupales con check-ins, chat y stats diarias | `20260204000001_create_initiatives.sql` (`initiative_messages` se añadió después; revisar migraciones de esa fecha en adelante) |
+| `manifestations` / `manifestation_logs` | Afirmaciones diarias reafirmables | `20260206000001_manifestations_system.sql` |
+| `habit_links` | Solicitudes de partner de accountability entre dos hábitos | `20260205000004_habit_links.sql` |
+| `habit_levels` | Niveles de progresión de un hábito (avanzar/bajar) | `20260205000002_habit_levels.sql` |
+| `entry_habit_snapshots` | Copia de hábitos asociados a un whisper en el momento de publicarlo | `20260205000003_entry_habit_snapshots.sql` |
+
 ### quotes
 Citas motivacionales (sin RLS, datos públicos).
 
@@ -178,10 +197,10 @@ Todas las policies son permisivas (USING true / WITH CHECK true) porque la prote
 Excepción: `entries_select_public` filtra `is_private = false OR is_private IS NULL` para que el client-side no vea posts privados de otros.
 
 ### Tablas con RLS
-`users`, `entries`, `likes`, `objectives`, `notifications`, `push_tokens`, `follows`, `habits`, `habit_logs`, `login_attempts`
+`users`, `entries`, `likes`, `objectives`, `notifications`, `push_tokens`, `follows`, `habits`, `habit_logs`, `login_attempts`, `manifestations`, `manifestation_logs`, `initiatives`, `initiative_participants`, `initiative_logs`, `initiative_daily_stats`, `conversations`, `direct_messages`
 
 ### Tablas sin RLS
-`quotes` — datos públicos de solo lectura
+`quotes` — datos públicos de solo lectura. `reposts`, `challenges`, `challenge_entries`, `habit_badges`, `habit_links`, `habit_levels`, `entry_habit_snapshots` — sin RLS por diseño: se acceden exclusivamente vía `supabaseAdmin` en API routes (mismo patrón, no una omisión).
 
 ## Funciones RPC
 
@@ -208,3 +227,11 @@ Migraciones recientes:
 - `20260131000003_add_target_days.sql` — Campo target_days_per_week en habits
 - `20260131000004_login_attempts.sql` — Tabla login_attempts + función de limpieza
 - Profile photo + bio columns: aplicado via Supabase MCP (no hay archivo de migración local)
+- `20260909000001..000004` (2026-09-09) — documentan `notifications`, `reposts`, `challenges`/`challenge_entries` (ya vivas en producción, sin migración previa) y crean `habit_badges` (no existía). Ver la sección de tablas arriba.
+
+**Nota de acceso**: este repo no tiene credenciales de gestión (MCP/Management API) para
+el proyecto Supabase real de BESHY Whisper — solo las claves REST de `.env.local`. Verificar
+el estado exacto de una tabla en producción (existe / columnas / constraints) se hizo por
+introspección vía el endpoint OpenAPI de PostgREST (`GET {SUPABASE_URL}/rest/v1/` con la
+`service_role` key), no por acceso directo a Postgres. Cualquier migración nueva se aplica
+a mano en el SQL Editor de Supabase (ver `docs/RUNBOOK_STG.md`).

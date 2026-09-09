@@ -325,6 +325,11 @@ Cupo en `app_config.founders_cap` (25), ampliable desde admin. Se gana al **acti
 - **Placeholders explícitos**: sin cuenta Stripe real, `checkout`/`portal`/`webhook` responden 503 en cualquier entorno hasta que existan `STRIPE_SECRET_KEY`/`STRIPE_WEBHOOK_SECRET`; los `plans.stripe_price_id_*` quedan `NULL` hasta que Carlos cree los productos/precios en el dashboard de Stripe.
 - **Necesita a Carlos**: (1) aplicar la migración `20260909000005` (además de las de Fase 0); (2) cuenta Stripe en modo test → crear productos/precios para Plus y Pro (3 intervalos cada uno) y rellenar `plans.stripe_price_id_monthly/semiannual/annual`; (3) configurar el endpoint de webhook en el dashboard de Stripe apuntando a `https://staging.whisper.beshy.es/api/webhooks/stripe` (o el dominio nuevo) y copiar `STRIPE_WEBHOOK_SECRET` al `.env.local` de STG.
 
+### Fase 6 — Instrumentación: **helper mínimo, sin dashboard**
+- **Hecho**: `src/lib/product-events.ts` (`track()`, 100% cobertura) escribe en `product_events` (creada en la migración de Fase 2, tampoco aplicada todavía). Enganchado en `activateUserIfNeeded` (`src/lib/entitlements.ts`): emite `founder_granted` y `trial_started` con los datos reales (posición del fundador, fecha fin de trial).
+- **No hecho de esta fase** (dejado fuera deliberadamente por presupuesto de esta sesión, no por dificultad): el resto de eventos listados en el plan (`whisper_created`, `checkout_started`, `subscribed`, `paywall_viewed`, etc.) no están enganchados todavía — cablearlos en `posts/create`, `billing/checkout` y el webhook de Stripe habría tocado suites de tests ya grandes y superaba el margen razonable de esta ejecución. El patrón a seguir para añadirlos es el mismo que en `entitlements.ts`: importar `track` y, en los tests de esa ruta, mockear el módulo `@/lib/product-events` en vez de intentar hacer pasar la llamada por el mock genérico de `supabaseAdmin.from`. Sin esto, no hay encuesta en-app ni dashboard "Validación" en `/admin` — ambos siguen pendientes.
+- **Necesita a Carlos**: nada bloqueante; es trabajo de desarrollo puro para la próxima sesión.
+
 ## 11. Próximos pasos inmediatos
 
 1. Carlos: nombre del dominio nuevo + confirmar Stripe MP + aprobar parrilla §5.2 y trial §5.3.

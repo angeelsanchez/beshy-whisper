@@ -1,5 +1,6 @@
 import { supabaseAdmin } from '@/lib/supabase-admin';
 import { logger } from '@/lib/logger';
+import { track } from '@/lib/product-events';
 import type { PlanCode } from '@/lib/pricing';
 
 export type SubscriptionStatus = 'none' | 'trialing' | 'active' | 'past_due' | 'canceled';
@@ -127,7 +128,9 @@ export async function activateUserIfNeeded(userId: string, trialDays: number): P
     });
     if (insertError) {
       logger.error('Error inserting founder subscription row', { userId, detail: insertError.message });
+      return;
     }
+    await track(userId, 'founder_granted', { position: founderResult.position });
     return;
   }
 
@@ -145,4 +148,5 @@ export async function activateUserIfNeeded(userId: string, trialDays: number): P
   }
 
   logger.info('Trial started on activation', { userId, trialEnd });
+  await track(userId, 'trial_started', { trialEnd });
 }

@@ -7,6 +7,7 @@ import bcrypt from "bcryptjs";
 import { logger } from "@/lib/logger";
 import { checkLockout, recordLoginAttempt } from "@/lib/auth-lockout";
 import { safeCompare } from "@/utils/crypto-helpers";
+import { getEntitlements } from "@/lib/entitlements";
 
 // Function to generate sequential BSYXXX alias
 async function generateBeshyId() {
@@ -210,6 +211,8 @@ export const authOptions: NextAuthOptions = {
         session.user.role = token.role as string;
         session.user.profile_photo_url = (token.profile_photo_url as string | null) ?? null;
         session.user.bio = (token.bio as string | null) ?? null;
+        session.user.plan = (token.plan as 'free' | 'plus' | 'pro') ?? 'free';
+        session.user.isFounder = Boolean(token.isFounder);
       }
       return session;
     },
@@ -221,6 +224,12 @@ export const authOptions: NextAuthOptions = {
         token.role = user.role;
         token.profile_photo_url = user.profile_photo_url ?? null;
         token.bio = user.bio ?? null;
+
+        if (token.sub) {
+          const entitlements = await getEntitlements(token.sub);
+          token.plan = entitlements.planCode;
+          token.isFounder = entitlements.isFounder;
+        }
       }
       if (trigger === 'update' && session) {
         const update = session as Record<string, unknown>;
@@ -232,6 +241,11 @@ export const authOptions: NextAuthOptions = {
         }
         if ('name' in update) {
           token.name = update.name as string;
+        }
+        if (update.refreshEntitlements === true && token.sub) {
+          const entitlements = await getEntitlements(token.sub);
+          token.plan = entitlements.planCode;
+          token.isFounder = entitlements.isFounder;
         }
       }
       return token;

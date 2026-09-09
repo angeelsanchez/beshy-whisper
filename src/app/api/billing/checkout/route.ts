@@ -1,0 +1,73 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { getServerSession } from 'next-auth/next';
+import { authOptions } from '@/app/api/auth/[...nextauth]/auth';
+import { supabaseAdmin } from '@/lib/supabase-admin';
+import { getStripeClient } from '@/lib/stripe';
+import { checkoutSchema } from '@/lib/schemas/billing';
+import { BASE_URL } from '@/lib/constants';
+import { logger } from '@/lib/logger';
+
+const PRICE_COLUMN = {
+  monthly: 'stripe_price_id_monthly',
+  semiannual: 'stripe_price_id_semiannual',
+  annual: 'stripe_price_id_annual',
+} as const;
+
+export async function POST(request: NextRequest) {
+  const session = await getServerSession(authOptions);
+  if (!session?.user?.id) {
+    return NextResponse.json({ error: 'No autorizado' }, { status: 401 });
+  }
+
+  const body = await request.json();
+  const parsed = checkoutSchema.safeParse(body);
+  if (!parsed.success) {
+    return NextResponse.json(
+      { error: 'Datos inválidos', details: parsed.error.flatten().fieldErrors },
+      { status: 400 }
+    );
+  }
+
+  const stripe = getStripeClient();
+  if (!stripe) {
+    return NextResponse.json({ error: 'Billing no configurado todavía' }, { status: 503 });
+  }
+
+  const { planCode, interval } = parsed.data;
+
+  const { data: plan, error: planError } = await supabaseAdmin
+    .from('plans')
+    .select(PRICE_COLUMN[interval])
+    .eq('code', planCode)
+    .maybeSingle();
+
+  const priceId = plan ? (plan as Record<string, string | null>)[PRICE_COLUMN[interval]] : null;
+
+  if (planError || !priceId) {
+    if (planError) {
+      logger.error('Error fetching plan for checkout', { detail: planError.message });
+    }
+    return NextResponse.json({ error: 'Billing no configurado todavía' }, { status: 503 });
+  }
+
+  try {
+    const checkoutSession = await stripe.checkout.sessions.create({
+      mode: 'subscription',
+      customer_email: session.user.email ?? undefined,
+      client_reference_id: session.user.id,
+      line_items: [{ price: priceId, quantity: 1 }],
+      allow_promotion_codes: true,
+      success_url: `${BASE_URL}/precios?checkout=success`,
+      cancel_url: `${BASE_URL}/precios?checkout=cancelled`,
+      metadata: { user_id: session.user.id, plan_code: planCode, interval },
+    });
+
+    return NextResponse.json({ url: checkoutSession.url });
+  } catch (error) {
+    logger.error('Error creating Stripe checkout session', {
+      userId: session.user.id,
+      detail: error instanceof Error ? error.message : String(error),
+    });
+    return NextResponse.json({ error: 'No se pudo iniciar el pago' }, { status: 500 });
+  }
+}

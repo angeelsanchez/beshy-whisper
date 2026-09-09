@@ -6,6 +6,8 @@ import { createPostSchema } from '@/lib/schemas/posts';
 import { logger } from '@/lib/logger';
 import { sendPushToUserIfEnabled } from '@/lib/push-notify';
 import { invalidateStreakCache } from '@/lib/cache/streaks';
+import { activateUserIfNeeded } from '@/lib/entitlements';
+import { TRIAL_DAYS } from '@/lib/pricing';
 
 async function notifyFollowers(userId: string, userName: string, entryId: string) {
   try {
@@ -153,6 +155,10 @@ export async function POST(request: NextRequest) {
 
     // Invalidate streak cache since new post was created
     await invalidateStreakCache(userId);
+
+    // Primer whisper = activación: concede plaza de fundador o arranca el
+    // trial. Idempotente (no-op si el usuario ya tiene una suscripción).
+    await activateUserIfNeeded(userId, TRIAL_DAYS);
 
     logger.info('Post created', { userId, entryId: entry.id, franja });
     return NextResponse.json({

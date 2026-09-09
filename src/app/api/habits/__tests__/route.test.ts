@@ -172,6 +172,19 @@ describe('POST /api/habits', () => {
     expect(res.status).toBe(400);
   });
 
+  it('returns 403 when a free-plan user is at the Base habit limit', async () => {
+    mockGetServerSession.mockResolvedValue(mockSession);
+    habitsBuilder.eq
+      .mockReturnValueOnce(habitsBuilder)
+      .mockResolvedValueOnce({ count: 3, error: null });
+
+    const res = await POST(makePostRequest({ name: 'New Habit' }));
+    const json = await res.json();
+
+    expect(res.status).toBe(403);
+    expect(json.upgradeRequired).toBe(true);
+  });
+
   it('returns 201 on successful creation with default targetDays', async () => {
     mockGetServerSession.mockResolvedValue(mockSession);
     habitsBuilder.eq

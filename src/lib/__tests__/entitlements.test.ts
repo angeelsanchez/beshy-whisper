@@ -2,6 +2,9 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 const mockRpc = vi.hoisted(() => vi.fn());
 const mockLogger = vi.hoisted(() => ({ error: vi.fn(), warn: vi.fn(), info: vi.fn() }));
+const mockTrack = vi.hoisted(() => vi.fn());
+
+vi.mock('@/lib/product-events', () => ({ track: mockTrack }));
 
 const tableResponses = vi.hoisted(() => ({
   founders: { maybeSingle: { data: null as unknown, error: null as unknown } },
@@ -147,12 +150,14 @@ describe('activateUserIfNeeded', () => {
     await activateUserIfNeeded(USER_ID, 14);
     expect(mockRpc).toHaveBeenCalledWith('grant_founder_if_available', { p_user_id: USER_ID });
     expect(mockLogger.info).toHaveBeenCalledWith('Founder slot granted', { userId: USER_ID, position: 3 });
+    expect(mockTrack).toHaveBeenCalledWith(USER_ID, 'founder_granted', { position: 3 });
   });
 
   it('starts a trial when no founder slot is available', async () => {
     mockRpc.mockResolvedValueOnce({ data: [{ granted: false, position: null }], error: null });
     await activateUserIfNeeded(USER_ID, 14);
     expect(mockLogger.info).toHaveBeenCalledWith('Trial started on activation', expect.objectContaining({ userId: USER_ID }));
+    expect(mockTrack).toHaveBeenCalledWith(USER_ID, 'trial_started', expect.objectContaining({ trialEnd: expect.any(String) }));
   });
 
   it('starts a trial when the founder RPC errors', async () => {

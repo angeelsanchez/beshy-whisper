@@ -255,6 +255,13 @@ WEBHOOK_SECRET                    # Auth para webhook de likes
 INTERNAL_API_KEY                  # Auth para endpoint de envío de notificaciones
 ```
 
+Opcionales (billing — MVP de monetización, ver `docs/PLAN_MVP_MONETIZACION.md`):
+```
+STRIPE_SECRET_KEY                 # sk_test_/sk_live_. Sin ella, /api/billing/* y
+                                   # /api/webhooks/stripe responden 503 (src/lib/stripe.ts)
+STRIPE_WEBHOOK_SECRET             # whsec_... del endpoint configurado en el dashboard de Stripe
+```
+
 Opcionales (entorno / despliegue — ver `src/lib/constants.ts`):
 ```
 NEXT_PUBLIC_APP_ENV                # 'staging' en STG; ausente/otro valor = producción.

@@ -1,0 +1,117 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { NextRequest } from 'next/server';
+
+const mockGetServerSession = vi.fn();
+const mockFrom = vi.fn();
+const mockGetStripeClient = vi.fn();
+
+vi.mock('next-auth/next', () => ({
+  getServerSession: () => mockGetServerSession(),
+}));
+
+vi.mock('@/app/api/auth/[...nextauth]/auth', () => ({
+  authOptions: {},
+}));
+
+vi.mock('@/lib/supabase-admin', () => ({
+  supabaseAdmin: { from: (...args: unknown[]) => mockFrom(...args) },
+}));
+
+vi.mock('@/lib/stripe', () => ({
+  getStripeClient: () => mockGetStripeClient(),
+}));
+
+vi.mock('@/lib/logger', () => ({
+  logger: { error: vi.fn(), warn: vi.fn(), info: vi.fn() },
+}));
+
+import { POST } from '../route';
+
+const USER_ID = '550e8400-e29b-41d4-a716-446655440000';
+
+const mockSession = {
+  user: { id: USER_ID, alias: 'BSY001', bsy_id: 'BSY001', name: 'Test', role: 'user' },
+  expires: new Date(Date.now() + 86400000).toISOString(),
+};
+
+function makeRequest(): NextRequest {
+  return new NextRequest('http://localhost/api/billing/portal', { method: 'POST' });
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+});
+
+describe('POST /api/billing/portal', () => {
+  it('returns 401 when there is no session', async () => {
+    mockGetServerSession.mockResolvedValue(null);
+    const res = await POST(makeRequest());
+    expect(res.status).toBe(401);
+  });
+
+  it('returns 503 when Stripe is not configured', async () => {
+    mockGetServerSession.mockResolvedValue(mockSession);
+    mockGetStripeClient.mockReturnValue(null);
+    const res = await POST(makeRequest());
+    expect(res.status).toBe(503);
+  });
+
+  it('returns 500 when the subscription lookup errors', async () => {
+    mockGetServerSession.mockResolvedValue(mockSession);
+    mockGetStripeClient.mockReturnValue({ billingPortal: { sessions: { create: vi.fn() } } });
+    mockFrom.mockReturnValue({
+      select: vi.fn().mockReturnThis(),
+      eq: vi.fn().mockReturnThis(),
+      maybeSingle: vi.fn().mockResolvedValue({ data: null, error: { message: 'db down' } }),
+    });
+
+    const res = await POST(makeRequest());
+    expect(res.status).toBe(500);
+  });
+
+  it('returns 404 when the user has no Stripe customer id', async () => {
+    mockGetServerSession.mockResolvedValue(mockSession);
+    mockGetStripeClient.mockReturnValue({ billingPortal: { sessions: { create: vi.fn() } } });
+    mockFrom.mockReturnValue({
+      select: vi.fn().mockReturnThis(),
+      eq: vi.fn().mockReturnThis(),
+      maybeSingle: vi.fn().mockResolvedValue({ data: null, error: null }),
+    });
+
+    const res = await POST(makeRequest());
+    expect(res.status).toBe(404);
+  });
+
+  it('creates a portal session and returns its url', async () => {
+    mockGetServerSession.mockResolvedValue(mockSession);
+    const mockCreate = vi.fn().mockResolvedValue({ url: 'https://billing.stripe.com/session123' });
+    mockGetStripeClient.mockReturnValue({ billingPortal: { sessions: { create: mockCreate } } });
+    mockFrom.mockReturnValue({
+      select: vi.fn().mockReturnThis(),
+      eq: vi.fn().mockReturnThis(),
+      maybeSingle: vi.fn().mockResolvedValue({ data: { stripe_customer_id: 'cus_123' }, error: null }),
+    });
+
+    const res = await POST(makeRequest());
+    const json = await res.json();
+
+    expect(res.status).toBe(200);
+    expect(json.url).toBe('https://billing.stripe.com/session123');
+    expect(mockCreate).toHaveBeenCalledWith(expect.objectContaining({ customer: 'cus_123' }));
+  });
+
+  it('returns 500 when Stripe throws creating the portal session', async () => {
+    mockGetServerSession.mockResolvedValue(mockSession);
+    mockGetStripeClient.mockReturnValue({
+      billingPortal: { sessions: { create: vi.fn().mockRejectedValue(new Error('stripe down')) } },
+    });
+    mockFrom.mockReturnValue({
+      select: vi.fn().mockReturnThis(),
+      eq: vi.fn().mockReturnThis(),
+      maybeSingle: vi.fn().mockResolvedValue({ data: { stripe_customer_id: 'cus_123' }, error: null }),
+    });
+
+    const res = await POST(makeRequest());
+    expect(res.status).toBe(500);
+  });
+});

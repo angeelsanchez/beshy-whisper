@@ -4,6 +4,7 @@ import { supabaseAdmin } from '@/lib/supabase-admin';
 import { authOptions } from '@/app/api/auth/[...nextauth]/auth';
 import { createHabitSchema, derivedFromTargetDays } from '@/lib/schemas/habits';
 import { logger } from '@/lib/logger';
+import { getMaxActiveHabits } from '@/lib/entitlements';
 
 const MAX_HABITS_PER_USER = 20;
 
@@ -65,6 +66,17 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(
         { error: `Maximum ${MAX_HABITS_PER_USER} active habits allowed` },
         { status: 400 }
+      );
+    }
+
+    const maxActiveHabits = await getMaxActiveHabits(session.user.id);
+    if ((count ?? 0) >= maxActiveHabits) {
+      return NextResponse.json(
+        {
+          error: `El plan Base permite hasta ${maxActiveHabits} hábitos activos. Mejora tu plan para crear más.`,
+          upgradeRequired: true,
+        },
+        { status: 403 }
       );
     }
 

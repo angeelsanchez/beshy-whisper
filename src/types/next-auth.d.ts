@@ -1,4 +1,5 @@
 import { DefaultSession } from "next-auth";
+import type { PlanCode } from "@/lib/pricing";
 
 declare module "next-auth" {
   interface Session {
@@ -10,6 +11,8 @@ declare module "next-auth" {
       role?: string;
       profile_photo_url?: string | null;
       bio?: string | null;
+      plan: PlanCode;
+      isFounder: boolean;
     } & DefaultSession["user"];
   }
 
@@ -31,5 +34,7 @@ declare module "next-auth/jwt" {
     role?: string;
     profile_photo_url?: string | null;
     bio?: string | null;
+    plan?: PlanCode;
+    isFounder?: boolean;
   }
 }

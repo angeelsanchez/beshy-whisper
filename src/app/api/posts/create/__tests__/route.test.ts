@@ -5,6 +5,7 @@ const mockGetServerSession = vi.fn();
 const mockFrom = vi.fn();
 const mockSendPushToUserIfEnabled = vi.fn();
 const mockInvalidateStreakCache = vi.fn();
+const mockActivateUserIfNeeded = vi.fn().mockResolvedValue(undefined);
 
 vi.mock('next-auth/next', () => ({
   getServerSession: () => mockGetServerSession(),
@@ -28,6 +29,10 @@ vi.mock('@/lib/push-notify', () => ({
 
 vi.mock('@/lib/cache/streaks', () => ({
   invalidateStreakCache: (...args: unknown[]) => mockInvalidateStreakCache(...args),
+}));
+
+vi.mock('@/lib/entitlements', () => ({
+  activateUserIfNeeded: (...args: unknown[]) => mockActivateUserIfNeeded(...args),
 }));
 
 import { POST } from '../route';
@@ -154,6 +159,7 @@ describe('POST /api/posts/create', () => {
     vi.clearAllMocks();
     mockInvalidateStreakCache.mockResolvedValue(undefined);
     mockSendPushToUserIfEnabled.mockResolvedValue(true);
+    mockActivateUserIfNeeded.mockResolvedValue(undefined);
   });
 
   it('returns 401 when no session', async () => {
@@ -396,6 +402,28 @@ describe('POST /api/posts/create', () => {
 
     await POST(makeRequest(validDayBody));
     expect(mockInvalidateStreakCache).toHaveBeenCalledWith(USER_ID);
+  });
+
+  it('activates the user (founder/trial grant) after successful post creation', async () => {
+    mockGetServerSession.mockResolvedValue(mockSession);
+
+    let callCount = 0;
+    mockFrom.mockImplementation(() => {
+      callCount++;
+      if (callCount === 1) {
+        return buildCheckExistingChain([]);
+      }
+      if (callCount === 2) {
+        return buildInsertEntryChain(createdEntry);
+      }
+      if (callCount === 3) {
+        return buildInsertObjectivesChain([{ id: 'obj-1' }]);
+      }
+      return buildFollowersSelectChain([]);
+    });
+
+    await POST(makeRequest(validDayBody));
+    expect(mockActivateUserIfNeeded).toHaveBeenCalledWith(USER_ID, 14);
   });
 
   it('does not insert objectives for DIA when objectives array is empty', async () => {

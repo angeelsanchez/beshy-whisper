@@ -1,0 +1,312 @@
+# Plan MVP de monetización — BESHY Whisper
+
+Fecha: 2026-09-09 · Autor del plan: Claude (Fable) a partir del brief de Carlos · Estado: **borrador para aprobación**
+
+> Regla nº 1 de este plan: **PROD (`whisper.beshy.es`) no se toca.** Todo se desarrolla en ramas y se despliega solo en STG. El paso a PROD es una fase propia (Fase 7) con su propio checklist y aprobación explícita.
+
+---
+
+## 0. Objetivo del MVP (lo que el brief pide, en una frase medible)
+
+Relanzar BESHY Whisper como **"red social productiva, sin dopamina"** con un modelo de suscripción de 3 niveles y programa de afiliados, desplegado en STG, con el que en **8 semanas de beta cerrada** podamos responder con datos:
+
+1. ¿Qué funciones se usan más/menos y cuáles gustan más? (uso por feature, retención D7/D30, encuestas en-app)
+2. ¿La gente paga? (trial→pago, tier elegido, mensual vs anual)
+3. ¿El enganche "sano" funciona? (rachas silenciosas mantenidas, hábitos que llegan a 66 días, sin subida de bajas por notificaciones)
+
+Todo esto sirve además como caso de portfolio: producto digital propio, con base científica, legalmente impecable, escalable.
+
+**Criterio de go/no-go a PROD** (Fase 7): ≥ 25 fundadores activados, trial→pago ≥ 20 %, retención D30 ≥ 25 %, 0 incidencias legales/fiscales abiertas.
+
+---
+
+## 1. Estado real del sistema (auditado 2026-09-09, no lo que dice CLAUDE.md)
+
+| Área | Realidad |
+|---|---|
+| Deploy PROD | **PM2** (`beshy-whisper`, `next start -p 4000`, cwd `/home/beshy/beshy-whisper`, `.env.local`) + nginx + certbot. Podman/compose existe pero lleva 3 meses parado → CLAUDE.md está mal. |
+| STG | Ya existe: `/home/beshy/beshy-whisper-staging`, PM2 `beshy-whisper-staging` en **:4001**, nginx `staging.whisper.beshy.es` **solo HTTP, sin cert**, DNS aún no resuelve. **Comparte Supabase, cliente OAuth Google y claves VAPID con PROD** → hoy STG puede escribir en la DB real y mandar push a usuarios reales. |
+| Producto | Mucho mayor que lo documentado: whispers día/noche, feed, likes, reposts, follows, **DMs**, rachas, objetivos, hábitos (diario/semanal, plantillas, niveles, **insignias 21d/90d revocables**, partners), **iniciativas** (grupales, chat, stats), **retos** (admin), **manifestaciones**, timer, búsqueda, export imagen/PDF, 18 tipos de push, modo invitado, admin. |
+| Monetización | **Nada.** Sin plan/tier/entitlement, sin tabla de config, sin referidos, sin eventos de producto, sin páginas de precios/legal. Único campo de autorización: `users.role` (`admin`). |
+| Landing | Secciones Hero/Benefits/Features/Steps/Demo/LiveStats/FAQ/CTA. "100 % gratuito" hardcodeado en `HeroSection.tsx:195`, `CTASection.tsx:37`, `FAQ.tsx:56`, `StructuredData.tsx:45` + JSON-LD `offers.price: '0'`. BASE_URL `https://whisper.beshy.es` hardcodeada en 8 ficheros. Sin páginas legales. |
+| DB | 6 tablas vivas sin migración en `supabase/migrations/` (`challenges`, `challenge_entries`, `habit_badges`, `reposts`, `notifications`, `conversations`). |
+| Calidad | 1162 tests pasan, lint limpio. Sentry ok. GA4 opcional por env. |
+| Repo | WIP sin commitear (sw.js v4 dedup push + `useNotifications` simplificado + `ecosystem.config.js`), 7 `.bak` de PM2 basura. Docs con 7 meses de deriva. |
+
+---
+
+## 2. Decisiones tomadas y pendientes
+
+**Tomadas (Carlos, 2026-09-09):**
+- Dominio nuevo de marca (comprado hoy) → será landing + app definitiva; STG colgará de él. PROD sigue en `whisper.beshy.es` hasta Fase 7.
+- STG sigue con la **misma DB** de momento; proyecto Supabase separado cuando haga falta (ver gate en §3).
+- Pasarela: investigación profunda hecha (§6) → recomendación Stripe Managed Payments; **Carlos confirma**.
+- Fundadores: los **25 primeros que activen tras el relanzamiento**, antiguos o nuevos.
+
+**Pendientes (bloquean tareas concretas, no el arranque):**
+- [ ] Nombre del dominio nuevo (Fase 0.4).
+- [ ] Gestor: confirmar puntos marcados **[G]** en §7.
+- [ ] Región del proyecto Supabase (RGPD: si no es UE → SCC).
+- [ ] Aprobación de la parrilla de precios hipótesis (§5).
+
+---
+
+## 3. Reglas del juego (mientras STG comparte DB con PROD)
+
+1. **Migraciones solo aditivas**: tablas nuevas, columnas nuevas nullable/con default. Nunca `DROP`, `ALTER TYPE`, `RENAME`, ni cambios de RLS sobre tablas existentes. Toda migración va a `supabase/migrations/` y se revisa antes de aplicar.
+2. **STG no puede notificar a nadie real**: claves VAPID **nuevas** en STG + flag `PUSH_ENABLED=false` respetado en `src/lib/push-notify.ts`. `CRON_SECRET`, `INTERNAL_API_KEY`, `WEBHOOK_SECRET` distintos a PROD y ningún cron apuntando a STG.
+3. **Stripe solo en modo test** en STG (claves `sk_test_`/`pk_test_`, webhook de test). Las claves live no existen en ningún `.env` hasta Fase 7.
+4. **Cliente OAuth Google separado** para STG (redirect `https://staging.<dominio>/api/auth/callback/google`). reCAPTCHA: añadir dominio.
+5. **Contenido de prueba**: hasta el gate, solo cuentas de Carlos/Ángel y whispers **privados**. Nada público de prueba en el feed real.
+6. **GATE obligatorio → proyecto Supabase separado** antes de: (a) invitar a cualquier tester externo, (b) probar flujos que crean contenido público/DMs/iniciativas, (c) probar crons. Es decir, **antes de terminar la Fase 3**. Hasta entonces el DB compartido es aceptable.
+7. STG `noindex`: `robots.ts` disallow-all + meta `noindex` cuando `NEXT_PUBLIC_APP_ENV=staging`. El dominio nuevo no debe indexarse antes del lanzamiento.
+8. Ramas `feature/*` → PR → `main`. PROD **no hace `git pull`** hasta Fase 7 (el checkout de PROD se queda en el commit actual; documentarlo en el runbook).
+
+---
+
+## 4. Fases
+
+Estimaciones para 1 dev a tiempo parcial + Ángel en negocio/legal. Cada fase tiene objetivo, tareas, entregable y criterio de salida. Tests obligatorios según CLAUDE.md (utils/lib 100 %, API/componentes/hooks 80 %).
+
+### Fase 0 — Higiene y STG seguro (semana 1)
+**Objetivo:** que STG sea un entorno donde equivocarse no cueste nada.
+
+| # | Tarea | Notas |
+|---|---|---|
+| 0.1 | Cerrar el WIP: commitear sw.js v4 + `useNotifications` (encaja con el último commit) y `ecosystem.config.js`; borrar los 7 `.bak` | Revisar que `ecosystem.config.js` no lleve secretos |
+| 0.2 | Volcar el schema real de PROD y crear migraciones para las 6 tablas huérfanas | Con `supabase db dump --schema-only` o MCP; sin datos |
+| 0.3 | Env-driven: `NEXT_PUBLIC_APP_ENV`, `NEXT_PUBLIC_BASE_URL` centralizado en `src/lib/constants.ts` (sustituye 8 hardcodes), Supabase host en `next.config.ts` desde env, Sentry `environment` desde `APP_ENV` | Cambio pequeño, pero toca metadata/OG/sitemap: tests |
+| 0.4 | Dominio nuevo: DNS `A` raíz + `staging.` → 147.189.175.230; certbot ambos; nginx `staging.<dominio>` → :4001 (dejar `staging.whisper.beshy.es` como alias) | Depende de propagación DNS |
+| 0.5 | `.env.local` de STG: VAPID nuevo, `PUSH_ENABLED=false`, secretos de cron distintos, OAuth client nuevo, `NEXTAUTH_URL` nuevo | Nunca se commitea |
+| 0.6 | `robots.ts`/`layout.tsx` noindex por `APP_ENV` | |
+| 0.7 | Actualizar `CLAUDE.md` (deploy = PM2, inventario real de features, regla "PROD no se toca") y `docs/API.md`/`DATABASE.md` con lo que falta | Para que el siguiente Claude no vuelva a auditar desde cero |
+| 0.8 | Runbook `docs/RUNBOOK_STG.md`: cómo desplegar a STG (`git pull` + `pnpm build` + `pm2 reload beshy-whisper-staging`), cómo NO desplegar a PROD | |
+
+**Salida:** STG en HTTPS bajo el dominio nuevo, noindex, sin capacidad de tocar usuarios reales; tests verdes; docs al día.
+
+### Fase 1 — Legal y negocio (semanas 1–3, en paralelo con Fase 0 y 2; la lleva Carlos/Ángel + gestor)
+**Objetivo:** poder cobrar el primer euro sin ninguna duda legal.
+
+| # | Tarea |
+|---|---|
+| 1.1 | Reunión con gestor con la lista **[G]** de §7: IAE, IVA/OSS, Verifactu, tributación de afiliados |
+| 1.2 | Cuenta Stripe a nombre de Carlos (autónomo) → activar **Managed Payments** (ES elegible), código fiscal `txcd_10103000` |
+| 1.3 | Redactar: Aviso legal (LSSI), Términos y condiciones (tiers, trial, renovación, cancelación, definición contractual de "fundador de por vida" y del cupo ampliable), Política de privacidad (RGPD/LOPDGDD, encargados: Supabase, Stripe, Sentry, analítica), Política de cookies. Plantilla base de un despacho o generador serio; revisión del gestor/abogado |
+| 1.4 | DPA firmado con Supabase y Stripe; confirmar región del proyecto Supabase |
+| 1.5 | Decidir diseño legal de afiliados (§6.3): influencers = autónomos con factura; usuarios = recompensa en especie |
+| 1.6 | Aprobar parrilla de precios (§5) y duración de trial (14 días **sin tarjeta**, ver §5.3) |
+
+**Salida:** documentos legales listos para publicarse; cuenta Stripe activa en test; decisiones de precios y afiliados cerradas.
+
+### Fase 2 — Cimientos técnicos: planes, entitlements, Stripe (semanas 2–4)
+**Objetivo:** que el código sepa qué puede hacer cada usuario y que Stripe sea la única fuente de verdad de pagos.
+
+**Modelo de datos (aditivo):**
+- `plans` (`id`, `code` free|plus|pro, `stripe_price_id_monthly/semiannual/annual`, `features` jsonb)
+- `subscriptions` (`user_id`, `stripe_customer_id`, `stripe_subscription_id`, `plan_code`, `status`, `current_period_end`, `trial_end`, `cancel_at_period_end`)
+- `entitlements` (vista o función `get_user_entitlements(user_id)` que combina suscripción + fundador + trial + overrides)
+- `app_config` (`key`, `value` jsonb): `founders_cap: 25`, `founders_enabled`, `trial_days: 14`, flags de features. Editable desde admin.
+- `founders` (`user_id`, `activated_at`, `position`): se asigna en la **activación** (login post-relanzamiento + primer whisper), transacción con `SELECT … FOR UPDATE` sobre el cap → sin condición de carrera.
+- `product_events` (ver Fase 6) — se crea ya para instrumentar desde el primer día.
+
+**Código:**
+- `src/lib/entitlements.ts`: `getEntitlements(userId)`, `requireFeature(session, 'habits.unlimited')`. Se usa **en servidor** en cada ruta gateada (Zero Trust: el cliente solo oculta UI).
+- JWT: añadir `plan` y `is_founder` a la sesión (refresco 15 min ya existente; tras webhook forzar `session.update()`).
+- Stripe: `POST /api/billing/checkout` (Checkout Session, `customer_email`, `client_reference_id = user_id`, `allow_promotion_codes`), `POST /api/billing/portal`, `POST /api/webhooks/stripe` (firma verificada con `constructEvent`; eventos `checkout.session.completed`, `customer.subscription.created/updated/deleted`, `invoice.paid/payment_failed`; idempotencia por `event.id`).
+- Trial sin tarjeta: al activar, `entitlements` concede Pro 14 días vía columna `trial_end` en `users`/`subscriptions`; al expirar, cae a Free. Email/push (si habilitado) a día 11 y día 14: "tu prueba termina, elige plan" — sin cobro automático.
+- Admin: pestaña "Config" (cap fundadores, flags) y "Suscripciones" (lectura).
+
+**Tests:** entitlements 100 %; webhook con fixtures de Stripe; race del cap de fundadores.
+
+**Salida:** en STG, un usuario se activa, entra como fundador o en trial, puede pagar con tarjeta de test, cambiar/cancelar en portal, y el gating de features funciona en servidor.
+
+### Fase 3 — Producto: enganche sano, no gamificado + tiering (semanas 4–7)
+**Objetivo:** que la app "dé ganas de más" por diseño psicológico real, coherente con "sin dopamina", y que los tiers vendan profundidad, no el core.
+
+**Cambios respaldados por evidencia (detalle en §8):**
+
+| Cambio | Mecanismo | Sustituye a |
+|---|---|---|
+| Campo obligatorio "Si [situación], entonces [acción]" al crear hábito/objetivo; se muestra en el recordatorio | Implementation intentions (Gollwitzer, d=0,65) | — |
+| Ancla contextual ("después de…") en el wizard; recordatorio ligado al ancla, no a la hora | Wood & Neal; Lally 2010 | recordatorio por reloj |
+| **Racha silenciosa** con 1 día de gracia/semana; mensaje de ruptura con atribución externa + reparación | Silverman & Barasch 2023; "what-the-hell effect" | push "vas a perder tu racha" 15–18 h → copy reescrito u opt-in |
+| Insignias 21d/90d → **hitos narrativos** ("30 días escribiendo como alguien que…"), sin icono, sin revocación; revocación → "pausa" | SDT competencia; identidad (Oyserman) | `habit_badges` revocables |
+| Tarjeta "reflexión de noche sin terminar" fija arriba del feed hasta escribir | Zeigarnik / Masicampo & Baumeister | — |
+| Cierre de sesión: tras publicar, una sola línea de un whisper pasado; nunca métricas | Peak-end (Kahneman) | — |
+| Prompt semanal de gratitud (domingo noche, no diario) | Emmons & McCullough 2003 | — |
+| Fresh start: sugerir retos/hábitos lunes, día 1, cumpleaños, tras retoma | Dai, Milkman & Riis 2014 | — |
+| Resumen semanal "lo que has construido" con pasos concretos citados de whispers | Progress principle (Amabile) | — |
+| Ritual mensual "releer 3 whispers: ¿qué cambió?" | Savoring (Bryant & Veroff) | amplía On This Day |
+| Tope de notificaciones: el usuario elige **1 franja diaria**; digests semanales | Hedonic adaptation; tolerancia | 3 recordatorios diarios + hábitos + iniciativas |
+| Feed que termina ("has llegado al final, escribe"); sin contadores en whispers privados | Anti-infinite scroll | — |
+
+**Tiering sobre features reales** (propuesta, ver §5.1). Gating en servidor con `requireFeature`. UI: candado suave + "por qué" (nunca modal agresivo).
+
+**Salida:** STG con tiers funcionando end-to-end y la nueva experiencia; **antes de cerrar la fase se ejecuta el GATE de §3.6** (proyecto Supabase separado) porque a partir de aquí entran testers.
+
+### Fase 4 — Landing, SEO y reposicionamiento (semanas 5–7, paralelo con Fase 3)
+**Objetivo:** una landing indexable en el dominio nuevo que venda "red social productiva, sin dopamina" y convierta a trial.
+
+| # | Tarea |
+|---|---|
+| 4.1 | Nuevo mensaje: Hero (contraste explícito con apps de dopamina barata; "1 whisper por franja, sin scroll infinito, sin puntos"), sección "Ciencia detrás" (5 mecanismos con cita), sección social ("anónimo, pero acompañado"), prueba social real (LiveStats ya existe) |
+| 4.2 | Página `/precios`: 3 tiers, toggle mensual/6 meses/anual, precios **IVA incluido**, trial 14 días sin tarjeta, bloque "Fundadores: quedan N de 25" leyendo `app_config` |
+| 4.3 | Páginas `/legal/aviso-legal`, `/legal/terminos`, `/legal/privacidad`, `/legal/cookies`; banner de cookies con consentimiento previo (AEPD) que bloquea GA/Clarity hasta aceptar |
+| 4.4 | Quitar "100 % gratuito" (4 ficheros + JSON-LD `offers` con los 3 precios), `sitemap.ts` con `/precios` y legales, OG/Twitter images nuevas, Search Console del dominio nuevo |
+| 4.5 | Checkout: botón "Suscribirse con obligación de pago", casilla de inicio inmediato del servicio digital (desistimiento), resumen de renovación |
+| 4.6 | Preparar (no ejecutar) plan de migración `whisper.beshy.es → <dominio>`: 301 por ruta, `metadataBase`, `NEXTAUTH_URL`, OAuth, VAPID (los push_tokens sobreviven, la suscripción es por origin → re-suscripción suave) |
+
+**Salida:** landing completa en `staging.<dominio>` (noindex hasta Fase 7), Lighthouse ≥ 90 mobile, copy revisado por Ángel.
+
+### Fase 5 — Afiliados y referidos (semanas 6–8)
+**Objetivo:** dos programas, uno con dinero (influencers) y otro en especie (usuarios), ambos legalmente limpios.
+
+**Datos:** `affiliates` (`user_id?`, `name`, `code`, `commission_pct` default 10, `is_business` bool, `iban_masked`, `status`), `referral_codes` (`code`, `owner_type` affiliate|user, `owner_id`, `reward`), `referrals` (`code`, `referred_user_id`, `attributed_at`, `converted_at`, `stripe_subscription_id`), `affiliate_payouts` (`affiliate_id`, `period`, `amount_net`, `status`, `invoice_ref`).
+
+**Flujo:** link `?ref=CODE` → cookie first-party 30 días (httpOnly, firmada) → en activación se escribe `referrals`; en checkout se pasa `metadata.ref_code` y un Stripe **promotion code** ligado al afiliado (descuento al usuario, p. ej. −10 % primer periodo). Webhook `invoice.paid` → acumula comisión = 10 % del **neto** (importe sin IVA ni fees de Stripe).
+
+**Pagos a influencers:** informe mensual desde admin → el influencer (autónomo/agencia) emite factura → transferencia manual. Sin Stripe Connect (no compatible con Managed Payments y sobredimensionado). Tope: comisión sobre los primeros 12 meses de cada referido.
+
+**Referidos de usuarios:** 1 mes de Plus por amigo que **se activa** (no que se registra), máximo 6 meses/año; sin dinero → sin obligaciones informativas.
+
+**Anti-abuso:** una atribución por usuario, no auto-referido (mismo email/IP/dispositivo), comisión solo sobre pagos efectivamente cobrados y no reembolsados (clawback en `charge.refunded`).
+
+**Salida:** dashboard mínimo del afiliado (clics, activaciones, conversiones, comisión estimada), informe de pagos exportable, tests de atribución y clawback.
+
+### Fase 6 — Instrumentación y validación (semanas 3–8, transversal; cierra el MVP)
+**Objetivo:** responder las 3 preguntas de §0 con datos, no con sensaciones.
+
+- **Eventos** (`product_events`: `user_id`, `name`, `props` jsonb, `ts`, `app_env`): `activated`, `whisper_created{franja,private}`, `habit_created{has_if_then}`, `habit_logged`, `streak_grace_used`, `initiative_joined`, `dm_sent`, `export_pdf`, `paywall_viewed{feature}`, `checkout_started{plan,interval}`, `subscribed`, `trial_expired`, `notification_slot_changed`, `founder_granted`. Helper `track()` servidor + cliente; **PostHog Cloud EU** (gratis hasta 1 M eventos, funnels, retención, flags, encuestas) o, si prefieres cero terceros, solo la tabla + consultas SQL en admin.
+- **Encuestas en-app** (micro, 1 pregunta): METUX (autonomía/competencia/relación) a día 7 y 30; "¿qué feature echarías de menos?" al ver paywall; NPS a día 30; motivo al cancelar (portal + pregunta propia).
+- **Dashboard admin "Validación"**: uso por feature (DAU por feature), retención D1/D7/D30, funnel activación→trial→pago, tier mix, notificaciones: entregadas vs bajas, hábitos que alcanzan 66 días.
+- **Beta cerrada**: 30–60 personas (antiguos usuarios que "nos recuerdan" + red de Ángel/Carlos). Los 25 fundadores salen de aquí.
+
+**Salida:** informe de validación a las 8 semanas con decisión go/no-go y backlog priorizado por lo que los datos digan.
+
+### Fase 7 — Lanzamiento a PROD (fuera del alcance actual; solo el checklist)
+Proyecto Supabase separado ya hecho (gate) → migración de datos PROD al nuevo proyecto **o** aplicar migraciones al actual (decidir en su momento) · Stripe live + webhook live · dominio nuevo como PROD, 301 desde `whisper.beshy.es` · quitar noindex · OAuth/reCAPTCHA/VAPID live · backup completo antes · `git pull` + build + `pm2 reload` en PROD · smoke tests · comunicar a usuarios antiguos (email/push) con la oferta de fundadores.
+
+---
+
+## 5. Suscripción: tiers y precios
+
+### 5.1 Tiers sobre features que ya existen (hipótesis)
+
+| | Base 0 € | Plus | Pro |
+|---|---|---|---|
+| Whispers día/noche, feed, likes, reposts, follows, DMs, búsqueda | ✔ | ✔ | ✔ |
+| Racha silenciosa + día de gracia | ✔ | ✔ | ✔ |
+| Objetivos diarios, prompts, cita diaria | ✔ | ✔ | ✔ |
+| Hábitos | 3 activos | ilimitados + niveles + partner | ilimitados + niveles + partner |
+| Estadísticas, calendario de actividad, gráficas y evolución de hábitos | básico (últimos 30 días) | completo | completo |
+| On This Day / ritual de relectura | último año | completo | completo |
+| Manifestaciones | 1 activa | ilimitadas | ilimitadas |
+| Timer de foco | — | ✔ | ✔ |
+| Export imagen | con marca | sin marca + PDF | sin marca + PDF |
+| Iniciativas | unirse a 1 a la vez | unirse ilimitado | **crear** iniciativas y retos para tu círculo (hoy solo admin) |
+| Resumen semanal "lo que has construido" | — | ✔ | ✔ + informe mensual narrativo |
+| Franja de notificación personalizable | ✔ | ✔ | ✔ |
+| Fundador (25 primeros) | = Pro de por vida | | |
+
+Principio (del estudio de mercado): **el core de journaling y lo social siempre gratis**; se cobra profundidad, analítica, creación de comunidad y exportación. Pagar por escribir contradiría "sin dopamina, con ciencia".
+
+### 5.2 Parrilla de precios (EUR, IVA incluido) — hipótesis a validar
+
+| Tier | Mensual | 6 meses | Anual |
+|---|---|---|---|
+| Plus | 5,99 € | 29,99 € (5,00 €/mes) | 39,99 € (3,33 €/mes, −44 %) |
+| Pro | 9,99 € | 49,99 € (8,33 €/mes) | 69,99 € (5,83 €/mes, −42 %) |
+
+Anclaje: mediana Health & Fitness 39,99 $/año (Plus) y Finch/Reflectly/Day One Gold 60–75 $/año (Pro); mensual en la mediana de categoría (~9,7 $) para que "cuanto más corto, más caro" se lea solo. España es más sensible al precio que EE. UU.: nunca por encima de medianas. Opcional tras agotar los 25 gratis: "Fundador" de pago ~79 € de por vida, cupo 50–100, time-boxed.
+
+### 5.3 Trial
+**14 días de Pro, sin tarjeta.** Razones: la conversión se estabiliza a partir de 5 días y un producto de hábitos necesita ≥ 2 ciclos semanales; sin tarjeta no hay cobro automático → cero fricción con la Ley 10/2025 (aviso ≥ 15 días antes de un cobro de renovación, imposible de cumplir con trial de 14 días con tarjeta) y coherente con la marca. Coste: conversión más baja que con tarjeta (25–35 % vs 50 %+). Es una **hipótesis medible**: si la conversión es mala, experimento B con tarjeta y aviso en el momento del alta.
+
+### 5.4 Fundadores
+Cupo en `app_config.founders_cap` (25), ampliable desde admin. Se gana al **activar** (primer whisper tras relanzamiento), no al registrarse, para filtrar cazadores de ofertas. "De por vida" se define en T&C como "mientras el servicio exista, plan Pro o su equivalente".
+
+---
+
+## 6. Pagos: comparativa y recomendación
+
+| | Stripe estándar + Billing + Tax | **Stripe Managed Payments** (MoR) | BBVA TPV virtual (Redsys) | Paddle | Polar |
+|---|---|---|---|---|---|
+| Coste tarjeta EEE | ≈ 2,7 % + 0,25 € | ≈ 6,4 % (8–10 % intl) | ~10 €/mes + ~1,1 % (pedir oferta escrita) | 5 % + 0,50 $ | 3,8–5 % + 0,40–0,50 $ |
+| IVA UE / OSS | **Carlos** (035/369) | Stripe es sujeto pasivo | Carlos | Paddle | Polar |
+| Suscripciones, trials, portal, dunning | nativo | nativo | **construir todo** | nativo | nativo |
+| Facturas / Verifactu | software Verifactu por cada cobro | Stripe factura al cliente; Carlos 1 factura/mes a Stripe (B2B intra-UE) | todo Carlos | igual MoR | igual MoR |
+| Test mode STG | sí | sí | básico | sandbox | sandbox |
+
+**Recomendación:** **Stripe con Managed Payments para el MVP.** Con facturación baja, 4 puntos de comisión extra cuestan menos que un error de IVA/OSS o de Verifactu. Elimina OSS, facturas por cobro, reembolsos y disputas de la carga del autónomo. Cuando la facturación supere ~1,5–2 k€/mes, se desactiva MP y se pasa a Stripe estándar + Tax + OSS + software Verifactu: **misma integración** (Checkout + Billing + webhooks), solo configuración. BBVA TPV: descartado para suscripciones (Redsys solo tokeniza; el ciclo de vida lo tendríamos que construir y mantener nosotros). Lemon Squeezy: absorbida por Stripe, descartada.
+
+**Afiliados con MP:** Stripe Connect no es compatible → pago manual mensual contra factura (§ Fase 5). Correcto para el volumen del MVP.
+
+---
+
+## 7. Checklist legal (España, 2026) — **[G] = confirmar con gestor**
+
+1. **[G]** Alta IAE (763 profesional es lo habitual; algunos usan 845/769.9) — modelos 036/037.
+2. **[G]** IVA: 21 % ES; B2C UE = IVA del país del cliente, OSS (035 + 369 trimestral) obligatorio al superar 10 k€/año; fuera UE sin IVA. **Con Managed Payments nada de esto recae sobre Carlos** → confirmar cómo contabilizar la factura mensual a Stripe (349).
+3. **Verifactu**: obligatorio para autónomos el **1-jul-2027** (RDL 15/2025). Recibos de Stripe ≠ factura española. Con MP: 1 factura/mes; sin MP: software Verifactu (Holded, Quipu, BeeL…).
+4. **Precios siempre con IVA incluido** al consumidor (RDL 24/2021). Botón "Suscribirse con obligación de pago".
+5. **Desistimiento 14 días**: suscripción digital = servicio → el consumidor lo conserva (C-234/25). En checkout: casilla de solicitud expresa de inicio inmediato + reconocimiento. Política MVP: reembolso íntegro 14 días sin discutir (MP lo gestiona).
+6. **Renovación automática** (Ley 10/2025 SAC, art. 97.1.p TRLGDCU): aviso **≥ 15 días** antes de cada cobro con fecha e importe; baja tan fácil como el alta (portal + botón en perfil). Automatizar el aviso desde webhook `invoice.upcoming` (Stripe lo emite ~7 días antes → configurar a 15+ o email propio programado).
+7. **LSSI-CE**: aviso legal con nombre, NIF, domicilio, email. **T&C** con tiers, trial, renovación, cancelación, fundadores, cambios de precio.
+8. **RGPD/LOPDGDD**: política de privacidad, registro de actividades de tratamiento, cookies con consentimiento previo (AEPD) para GA/Clarity/PostHog, DPA con Supabase y Stripe, región de datos (**verificar**), datos de tarjeta nunca en nuestro servidor (Checkout).
+9. **[G] Afiliados**: influencer recurrente = actividad económica → autónomo, factura con IVA y retención IRPF 15 % (7 % nuevos), modelos 111/190 por parte de Carlos. Usuarios: recompensa en especie (meses gratis) → sin flujo de dinero. Contrato de afiliación simple (comisión, base neta, clawback, exclusividad no).
+10. Menores: T&C con edad mínima (16 en ES para consentimiento RGPD) y aviso en registro.
+
+---
+
+## 8. Base científica (resumen; fuentes en el informe de investigación)
+
+| Mecanismo | Evidencia | Qué hacemos |
+|---|---|---|
+| Formación de hábito por señales de contexto | Lally 2010 (mediana 66 días, rango 18–254; fallar un día no rompe); Wood & Neal | Ancla "después de…", mostrar "lo normal son ~66 días", sin meta falsa a 21 |
+| Implementation intentions | Gollwitzer & Sheeran 2006, d = 0,65 | Campo "Si… entonces…" obligatorio |
+| Self-Determination Theory | Deci & Ryan; METUX (Peters, Calvo, Ryan 2018) | Autonomía (pausar sin castigo), competencia (resumen en sus palabras), relación (partner); ítems METUX en encuestas |
+| Recompensa inesperada | Schultz; Skinner | Sorpresa **escasa y de contenido** (On This Day), nunca aleatoria ni en likes |
+| Rachas y aversión a la pérdida | Silverman & Barasch 2023; efecto "what-the-hell" | Racha silenciosa, día de gracia, ruptura reparable con atribución externa |
+| Fresh start | Dai, Milkman & Riis 2014 | Sugerencias en hitos temporales |
+| Compromiso y responsabilidad social | Ariely & Wertenbroch 2002 | Partners e iniciativas (ya existen), "compromiso público" opcional |
+| Escritura expresiva / gratitud | Pennebaker; Frattaroli 2006; Emmons & McCullough 2003 | Whispers privados de primera clase; gratitud semanal |
+| Progreso, Zeigarnik, peak-end, adaptación hedónica, savoring | Amabile 2011; Masicampo & Baumeister 2011; Kahneman 1993; Sheldon & Lyubomirsky 2012; Bryant & Veroff 2007 | Resumen semanal, tarjeta sin terminar, cierre positivo, rotación de prompts, ritual de relectura |
+
+**Patrones oscuros prohibidos**: recompensas de ratio variable en acciones sociales, scroll infinito, pushes de culpa por racha, revocación de insignias, leaderboards, contadores de likes como señal principal en contenido reflexivo, más de 1 notificación diaria no elegida.
+
+---
+
+## 9. Métricas del MVP (definidas antes de escribir código)
+
+| Pregunta | Métrica | Fuente |
+|---|---|---|
+| ¿Qué se usa? | DAU por feature; % usuarios con ≥1 hábito, ≥1 iniciativa, ≥1 DM | `product_events` |
+| ¿Qué gusta? | METUX d7/d30; NPS d30; respuesta libre en paywall | encuestas en-app |
+| ¿Retiene? | D1/D7/D30; rachas ≥ 7/30/66 días; uso del día de gracia | eventos + `streak` |
+| ¿Paga? | activación→trial→pago; tier mix; mensual vs anual; churn 30 d; motivo de baja | Stripe + eventos |
+| ¿Notificaciones sanas? | entregadas / abiertas / bajas por notificación | eventos + preferencias |
+| ¿Afiliados? | clics→activación→pago por código; coste por conversión | `referrals` |
+
+---
+
+## 10. Riesgos
+
+| Riesgo | Mitigación |
+|---|---|
+| STG comparte DB con PROD y alguien mete contenido de prueba público / manda push | Reglas §3, `PUSH_ENABLED=false`, VAPID nuevo, gate antes de testers |
+| Migración aditiva rompe PROD (p. ej. trigger o RLS) | Solo tablas/columnas nuevas; revisión; probar en branch local (`supabase start`) antes de aplicar |
+| Trial sin tarjeta convierte poco | Es hipótesis medida; plan B con tarjeta + aviso 15 días |
+| Managed Payments no aprobado o comisión cambia | Fallback: Stripe estándar + OSS + Verifactu (misma integración) |
+| Gestor tarda | Fase 1 arranca esta semana; el código no cobra en live hasta Fase 7 |
+| "Sin dopamina" pero mantenemos rachas/insignias | Rediseño de Fase 3; el copy de landing solo promete lo que la app hace |
+| Cazadores de ofertas agotan el cupo de fundadores | Activación real (primer whisper), no registro; cap configurable |
+| Deriva de docs otra vez | Fase 0.7 + regla en CLAUDE.md: PR que añade feature actualiza `docs/API.md` |
+
+---
+
+## 11. Próximos pasos inmediatos
+
+1. Carlos: nombre del dominio nuevo + confirmar Stripe MP + aprobar parrilla §5.2 y trial §5.3.
+2. Carlos/Ángel: cita con gestor con la lista [G] de §7.
+3. Claude: Fase 0 completa en rama `feature/stg-hardening` (PR a `main`, deploy solo a STG).
+4. Claude: Fase 2 en `feature/billing-foundation` en cuanto exista la cuenta Stripe en test.

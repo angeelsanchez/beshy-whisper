@@ -1,11 +1,9 @@
 import type { Metadata } from "next";
-import Script from "next/script";
 import "./globals.css";
 import { Montserrat } from "next/font/google";
 import { Providers } from "./providers";
 import { BASE_URL, IS_STAGING } from "@/lib/constants";
-
-const GA_MEASUREMENT_ID = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID;
+import CookieConsentBanner from "@/components/CookieConsentBanner";
 
 const montserrat = Montserrat({
   subsets: ["latin"],
@@ -165,17 +163,7 @@ export default function RootLayout({
         />
       </head>
       <body suppressHydrationWarning>
-        {GA_MEASUREMENT_ID && (
-          <>
-            <Script
-              src={`https://www.googletagmanager.com/gtag/js?id=${GA_MEASUREMENT_ID}`}
-              strategy="afterInteractive"
-            />
-            <Script id="google-analytics" strategy="afterInteractive">
-              {`window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','${GA_MEASUREMENT_ID}');`}
-            </Script>
-          </>
-        )}
+        <CookieConsentBanner />
         <noscript>
           <div style={{ padding: '2rem', textAlign: 'center', fontFamily: 'system-ui, sans-serif' }}>
             <p>BESHY Whisper necesita JavaScript para funcionar. Activa JavaScript en tu navegador para continuar.</p>

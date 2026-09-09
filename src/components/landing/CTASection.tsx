@@ -15,7 +15,8 @@ export default function CTASection() {
           Únete a personas que ya están experimentando los beneficios del journaling diario
         </p>
         <p className="text-lg mb-8 opacity-70">
-          <span className="font-semibold">Compromiso:</span> Solo 15 minutos al día durante 21 días
+          <span className="font-semibold">Compromiso:</span> unos minutos al día — la mayoría nota el
+          cambio de hábito entre las semanas 3 y 9, no en 21 días mágicos
         </p>
 
         <div className="flex flex-col items-center gap-4 mb-6">
@@ -34,9 +35,14 @@ export default function CTASection() {
         </div>
 
         <div className="text-sm opacity-60 space-y-1">
-          <p>Sin tarjeta de crédito &middot; 100% gratuito &middot; Empieza en 30 segundos</p>
+          <p>Sin tarjeta de crédito &middot; Lo esencial gratis para siempre &middot; Empieza en 30 segundos</p>
           <p>Tus datos están seguros &middot; Cancelas cuando quieras</p>
         </div>
+        <p className="text-sm mt-4">
+          <Link href="/precios" className="text-amber-500 hover:underline">
+            Ver planes y precios →
+          </Link>
+        </p>
       </div>
     </section>
   );

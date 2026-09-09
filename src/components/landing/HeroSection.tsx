@@ -144,7 +144,7 @@ export default function HeroSection() {
               mounted ? 'opacity-90 translate-y-0' : 'opacity-0 translate-y-10'
             }`}
           >
-            {mounted && <TypewriterText text="Transforma tu vida con solo 15 minutos de journaling diario" delay={800} />}
+            {mounted && <TypewriterText text="La red social productiva, sin dopamina" delay={800} />}
           </p>
 
           <p
@@ -152,7 +152,9 @@ export default function HeroSection() {
               mounted ? 'opacity-70 translate-y-0' : 'opacity-0 translate-y-10'
             }`}
           >
-            Escribe, reflexiona y conecta con una comunidad que valora el bienestar
+            Un whisper por franja, sin scroll infinito y sin puntos. Escribe, construye hábitos
+            y conecta con una comunidad respaldada por ciencia del comportamiento, no por
+            recompensas aleatorias.
           </p>
 
           <div
@@ -192,7 +194,7 @@ export default function HeroSection() {
               <svg className="w-4 h-4 text-green-500" fill="currentColor" viewBox="0 0 20 20">
                 <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
               </svg>
-              100% gratuito
+Gratis para siempre en lo esencial
             </span>
             <span className="flex items-center gap-2">
               <svg className="w-4 h-4 text-green-500" fill="currentColor" viewBox="0 0 20 20">

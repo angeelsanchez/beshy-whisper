@@ -53,7 +53,7 @@ export default function FAQ() {
     },
     {
       question: "¿BESHY es gratuito?",
-      answer: "Sí, BESHY es completamente gratuito. No hay costos ocultos ni suscripciones premium. Queremos que todos puedan acceder a las herramientas de autoconocimiento y bienestar.",
+      answer: "El journaling, la comunidad y tu racha son gratis para siempre. Ofrecemos planes de pago opcionales (con 14 días de prueba gratis) para quien quiera hábitos ilimitados, analítica completa o crear iniciativas — puedes ver el detalle en la página de precios.",
       category: "Precio"
     }
   ];

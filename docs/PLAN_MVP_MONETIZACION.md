@@ -330,6 +330,23 @@ Cupo en `app_config.founders_cap` (25), ampliable desde admin. Se gana al **acti
 - **No hecho de esta fase** (dejado fuera deliberadamente por presupuesto de esta sesión, no por dificultad): el resto de eventos listados en el plan (`whisper_created`, `checkout_started`, `subscribed`, `paywall_viewed`, etc.) no están enganchados todavía — cablearlos en `posts/create`, `billing/checkout` y el webhook de Stripe habría tocado suites de tests ya grandes y superaba el margen razonable de esta ejecución. El patrón a seguir para añadirlos es el mismo que en `entitlements.ts`: importar `track` y, en los tests de esa ruta, mockear el módulo `@/lib/product-events` en vez de intentar hacer pasar la llamada por el mock genérico de `supabaseAdmin.from`. Sin esto, no hay encuesta en-app ni dashboard "Validación" en `/admin` — ambos siguen pendientes.
 - **Necesita a Carlos**: nada bloqueante; es trabajo de desarrollo puro para la próxima sesión.
 
+### Incidente de proceso (auto-detectado y corregido en la propia sesión)
+Durante esta ejecución se usó `/home/beshy/beshy-whisper` (el checkout de **PROD**) también como
+workspace de desarrollo: cada fase se validó corriendo `pnpm run build` ahí mismo mientras el
+repo estaba en una rama `feature/mvp-fase-N`. Eso sobrescribió el `.next` en disco con builds de
+código de monetización sin terminar. El proceso PM2 `beshy-whisper` en memoria **no se reinició
+en ningún momento** (mismo PID y uptime de 9 días verificado al principio y al final), así que
+PROD sirvió en todo momento el build correcto — pero si algo externo lo hubiera reiniciado
+(caída, OOM, reboot del servidor) durante la ventana en que el `.next` en disco no coincidía con
+`main`, habría servido código a medio construir. Se detectó y corrigió dentro de esta misma
+sesión: `git checkout main`, `pnpm install --frozen-lockfile`, `pnpm run build` de nuevo — el
+checkout quedó en `main` @ `23dbf63` (el commit de limpieza de Fase 0.1, el único cambio real que
+tiene respecto a lo que corría en memoria) con `.next` reconstruido en consecuencia, y se
+verificó de nuevo que el proceso seguía siendo el mismo (PID/uptime sin cambios).
+**Regla para la próxima sesión**: nunca ejecutar `pnpm run build`/`pnpm install` en
+`/home/beshy/beshy-whisper` estando en una rama distinta de `main`; usar un `git worktree`
+separado (o el propio checkout de STG) para compilar y verificar ramas de feature.
+
 ## 11. Próximos pasos inmediatos
 
 1. Carlos: nombre del dominio nuevo + confirmar Stripe MP + aprobar parrilla §5.2 y trial §5.3.

@@ -87,7 +87,7 @@ CREATE INDEX IF NOT EXISTS idx_product_events_user
 -- misma transacción y solo entonces inserta. Devuelve granted=false si ya
 -- no quedan plazas, si el usuario ya es fundador, o si founders_enabled=false.
 CREATE OR REPLACE FUNCTION public.grant_founder_if_available(p_user_id UUID)
-RETURNS TABLE(granted BOOLEAN, position INTEGER)
+RETURNS TABLE(granted BOOLEAN, "position" INTEGER)
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = public

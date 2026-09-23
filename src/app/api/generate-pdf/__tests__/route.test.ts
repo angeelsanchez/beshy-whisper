@@ -7,6 +7,7 @@ const mockRequireMinPlan = vi.fn();
 vi.mock('next-auth', () => ({ getServerSession: () => mockGetServerSession() }));
 vi.mock('@/app/api/auth/[...nextauth]/auth', () => ({ authOptions: {} }));
 vi.mock('@/lib/entitlements', () => ({ requireMinPlan: () => mockRequireMinPlan() }));
+vi.mock('@/lib/product-events', () => ({ track: vi.fn().mockResolvedValue(undefined) }));
 vi.mock('@/lib/logger', () => ({ logger: { error: vi.fn(), warn: vi.fn(), info: vi.fn() } }));
 vi.mock('@/utils/puppeteer-helpers', () => ({
   fetchAvatarAsDataUri: vi.fn(),

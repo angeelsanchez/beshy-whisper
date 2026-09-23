@@ -4,6 +4,7 @@ import { authOptions } from '@/app/api/auth/[...nextauth]/auth';
 import { generatePdfSchema, type PdfEntry } from '@/lib/schemas/pdf';
 import { logger } from '@/lib/logger';
 import { requireMinPlan } from '@/lib/entitlements';
+import { track } from '@/lib/product-events';
 import { escapeHtml } from '@/utils/html-escape';
 import { isMood, getMoodEmoji } from '@/types/mood';
 import {
@@ -260,6 +261,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
 
   const canExportPdf = await requireMinPlan(session.user.id, 'plus');
   if (!canExportPdf) {
+    await track(session.user.id, 'paywall_viewed', { feature: 'pdf_export' });
     return NextResponse.json(
       { error: 'El export en PDF es una función de los planes Plus y Pro. Mejora tu plan para usarla.', upgradeRequired: true },
       { status: 403 }

@@ -5,6 +5,7 @@ import { authOptions } from '@/app/api/auth/[...nextauth]/auth';
 import { createHabitSchema, derivedFromTargetDays } from '@/lib/schemas/habits';
 import { logger } from '@/lib/logger';
 import { getMaxActiveHabits } from '@/lib/entitlements';
+import { track } from '@/lib/product-events';
 
 const MAX_HABITS_PER_USER = 20;
 
@@ -71,6 +72,7 @@ export async function POST(request: NextRequest) {
 
     const maxActiveHabits = await getMaxActiveHabits(session.user.id);
     if ((count ?? 0) >= maxActiveHabits) {
+      await track(session.user.id, 'paywall_viewed', { feature: 'habits_limit' });
       return NextResponse.json(
         {
           error: `El plan Base permite hasta ${maxActiveHabits} hábitos activos. Mejora tu plan para crear más.`,
@@ -112,6 +114,7 @@ export async function POST(request: NextRequest) {
     }
 
     logger.info('Habit created', { userId: session.user.id, habitId: habit.id });
+    await track(session.user.id, 'habit_created', { frequency, trackingType });
     return NextResponse.json({ habit }, { status: 201 });
   } catch (error) {
     logger.error('Error in habits POST', { detail: error instanceof Error ? error.message : String(error) });

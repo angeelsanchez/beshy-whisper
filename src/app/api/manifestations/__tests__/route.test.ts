@@ -494,7 +494,9 @@ describe('POST /api/manifestations', () => {
   it('returns 403 with upgradeRequired when a free user hits their plan cap', async () => {
     mockGetServerSession.mockResolvedValue(mockSession);
     mockGetMaxActiveManifestations.mockResolvedValue(1);
-    mockFrom.mockReturnValueOnce(buildSelectCountChain(1));
+    mockFrom.mockImplementation((table: string) =>
+      table === 'manifestations' ? buildSelectCountChain(1) : { insert: vi.fn().mockResolvedValue({ error: null }) }
+    );
     const res = await POST(makePostRequest({ content: 'One more, please' }));
     expect(res.status).toBe(403);
     const json = await res.json();

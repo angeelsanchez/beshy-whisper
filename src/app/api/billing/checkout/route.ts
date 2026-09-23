@@ -6,6 +6,7 @@ import { getStripeClient } from '@/lib/stripe';
 import { checkoutSchema } from '@/lib/schemas/billing';
 import { BASE_URL } from '@/lib/constants';
 import { logger } from '@/lib/logger';
+import { track } from '@/lib/product-events';
 
 const PRICE_COLUMN = {
   monthly: 'stripe_price_id_monthly',
@@ -62,6 +63,7 @@ export async function POST(request: NextRequest) {
       metadata: { user_id: session.user.id, plan_code: planCode, interval },
     });
 
+    await track(session.user.id, 'checkout_started', { planCode, interval });
     return NextResponse.json({ url: checkoutSession.url });
   } catch (error) {
     logger.error('Error creating Stripe checkout session', {

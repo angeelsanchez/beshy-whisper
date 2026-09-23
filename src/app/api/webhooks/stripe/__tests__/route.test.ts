@@ -14,6 +14,7 @@ const { mockGetStripeClient, mockLogger, state } = vi.hoisted(() => ({
 
 vi.mock('@/lib/logger', () => ({ logger: mockLogger }));
 vi.mock('@/lib/stripe', () => ({ getStripeClient: () => mockGetStripeClient() }));
+vi.mock('@/lib/product-events', () => ({ track: vi.fn().mockResolvedValue(undefined) }));
 
 vi.mock('@/lib/supabase-admin', () => ({
   supabaseAdmin: {

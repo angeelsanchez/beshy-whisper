@@ -5,6 +5,7 @@ import { authOptions } from '@/app/api/auth/[...nextauth]/auth';
 import { createManifestationSchema } from '@/lib/schemas/manifestations';
 import { logger } from '@/lib/logger';
 import { getMaxActiveManifestations } from '@/lib/entitlements';
+import { track } from '@/lib/product-events';
 
 const MAX_ACTIVE_MANIFESTATIONS = 5;
 
@@ -132,6 +133,7 @@ export async function POST(request: NextRequest) {
 
     const maxActiveManifestations = await getMaxActiveManifestations(session.user.id);
     if ((count ?? 0) >= maxActiveManifestations) {
+      await track(session.user.id, 'paywall_viewed', { feature: 'manifestations_limit' });
       return NextResponse.json(
         {
           error: `El plan Base permite ${maxActiveManifestations} manifestación activa. Mejora tu plan para tener más.`,

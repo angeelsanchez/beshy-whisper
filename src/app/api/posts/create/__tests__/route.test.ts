@@ -35,6 +35,8 @@ vi.mock('@/lib/entitlements', () => ({
   activateUserIfNeeded: (...args: unknown[]) => mockActivateUserIfNeeded(...args),
 }));
 
+vi.mock('@/lib/product-events', () => ({ track: vi.fn().mockResolvedValue(undefined) }));
+
 import { POST } from '../route';
 
 const USER_ID = '550e8400-e29b-41d4-a716-446655440000';

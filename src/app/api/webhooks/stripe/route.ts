@@ -3,6 +3,7 @@ import type Stripe from 'stripe';
 import { getStripeClient } from '@/lib/stripe';
 import { supabaseAdmin } from '@/lib/supabase-admin';
 import { logger } from '@/lib/logger';
+import { track } from '@/lib/product-events';
 
 const SUBSCRIPTION_STATUS_MAP: Record<Stripe.Subscription.Status, string> = {
   trialing: 'trialing',
@@ -53,6 +54,10 @@ async function handleCheckoutCompleted(session: Stripe.Checkout.Session, stripe:
 
   const subscription = await stripe.subscriptions.retrieve(session.subscription);
   await upsertSubscriptionFromStripe(userId, subscription);
+  await track(userId, 'subscribed', {
+    planCode: planCodeFromMetadata(subscription),
+    interval: session.metadata?.interval ?? null,
+  });
 }
 
 async function handleSubscriptionUpdated(subscription: Stripe.Subscription): Promise<void> {

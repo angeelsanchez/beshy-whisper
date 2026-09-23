@@ -37,6 +37,10 @@ vi.mock('@/lib/supabase-admin', () => ({
   },
 }));
 
+vi.mock('@/lib/referral-rewards', () => ({
+  hasActiveReferralReward: vi.fn().mockResolvedValue(false),
+}));
+
 vi.mock('@/lib/logger', () => ({
   logger: { info: vi.fn(), error: vi.fn(), warn: vi.fn() },
 }));

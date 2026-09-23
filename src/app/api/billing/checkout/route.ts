@@ -7,6 +7,7 @@ import { checkoutSchema } from '@/lib/schemas/billing';
 import { BASE_URL } from '@/lib/constants';
 import { logger } from '@/lib/logger';
 import { track } from '@/lib/product-events';
+import { getAffiliateCheckoutInfo } from '@/lib/referrals';
 
 const PRICE_COLUMN = {
   monthly: 'stripe_price_id_monthly',
@@ -51,19 +52,32 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Billing no configurado todavía' }, { status: 503 });
   }
 
+  const affiliate = await getAffiliateCheckoutInfo(session.user.id);
+  const metadata: Record<string, string> = {
+    user_id: session.user.id,
+    plan_code: planCode,
+    interval,
+    ...(affiliate ? { ref_code: affiliate.code } : {}),
+  };
+  // Stripe rejects discounts together with allow_promotion_codes.
+  const discountParams = affiliate?.promotionCodeId
+    ? { discounts: [{ promotion_code: affiliate.promotionCodeId }] }
+    : { allow_promotion_codes: true };
+
   try {
     const checkoutSession = await stripe.checkout.sessions.create({
       mode: 'subscription',
       customer_email: session.user.email ?? undefined,
       client_reference_id: session.user.id,
       line_items: [{ price: priceId, quantity: 1 }],
-      allow_promotion_codes: true,
+      ...discountParams,
       success_url: `${BASE_URL}/precios?checkout=success`,
       cancel_url: `${BASE_URL}/precios?checkout=cancelled`,
-      metadata: { user_id: session.user.id, plan_code: planCode, interval },
+      metadata,
+      subscription_data: { metadata },
     });
 
-    await track(session.user.id, 'checkout_started', { planCode, interval });
+    await track(session.user.id, 'checkout_started', { planCode, interval, refCode: affiliate?.code ?? null });
     return NextResponse.json({ url: checkoutSession.url });
   } catch (error) {
     logger.error('Error creating Stripe checkout session', {

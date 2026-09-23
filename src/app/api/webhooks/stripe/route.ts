@@ -4,6 +4,7 @@ import { getStripeClient } from '@/lib/stripe';
 import { supabaseAdmin } from '@/lib/supabase-admin';
 import { logger } from '@/lib/logger';
 import { track } from '@/lib/product-events';
+import { applyCommissionClawback, markReferralConverted, recordAffiliateCommission } from '@/lib/referrals';
 
 const SUBSCRIPTION_STATUS_MAP: Record<Stripe.Subscription.Status, string> = {
   trialing: 'trialing',
@@ -54,6 +55,7 @@ async function handleCheckoutCompleted(session: Stripe.Checkout.Session, stripe:
 
   const subscription = await stripe.subscriptions.retrieve(session.subscription);
   await upsertSubscriptionFromStripe(userId, subscription);
+  await markReferralConverted(userId, subscription.id);
   await track(userId, 'subscribed', {
     planCode: planCodeFromMetadata(subscription),
     interval: session.metadata?.interval ?? null,
@@ -80,9 +82,44 @@ async function handleSubscriptionDeleted(subscription: Stripe.Subscription): Pro
   }
 }
 
-async function handleInvoicePaymentFailed(invoice: Stripe.Invoice): Promise<void> {
+const MS_PER_SECOND = 1000;
+
+function subscriptionIdFromInvoice(invoice: Stripe.Invoice): string | null {
   const subscriptionRef = invoice.parent?.subscription_details?.subscription;
-  const subscriptionId = typeof subscriptionRef === 'string' ? subscriptionRef : subscriptionRef?.id;
+  return (typeof subscriptionRef === 'string' ? subscriptionRef : subscriptionRef?.id) ?? null;
+}
+
+async function handleInvoicePaid(invoice: Stripe.Invoice): Promise<void> {
+  const subscriptionId = subscriptionIdFromInvoice(invoice);
+  if (!subscriptionId || !invoice.id || invoice.amount_paid <= 0) return;
+
+  const paidAtSeconds = invoice.status_transitions?.paid_at ?? invoice.created;
+  await recordAffiliateCommission({
+    invoiceId: invoice.id,
+    subscriptionId,
+    netAmountCents: invoice.total_excluding_tax ?? invoice.total,
+    currency: invoice.currency,
+    paidAt: new Date(paidAtSeconds * MS_PER_SECOND),
+  });
+}
+
+async function handleChargeRefunded(charge: Stripe.Charge, stripe: Stripe): Promise<void> {
+  const paymentIntent = typeof charge.payment_intent === 'string' ? charge.payment_intent : charge.payment_intent?.id;
+  if (!paymentIntent) return;
+
+  const payments = await stripe.invoicePayments.list({
+    payment: { type: 'payment_intent', payment_intent: paymentIntent },
+    limit: 1,
+  });
+  const invoiceRef = payments.data[0]?.invoice;
+  const invoiceId = typeof invoiceRef === 'string' ? invoiceRef : invoiceRef?.id;
+  if (!invoiceId) return;
+
+  await applyCommissionClawback({ invoiceId, refundedCents: charge.amount_refunded, chargedCents: charge.amount });
+}
+
+async function handleInvoicePaymentFailed(invoice: Stripe.Invoice): Promise<void> {
+  const subscriptionId = subscriptionIdFromInvoice(invoice);
   if (!subscriptionId) return;
 
   const { error } = await supabaseAdmin
@@ -148,6 +185,12 @@ export async function POST(request: NextRequest) {
         break;
       case 'invoice.payment_failed':
         await handleInvoicePaymentFailed(event.data.object as Stripe.Invoice);
+        break;
+      case 'invoice.paid':
+        await handleInvoicePaid(event.data.object as Stripe.Invoice);
+        break;
+      case 'charge.refunded':
+        await handleChargeRefunded(event.data.object as Stripe.Charge, stripe);
         break;
       default:
         logger.info('Unhandled Stripe webhook event', { type: event.type });

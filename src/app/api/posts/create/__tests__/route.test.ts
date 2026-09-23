@@ -37,6 +37,11 @@ vi.mock('@/lib/entitlements', () => ({
 
 vi.mock('@/lib/product-events', () => ({ track: vi.fn().mockResolvedValue(undefined) }));
 
+const mockAttributeReferral = vi.fn().mockResolvedValue('no_cookie');
+vi.mock('@/lib/referrals', () => ({
+  attributeReferralOnActivation: (...args: unknown[]) => mockAttributeReferral(...args),
+}));
+
 import { POST } from '../route';
 
 const USER_ID = '550e8400-e29b-41d4-a716-446655440000';
@@ -426,6 +431,26 @@ describe('POST /api/posts/create', () => {
 
     await POST(makeRequest(validDayBody));
     expect(mockActivateUserIfNeeded).toHaveBeenCalledWith(USER_ID, 14);
+    expect(mockAttributeReferral).not.toHaveBeenCalled();
+  });
+
+  it('attributes a referral with the ref cookie only on the activating whisper', async () => {
+    mockGetServerSession.mockResolvedValue(mockSession);
+    mockActivateUserIfNeeded.mockResolvedValue(true);
+
+    let callCount = 0;
+    mockFrom.mockImplementation(() => {
+      callCount++;
+      if (callCount === 1) return buildCheckExistingChain([]);
+      if (callCount === 2) return buildInsertEntryChain(createdEntry);
+      if (callCount === 3) return buildInsertObjectivesChain([{ id: 'obj-1' }]);
+      return buildFollowersSelectChain([]);
+    });
+
+    const request = makeRequest(validDayBody);
+    request.cookies.set('bsy_ref', 'LUCIA10.1.sig');
+    await POST(request);
+    expect(mockAttributeReferral).toHaveBeenCalledWith(USER_ID, 'LUCIA10.1.sig');
   });
 
   it('does not insert objectives for DIA when objectives array is empty', async () => {

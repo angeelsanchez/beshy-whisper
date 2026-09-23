@@ -3,6 +3,7 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '@/app/api/auth/[...nextauth]/auth';
 import { generatePdfSchema, type PdfEntry } from '@/lib/schemas/pdf';
 import { logger } from '@/lib/logger';
+import { requireMinPlan } from '@/lib/entitlements';
 import { escapeHtml } from '@/utils/html-escape';
 import { isMood, getMoodEmoji } from '@/types/mood';
 import {
@@ -255,6 +256,14 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   const session = await getServerSession(authOptions);
   if (!session?.user?.id) {
     return NextResponse.json({ error: 'No autorizado' }, { status: 401 });
+  }
+
+  const canExportPdf = await requireMinPlan(session.user.id, 'plus');
+  if (!canExportPdf) {
+    return NextResponse.json(
+      { error: 'El export en PDF es una función de los planes Plus y Pro. Mejora tu plan para usarla.', upgradeRequired: true },
+      { status: 403 }
+    );
   }
 
   let body: unknown;

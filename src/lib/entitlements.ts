@@ -78,6 +78,26 @@ export async function getMaxActiveHabits(userId: string): Promise<number> {
   return plan === 'free' ? BASE_MAX_ACTIVE_HABITS : Number.POSITIVE_INFINITY;
 }
 
+export const BASE_MAX_ACTIVE_MANIFESTATIONS = 1;
+
+export async function getMaxActiveManifestations(userId: string): Promise<number> {
+  const plan = await getActivePlan(userId);
+  return plan === 'free' ? BASE_MAX_ACTIVE_MANIFESTATIONS : Number.POSITIVE_INFINITY;
+}
+
+const PLAN_RANK: Record<PlanCode, number> = { free: 0, plus: 1, pro: 2 };
+
+/**
+ * Compuerta genérica de features por nivel mínimo de plan (§5.1 del plan de
+ * MVP: export sin marca/PDF, manifestaciones ilimitadas, timer, resumen
+ * semanal → Plus; crear iniciativas/retos → Pro). Un fundador siempre pasa
+ * porque `getActivePlan` ya lo resuelve a 'pro'.
+ */
+export async function requireMinPlan(userId: string, minPlan: PlanCode): Promise<boolean> {
+  const plan = await getActivePlan(userId);
+  return PLAN_RANK[plan] >= PLAN_RANK[minPlan];
+}
+
 interface FounderGrantResult {
   readonly granted: boolean;
   readonly position: number | null;

@@ -4,6 +4,7 @@ import { supabaseAdmin } from '@/lib/supabase-admin';
 import { authOptions } from '@/app/api/auth/[...nextauth]/auth';
 import { createManifestationSchema } from '@/lib/schemas/manifestations';
 import { logger } from '@/lib/logger';
+import { getMaxActiveManifestations } from '@/lib/entitlements';
 
 const MAX_ACTIVE_MANIFESTATIONS = 5;
 
@@ -126,6 +127,17 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(
         { error: `Maximum ${MAX_ACTIVE_MANIFESTATIONS} active manifestations allowed` },
         { status: 400 }
+      );
+    }
+
+    const maxActiveManifestations = await getMaxActiveManifestations(session.user.id);
+    if ((count ?? 0) >= maxActiveManifestations) {
+      return NextResponse.json(
+        {
+          error: `El plan Base permite ${maxActiveManifestations} manifestación activa. Mejora tu plan para tener más.`,
+          upgradeRequired: true,
+        },
+        { status: 403 }
       );
     }
 

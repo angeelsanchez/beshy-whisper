@@ -3,6 +3,7 @@ import { NextRequest } from 'next/server';
 
 const mockGetServerSession = vi.fn();
 const mockFrom = vi.fn();
+const mockGetMaxActiveManifestations = vi.fn();
 
 vi.mock('next-auth/next', () => ({
   getServerSession: () => mockGetServerSession(),
@@ -14,6 +15,15 @@ vi.mock('@/app/api/auth/[...nextauth]/auth', () => ({
 
 vi.mock('@/lib/supabase-admin', () => ({
   supabaseAdmin: { from: (...args: unknown[]) => mockFrom(...args) },
+}));
+
+// Se mockea aparte (en vez de dejar que caiga en el mockFrom genérico de
+// arriba) porque internamente hace sus propias llamadas a
+// supabaseAdmin.from('founders'/'subscriptions') que romperían el
+// callCount secuencial que ya usan los tests de este fichero para
+// diferenciar la query de conteo de la de insert.
+vi.mock('@/lib/entitlements', () => ({
+  getMaxActiveManifestations: () => mockGetMaxActiveManifestations(),
 }));
 
 vi.mock('@/lib/logger', () => ({
@@ -275,6 +285,7 @@ describe('GET /api/manifestations', () => {
 describe('POST /api/manifestations', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockGetMaxActiveManifestations.mockResolvedValue(Number.POSITIVE_INFINITY);
   });
 
   it('returns 401 when no session', async () => {
@@ -477,6 +488,39 @@ describe('POST /api/manifestations', () => {
       return buildInsertChain(insertedData);
     });
     const res = await POST(makePostRequest({ content: 'I manifest abundance' }));
+    expect(res.status).toBe(201);
+  });
+
+  it('returns 403 with upgradeRequired when a free user hits their plan cap', async () => {
+    mockGetServerSession.mockResolvedValue(mockSession);
+    mockGetMaxActiveManifestations.mockResolvedValue(1);
+    mockFrom.mockReturnValueOnce(buildSelectCountChain(1));
+    const res = await POST(makePostRequest({ content: 'One more, please' }));
+    expect(res.status).toBe(403);
+    const json = await res.json();
+    expect(json.upgradeRequired).toBe(true);
+  });
+
+  it('allows a free user to create their single allowed manifestation', async () => {
+    mockGetServerSession.mockResolvedValue(mockSession);
+    mockGetMaxActiveManifestations.mockResolvedValue(1);
+    const insertedData = {
+      id: MANIFESTATION_ID,
+      content: 'My one manifestation',
+      status: 'active',
+      fulfilled_at: null,
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    };
+    let callCount = 0;
+    mockFrom.mockImplementation(() => {
+      callCount++;
+      if (callCount === 1) {
+        return buildSelectCountChain(0);
+      }
+      return buildInsertChain(insertedData);
+    });
+    const res = await POST(makePostRequest({ content: 'My one manifestation' }));
     expect(res.status).toBe(201);
   });
 });

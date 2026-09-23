@@ -7,6 +7,8 @@ import { supabase } from '@/lib/supabase';
 import { logger } from '@/lib/logger';
 import type { Challenge } from '@/types/challenge';
 import type { Initiative } from '@/types/initiative';
+import AdminConfigPanel from '@/components/AdminConfigPanel';
+import AdminSubscriptionsPanel from '@/components/AdminSubscriptionsPanel';
 
 interface Entry {
   id: string;
@@ -22,7 +24,7 @@ interface Entry {
   };
 }
 
-type AdminTab = 'entries' | 'challenges' | 'initiatives';
+type AdminTab = 'entries' | 'challenges' | 'initiatives' | 'config' | 'subscriptions';
 
 export default function AdminPage() {
   const [activeTab, setActiveTab] = useState<AdminTab>('entries');
@@ -302,10 +304,12 @@ export default function AdminPage() {
     return null;
   }
 
-  const tabs: { key: AdminTab; label: string; count: number }[] = [
+  const tabs: { key: AdminTab; label: string; count?: number }[] = [
     { key: 'entries', label: 'Whispers', count: entries.length },
     { key: 'challenges', label: 'Retos', count: challenges.length },
     { key: 'initiatives', label: 'Iniciativas', count: initiatives.length },
+    { key: 'config', label: 'Config' },
+    { key: 'subscriptions', label: 'Suscripciones' },
   ];
 
   return (
@@ -325,9 +329,11 @@ export default function AdminPage() {
             }`}
           >
             {tab.label}
-            <span className={`ml-1 text-xs ${activeTab === tab.key ? 'text-gray-500' : 'text-gray-400'}`}>
-              {tab.count}
-            </span>
+            {tab.count !== undefined && (
+              <span className={`ml-1 text-xs ${activeTab === tab.key ? 'text-gray-500' : 'text-gray-400'}`}>
+                {tab.count}
+              </span>
+            )}
           </button>
         ))}
       </div>
@@ -706,6 +712,12 @@ export default function AdminPage() {
           )}
         </div>
       )}
+
+      {/* Config Tab */}
+      {activeTab === 'config' && <AdminConfigPanel />}
+
+      {/* Subscriptions Tab */}
+      {activeTab === 'subscriptions' && <AdminSubscriptionsPanel />}
     </div>
   );
 }

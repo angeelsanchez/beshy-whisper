@@ -32,8 +32,11 @@ import {
   getEntitlements,
   getActivePlan,
   getMaxActiveHabits,
+  getMaxActiveManifestations,
+  requireMinPlan,
   activateUserIfNeeded,
   BASE_MAX_ACTIVE_HABITS,
+  BASE_MAX_ACTIVE_MANIFESTATIONS,
 } from '../entitlements';
 
 const USER_ID = '550e8400-e29b-41d4-a716-446655440000';
@@ -125,6 +128,42 @@ describe('getMaxActiveHabits', () => {
   it('is unlimited for paid plans', async () => {
     setSubscription({ plan_code: 'pro', status: 'active', trial_end: null });
     expect(await getMaxActiveHabits(USER_ID)).toBe(Number.POSITIVE_INFINITY);
+  });
+});
+
+describe('getMaxActiveManifestations', () => {
+  it('caps free users at BASE_MAX_ACTIVE_MANIFESTATIONS', async () => {
+    expect(await getMaxActiveManifestations(USER_ID)).toBe(BASE_MAX_ACTIVE_MANIFESTATIONS);
+  });
+
+  it('is unlimited for paid plans', async () => {
+    setSubscription({ plan_code: 'plus', status: 'active', trial_end: null });
+    expect(await getMaxActiveManifestations(USER_ID)).toBe(Number.POSITIVE_INFINITY);
+  });
+});
+
+describe('requireMinPlan', () => {
+  it('rejects a free user requiring plus', async () => {
+    expect(await requireMinPlan(USER_ID, 'plus')).toBe(false);
+  });
+
+  it('accepts a plus user requiring plus', async () => {
+    setSubscription({ plan_code: 'plus', status: 'active', trial_end: null });
+    expect(await requireMinPlan(USER_ID, 'plus')).toBe(true);
+  });
+
+  it('accepts a pro user requiring plus', async () => {
+    setSubscription({ plan_code: 'pro', status: 'active', trial_end: null });
+    expect(await requireMinPlan(USER_ID, 'plus')).toBe(true);
+  });
+
+  it('rejects a plus user requiring pro', async () => {
+    setSubscription({ plan_code: 'plus', status: 'active', trial_end: null });
+    expect(await requireMinPlan(USER_ID, 'pro')).toBe(false);
+  });
+
+  it('accepts anyone requiring free', async () => {
+    expect(await requireMinPlan(USER_ID, 'free')).toBe(true);
   });
 });
 

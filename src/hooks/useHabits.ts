@@ -44,6 +44,8 @@ interface CreateHabitData {
   icon?: string;
   category?: 'health' | 'mind' | 'productivity' | 'wellness' | 'social' | 'creativity';
   reminderTime?: string;
+  ifThenCue?: string;
+  ifThenAction?: string;
 }
 
 interface UpdateHabitData {

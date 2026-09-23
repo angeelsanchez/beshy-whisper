@@ -82,7 +82,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const { name, description, targetDays, color, trackingType, targetValue, unit, icon, category, reminderTime, frequencyMode, weeklyTarget } = parsed.data;
+    const { name, description, targetDays, color, trackingType, targetValue, unit, icon, category, reminderTime, frequencyMode, weeklyTarget, ifThenCue, ifThenAction } = parsed.data;
     const sorted = [...targetDays].sort((a, b) => a - b);
     const { frequency, targetDaysPerWeek } = derivedFromTargetDays(sorted);
 
@@ -104,6 +104,8 @@ export async function POST(request: NextRequest) {
         reminder_time: reminderTime ?? null,
         frequency_mode: frequencyMode,
         weekly_target: frequencyMode === 'weekly_count' ? weeklyTarget : null,
+        if_then_cue: ifThenCue ?? null,
+        if_then_action: ifThenAction ?? null,
       })
       .select()
       .single();

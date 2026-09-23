@@ -256,6 +256,26 @@ describe('POST /api/habits', () => {
     expect(res.status).toBe(201);
   });
 
+  it('passes the implementation intention through to the insert', async () => {
+    mockGetServerSession.mockResolvedValue(mockSession);
+    habitsBuilder.eq
+      .mockReturnValueOnce(habitsBuilder)
+      .mockResolvedValueOnce({ count: 0, error: null });
+
+    const createdHabit = { id: '550e8400-e29b-41d4-a716-446655440099', name: 'Read' };
+    habitsBuilder.single.mockResolvedValueOnce({ data: createdHabit, error: null });
+
+    await POST(makePostRequest({
+      name: 'Read',
+      ifThenCue: 'después de desayunar',
+      ifThenAction: 'leo 20 minutos',
+    }));
+
+    expect(habitsBuilder.insert).toHaveBeenCalledWith(
+      expect.objectContaining({ if_then_cue: 'después de desayunar', if_then_action: 'leo 20 minutos' })
+    );
+  });
+
   it('returns 500 on insert error', async () => {
     mockGetServerSession.mockResolvedValue(mockSession);
     habitsBuilder.eq

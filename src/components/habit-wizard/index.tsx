@@ -45,6 +45,8 @@ export default function HabitWizard({ mode, initialData, onSubmit, onDelete, add
       reminderEnabled: false,
       reminderTime: '09:00',
       hasProgression: false,
+      ifThenCue: '',
+      ifThenAction: '',
     });
     setStep(2);
     setError(null);
@@ -99,8 +101,12 @@ export default function HabitWizard({ mode, initialData, onSubmit, onDelete, add
         return false;
       }
     }
+    if (!form.ifThenCue.trim() || !form.ifThenAction.trim()) {
+      setError('Define cuándo y qué harás: te ayuda a que el hábito se quede de verdad');
+      return false;
+    }
     return true;
-  }, [form.name, form.trackingType, form.targetValueStr, form.unit]);
+  }, [form.name, form.trackingType, form.targetValueStr, form.unit, form.ifThenCue, form.ifThenAction]);
 
   const handleNext = useCallback(() => {
     if (step !== 2) return;
@@ -149,6 +155,8 @@ export default function HabitWizard({ mode, initialData, onSubmit, onDelete, add
     if (form.hasProgression) {
       data.hasProgression = true;
     }
+    if (form.ifThenCue.trim()) data.ifThenCue = form.ifThenCue.trim();
+    if (form.ifThenAction.trim()) data.ifThenAction = form.ifThenAction.trim();
     return data;
   }, [form]);
 

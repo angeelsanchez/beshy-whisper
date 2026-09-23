@@ -18,6 +18,24 @@ describe('createHabitSchema', () => {
     }
   });
 
+  it('accepts an implementation intention (if-then) pair', () => {
+    const result = createHabitSchema.safeParse({
+      name: 'Read',
+      ifThenCue: 'después de desayunar',
+      ifThenAction: 'leo 20 minutos',
+    });
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.data.ifThenCue).toBe('después de desayunar');
+      expect(result.data.ifThenAction).toBe('leo 20 minutos');
+    }
+  });
+
+  it('rejects an empty if-then cue', () => {
+    const result = createHabitSchema.safeParse({ name: 'Read', ifThenCue: '', ifThenAction: 'leo' });
+    expect(result.success).toBe(false);
+  });
+
   it('accepts quantity habit with targetValue and unit', () => {
     const result = createHabitSchema.safeParse({
       name: 'Beber agua',

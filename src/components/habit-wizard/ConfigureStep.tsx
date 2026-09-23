@@ -460,6 +460,34 @@ function ConfigureStep({
         />
       </div>
 
+      <div className={`p-3 rounded-lg space-y-3 ${isDay ? 'bg-[#EFE7D3]' : 'bg-[#3A2A22]'}`}>
+        <p className={`text-xs ${isDay ? 'text-[#4A2E1B]/70' : 'text-[#F5F0E1]/70'}`}>
+          Los hábitos se quedan cuando sabes exactamente cuándo y qué vas a hacer.
+        </p>
+        <div>
+          <label className={labelCls}>¿Después de qué? *</label>
+          <input
+            type="text"
+            value={form.ifThenCue}
+            onChange={e => onChange('ifThenCue', e.target.value)}
+            maxLength={120}
+            placeholder="Ej: después de desayunar"
+            className={inputCls}
+          />
+        </div>
+        <div>
+          <label className={labelCls}>¿Qué harás? *</label>
+          <input
+            type="text"
+            value={form.ifThenAction}
+            onChange={e => onChange('ifThenAction', e.target.value)}
+            maxLength={120}
+            placeholder="Ej: leo 20 minutos"
+            className={inputCls}
+          />
+        </div>
+      </div>
+
       <TrackingTypeToggle
         value={form.trackingType}
         isDay={isDay}

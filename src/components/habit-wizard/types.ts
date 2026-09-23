@@ -16,6 +16,8 @@ export interface HabitWizardData {
   category?: HabitCategory;
   reminderTime?: string;
   hasProgression?: boolean;
+  ifThenCue?: string;
+  ifThenAction?: string;
 }
 
 export interface InitialHabitData {
@@ -32,6 +34,8 @@ export interface InitialHabitData {
   readonly category: HabitCategory | null;
   readonly reminder_time: string | null;
   readonly has_progression?: boolean;
+  readonly if_then_cue?: string | null;
+  readonly if_then_action?: string | null;
 }
 
 export interface HabitWizardProps {
@@ -57,6 +61,8 @@ export interface FormState {
   reminderEnabled: boolean;
   reminderTime: string;
   hasProgression: boolean;
+  ifThenCue: string;
+  ifThenAction: string;
 }
 
 export type FieldUpdater = <K extends keyof FormState>(key: K, value: FormState[K]) => void;

@@ -32,6 +32,12 @@ export const createHabitSchema = z.object({
   icon: z.string().trim().min(1).max(10).optional(),
   category: categorySchema.optional(),
   reminderTime: z.string().regex(timeRegex, 'Time must be HH:MM').optional(),
+  // Implementation intention (Gollwitzer & Sheeran 2006, d=0.65), ver
+  // docs/PLAN_MVP_MONETIZACION.md §8. Opcional a nivel de API (la columna en
+  // DB es nullable y no todos los clientes futuros tienen por qué mandarla),
+  // pero el wizard la pide como obligatoria en la UI.
+  ifThenCue: z.string().trim().min(1).max(120).optional(),
+  ifThenAction: z.string().trim().min(1).max(120).optional(),
 }).refine(
   (data) => {
     if (data.trackingType === 'quantity' || data.trackingType === 'timer') {

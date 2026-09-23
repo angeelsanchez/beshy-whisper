@@ -18,6 +18,8 @@ export function getInitialForm(initialData?: InitialHabitData): FormState {
       reminderEnabled: false,
       reminderTime: '09:00',
       hasProgression: false,
+      ifThenCue: '',
+      ifThenAction: '',
     };
   }
 
@@ -38,6 +40,8 @@ export function getInitialForm(initialData?: InitialHabitData): FormState {
     reminderEnabled: initialData.reminder_time !== null,
     reminderTime: initialData.reminder_time ?? '09:00',
     hasProgression: initialData.has_progression ?? false,
+    ifThenCue: initialData.if_then_cue ?? '',
+    ifThenAction: initialData.if_then_action ?? '',
   };
 }
 

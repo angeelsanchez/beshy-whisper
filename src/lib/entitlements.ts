@@ -2,6 +2,7 @@ import { supabaseAdmin } from '@/lib/supabase-admin';
 import { logger } from '@/lib/logger';
 import { track } from '@/lib/product-events';
 import type { PlanCode } from '@/lib/pricing';
+import { hasActiveReferralReward } from '@/lib/referral-rewards';
 
 export type SubscriptionStatus = 'none' | 'trialing' | 'active' | 'past_due' | 'canceled';
 
@@ -42,11 +43,13 @@ export async function getEntitlements(userId: string): Promise<Entitlements> {
     return { planCode: 'pro', isFounder: true, status: 'active', trialEnd: null };
   }
 
-  if (error || !subscription) {
-    if (error) {
-      logger.error('Error fetching subscription for entitlements', { userId, detail: error.message });
-    }
+  if (error) {
+    logger.error('Error fetching subscription for entitlements', { userId, detail: error.message });
     return DEFAULT_ENTITLEMENTS;
+  }
+
+  if (!subscription) {
+    return applyReferralReward(userId, DEFAULT_ENTITLEMENTS);
   }
 
   const status = subscription.status as SubscriptionStatus;
@@ -54,18 +57,24 @@ export async function getEntitlements(userId: string): Promise<Entitlements> {
   const trialExpired = status === 'trialing' && trialEnd !== null && new Date(trialEnd) <= new Date();
 
   if (trialExpired) {
-    return { planCode: 'free', isFounder: false, status: 'none', trialEnd };
+    return applyReferralReward(userId, { planCode: 'free', isFounder: false, status: 'none', trialEnd });
   }
 
   const planCode = (subscription.plan_code as PlanCode) ?? 'free';
   const isPaidActive = status === 'trialing' || status === 'active' || status === 'past_due';
 
-  return {
+  return applyReferralReward(userId, {
     planCode: isPaidActive ? planCode : 'free',
     isFounder: false,
     status,
     trialEnd,
-  };
+  });
+}
+
+/** A running referral reward lifts a Base user to Plus; it never downgrades a paid plan. */
+async function applyReferralReward(userId: string, base: Entitlements): Promise<Entitlements> {
+  if (base.planCode !== 'free') return base;
+  return (await hasActiveReferralReward(userId)) ? { ...base, planCode: 'plus' } : base;
 }
 
 export async function getActivePlan(userId: string): Promise<PlanCode> {
@@ -123,7 +132,7 @@ async function tryGrantFounder(userId: string): Promise<FounderGrantResult> {
  * y, si no queda cupo, le arranca el trial de Pro sin tarjeta. Idempotente:
  * si ya existe una suscripción para este usuario, no hace nada.
  */
-export async function activateUserIfNeeded(userId: string, trialDays: number): Promise<void> {
+export async function activateUserIfNeeded(userId: string, trialDays: number): Promise<boolean> {
   const { data: existing, error: existingError } = await supabaseAdmin
     .from('subscriptions')
     .select('user_id')
@@ -132,10 +141,10 @@ export async function activateUserIfNeeded(userId: string, trialDays: number): P
 
   if (existingError) {
     logger.error('Error checking existing subscription on activation', { userId, detail: existingError.message });
-    return;
+    return false;
   }
 
-  if (existing) return;
+  if (existing) return false;
 
   const founderResult = await tryGrantFounder(userId);
 
@@ -148,10 +157,10 @@ export async function activateUserIfNeeded(userId: string, trialDays: number): P
     });
     if (insertError) {
       logger.error('Error inserting founder subscription row', { userId, detail: insertError.message });
-      return;
+      return false;
     }
     await track(userId, 'founder_granted', { position: founderResult.position });
-    return;
+    return true;
   }
 
   const trialEnd = new Date(Date.now() + trialDays * 24 * 60 * 60 * 1000).toISOString();
@@ -164,9 +173,10 @@ export async function activateUserIfNeeded(userId: string, trialDays: number): P
 
   if (insertError) {
     logger.error('Error inserting trial subscription row', { userId, detail: insertError.message });
-    return;
+    return false;
   }
 
   logger.info('Trial started on activation', { userId, trialEnd });
   await track(userId, 'trial_started', { trialEnd });
+  return true;
 }

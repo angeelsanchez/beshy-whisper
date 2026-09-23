@@ -9,6 +9,8 @@ import { invalidateStreakCache } from '@/lib/cache/streaks';
 import { activateUserIfNeeded } from '@/lib/entitlements';
 import { TRIAL_DAYS } from '@/lib/pricing';
 import { track } from '@/lib/product-events';
+import { attributeReferralOnActivation } from '@/lib/referrals';
+import { REFERRAL_COOKIE_NAME } from '@/lib/referral-cookie';
 
 async function notifyFollowers(userId: string, userName: string, entryId: string) {
   try {
@@ -159,7 +161,10 @@ export async function POST(request: NextRequest) {
 
     // Primer whisper = activación: concede plaza de fundador o arranca el
     // trial. Idempotente (no-op si el usuario ya tiene una suscripción).
-    await activateUserIfNeeded(userId, TRIAL_DAYS);
+    const activated = await activateUserIfNeeded(userId, TRIAL_DAYS);
+    if (activated) {
+      await attributeReferralOnActivation(userId, request.cookies.get(REFERRAL_COOKIE_NAME)?.value);
+    }
     await track(userId, 'whisper_created', { franja, private: is_private });
 
     logger.info('Post created', { userId, entryId: entry.id, franja });

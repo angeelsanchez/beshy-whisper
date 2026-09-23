@@ -4,6 +4,7 @@ import { Montserrat } from "next/font/google";
 import { Providers } from "./providers";
 import { BASE_URL, IS_STAGING } from "@/lib/constants";
 import CookieConsentBanner from "@/components/CookieConsentBanner";
+import ReferralCapture from "@/components/ReferralCapture";
 
 const montserrat = Montserrat({
   subsets: ["latin"],
@@ -164,6 +165,7 @@ export default function RootLayout({
       </head>
       <body suppressHydrationWarning>
         <CookieConsentBanner />
+        <ReferralCapture />
         <noscript>
           <div style={{ padding: '2rem', textAlign: 'center', fontFamily: 'system-ui, sans-serif' }}>
             <p>BESHY Whisper necesita JavaScript para funcionar. Activa JavaScript en tu navegador para continuar.</p>

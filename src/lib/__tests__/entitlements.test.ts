@@ -6,6 +6,9 @@ const mockTrack = vi.hoisted(() => vi.fn());
 
 vi.mock('@/lib/product-events', () => ({ track: mockTrack }));
 
+const mockHasActiveReferralReward = vi.hoisted(() => vi.fn());
+vi.mock('@/lib/referral-rewards', () => ({ hasActiveReferralReward: mockHasActiveReferralReward }));
+
 const tableResponses = vi.hoisted(() => ({
   founders: { maybeSingle: { data: null as unknown, error: null as unknown } },
   subscriptions: { maybeSingle: { data: null as unknown, error: null as unknown } },
@@ -51,6 +54,7 @@ function setSubscription(data: unknown, error: unknown = null) {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  mockHasActiveReferralReward.mockResolvedValue(false);
   setFounder(null);
   setSubscription(null);
   tableResponses.insert = { error: null };
@@ -113,6 +117,32 @@ describe('getEntitlements', () => {
   });
 });
 
+describe('getEntitlements with referral rewards', () => {
+  it('lifts a user without subscription to plus while a reward runs', async () => {
+    mockHasActiveReferralReward.mockResolvedValue(true);
+    expect((await getEntitlements(USER_ID)).planCode).toBe('plus');
+  });
+
+  it('lifts an expired trial to plus while a reward runs', async () => {
+    mockHasActiveReferralReward.mockResolvedValue(true);
+    setSubscription({ plan_code: 'pro', status: 'trialing', trial_end: '2020-01-01T00:00:00Z' });
+    expect((await getEntitlements(USER_ID)).planCode).toBe('plus');
+  });
+
+  it('never downgrades a paid pro plan', async () => {
+    mockHasActiveReferralReward.mockResolvedValue(true);
+    setSubscription({ plan_code: 'pro', status: 'active', trial_end: null });
+    expect((await getEntitlements(USER_ID)).planCode).toBe('pro');
+    expect(mockHasActiveReferralReward).not.toHaveBeenCalled();
+  });
+
+  it('does not consult rewards when the subscription query fails', async () => {
+    setSubscription(null, { message: 'db down' });
+    expect((await getEntitlements(USER_ID)).planCode).toBe('free');
+    expect(mockHasActiveReferralReward).not.toHaveBeenCalled();
+  });
+});
+
 describe('getActivePlan', () => {
   it('returns just the plan code', async () => {
     setSubscription({ plan_code: 'plus', status: 'active', trial_end: null });
@@ -170,7 +200,7 @@ describe('requireMinPlan', () => {
 describe('activateUserIfNeeded', () => {
   it('does nothing if a subscription row already exists', async () => {
     setSubscription({ user_id: USER_ID });
-    await activateUserIfNeeded(USER_ID, 14);
+    expect(await activateUserIfNeeded(USER_ID, 14)).toBe(false);
     expect(mockRpc).not.toHaveBeenCalled();
   });
 
@@ -186,7 +216,7 @@ describe('activateUserIfNeeded', () => {
 
   it('grants a founder subscription when a slot is available', async () => {
     mockRpc.mockResolvedValueOnce({ data: [{ granted: true, position: 3 }], error: null });
-    await activateUserIfNeeded(USER_ID, 14);
+    expect(await activateUserIfNeeded(USER_ID, 14)).toBe(true);
     expect(mockRpc).toHaveBeenCalledWith('grant_founder_if_available', { p_user_id: USER_ID });
     expect(mockLogger.info).toHaveBeenCalledWith('Founder slot granted', { userId: USER_ID, position: 3 });
     expect(mockTrack).toHaveBeenCalledWith(USER_ID, 'founder_granted', { position: 3 });
@@ -194,7 +224,7 @@ describe('activateUserIfNeeded', () => {
 
   it('starts a trial when no founder slot is available', async () => {
     mockRpc.mockResolvedValueOnce({ data: [{ granted: false, position: null }], error: null });
-    await activateUserIfNeeded(USER_ID, 14);
+    expect(await activateUserIfNeeded(USER_ID, 14)).toBe(true);
     expect(mockLogger.info).toHaveBeenCalledWith('Trial started on activation', expect.objectContaining({ userId: USER_ID }));
     expect(mockTrack).toHaveBeenCalledWith(USER_ID, 'trial_started', expect.objectContaining({ trialEnd: expect.any(String) }));
   });
@@ -209,14 +239,14 @@ describe('activateUserIfNeeded', () => {
   it('logs when inserting the founder subscription row fails', async () => {
     mockRpc.mockResolvedValueOnce({ data: [{ granted: true, position: 1 }], error: null });
     tableResponses.insert = { error: { message: 'insert failed' } };
-    await activateUserIfNeeded(USER_ID, 14);
+    expect(await activateUserIfNeeded(USER_ID, 14)).toBe(false);
     expect(mockLogger.error).toHaveBeenCalledWith('Error inserting founder subscription row', expect.objectContaining({ userId: USER_ID }));
   });
 
   it('logs when inserting the trial subscription row fails', async () => {
     mockRpc.mockResolvedValueOnce({ data: [{ granted: false, position: null }], error: null });
     tableResponses.insert = { error: { message: 'insert failed' } };
-    await activateUserIfNeeded(USER_ID, 14);
+    expect(await activateUserIfNeeded(USER_ID, 14)).toBe(false);
     expect(mockLogger.error).toHaveBeenCalledWith('Error inserting trial subscription row', expect.objectContaining({ userId: USER_ID }));
   });
 });

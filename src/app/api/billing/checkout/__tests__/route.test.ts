@@ -27,6 +27,11 @@ vi.mock('@/lib/logger', () => ({
 
 vi.mock('@/lib/product-events', () => ({ track: vi.fn().mockResolvedValue(undefined) }));
 
+const mockGetAffiliateCheckoutInfo = vi.fn();
+vi.mock('@/lib/referrals', () => ({
+  getAffiliateCheckoutInfo: (...args: unknown[]) => mockGetAffiliateCheckoutInfo(...args),
+}));
+
 import { POST } from '../route';
 
 const USER_ID = '550e8400-e29b-41d4-a716-446655440000';
@@ -46,6 +51,7 @@ function makeRequest(body: Record<string, unknown>): NextRequest {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  mockGetAffiliateCheckoutInfo.mockResolvedValue(null);
 });
 
 describe('POST /api/billing/checkout', () => {
@@ -101,8 +107,45 @@ describe('POST /api/billing/checkout', () => {
         mode: 'subscription',
         client_reference_id: USER_ID,
         line_items: [{ price: 'price_123', quantity: 1 }],
+        allow_promotion_codes: true,
+        subscription_data: { metadata: { user_id: USER_ID, plan_code: 'plus', interval: 'monthly' } },
       })
     );
+  });
+
+  it('applies the affiliate promotion code and tags the subscription with ref_code', async () => {
+    mockGetServerSession.mockResolvedValue(mockSession);
+    mockGetAffiliateCheckoutInfo.mockResolvedValue({ code: 'LUCIA10', promotionCodeId: 'promo_1' });
+    const mockCreate = vi.fn().mockResolvedValue({ url: 'https://checkout.stripe.com/s' });
+    mockGetStripeClient.mockReturnValue({ checkout: { sessions: { create: mockCreate } } });
+    mockFrom.mockReturnValue({
+      select: vi.fn().mockReturnThis(),
+      eq: vi.fn().mockReturnThis(),
+      maybeSingle: vi.fn().mockResolvedValue({ data: { stripe_price_id_annual: 'price_a' }, error: null }),
+    });
+
+    await POST(makeRequest({ planCode: 'pro', interval: 'annual' }));
+
+    const params = mockCreate.mock.calls[0][0];
+    expect(params.discounts).toEqual([{ promotion_code: 'promo_1' }]);
+    expect(params.allow_promotion_codes).toBeUndefined();
+    expect(params.subscription_data.metadata.ref_code).toBe('LUCIA10');
+  });
+
+  it('keeps promotion codes open for affiliates without a Stripe promotion code', async () => {
+    mockGetServerSession.mockResolvedValue(mockSession);
+    mockGetAffiliateCheckoutInfo.mockResolvedValue({ code: 'LUCIA10', promotionCodeId: null });
+    const mockCreate = vi.fn().mockResolvedValue({ url: 'https://checkout.stripe.com/s' });
+    mockGetStripeClient.mockReturnValue({ checkout: { sessions: { create: mockCreate } } });
+    mockFrom.mockReturnValue({
+      select: vi.fn().mockReturnThis(),
+      eq: vi.fn().mockReturnThis(),
+      maybeSingle: vi.fn().mockResolvedValue({ data: { stripe_price_id_monthly: 'price_123' }, error: null }),
+    });
+
+    await POST(makeRequest({ planCode: 'plus', interval: 'monthly' }));
+    expect(mockCreate.mock.calls[0][0].allow_promotion_codes).toBe(true);
+    expect(mockCreate.mock.calls[0][0].metadata.ref_code).toBe('LUCIA10');
   });
 
   it('returns 500 when Stripe throws creating the session', async () => {

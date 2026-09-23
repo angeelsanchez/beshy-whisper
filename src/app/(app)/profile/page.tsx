@@ -22,7 +22,8 @@ import StartDmButton from '@/components/StartDmButton';
 import FollowListModal from '@/components/FollowListModal';
 import Avatar from '@/components/Avatar';
 import { isMood, getMoodEmoji } from '@/types/mood';
-import { Repeat2 } from 'lucide-react';
+import { Repeat2, Gift } from 'lucide-react';
+import Link from 'next/link';
 import StatsSection from '@/components/StatsSection';
 
 const ProfileEditForm = dynamic(() => import('@/components/ProfileEditForm'), {
@@ -788,6 +789,18 @@ export default function Profile() {
               <EditIcon isDay={isEditFormExpanded ? !isDay : isDay} />
               <span>{isEditFormExpanded ? 'Cerrar editor' : 'Editar Perfil'}</span>
             </button>
+
+            <Link
+              href="/invitar"
+              className={`w-full px-4 py-2.5 rounded-lg flex items-center justify-center gap-2 text-sm font-medium transition-all duration-200 ${
+                isDay
+                  ? 'bg-[#4A2E1B]/10 hover:bg-[#4A2E1B]/20 text-[#4A2E1B]'
+                  : 'bg-[#F5F0E1]/10 hover:bg-[#F5F0E1]/20 text-[#F5F0E1]'
+              }`}
+            >
+              <Gift className="w-4 h-4" strokeWidth={2} />
+              <span>Invitar amigos</span>
+            </Link>
 
             <button
               onClick={() => setIsNotificationsExpanded(prev => !prev)}

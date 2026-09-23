@@ -16,6 +16,17 @@ vi.mock('@/lib/logger', () => ({ logger: mockLogger }));
 vi.mock('@/lib/stripe', () => ({ getStripeClient: () => mockGetStripeClient() }));
 vi.mock('@/lib/product-events', () => ({ track: vi.fn().mockResolvedValue(undefined) }));
 
+const { mockMarkConverted, mockRecordCommission, mockClawback } = vi.hoisted(() => ({
+  mockMarkConverted: vi.fn(),
+  mockRecordCommission: vi.fn(),
+  mockClawback: vi.fn(),
+}));
+vi.mock('@/lib/referrals', () => ({
+  markReferralConverted: mockMarkConverted,
+  recordAffiliateCommission: mockRecordCommission,
+  applyCommissionClawback: mockClawback,
+}));
+
 vi.mock('@/lib/supabase-admin', () => ({
   supabaseAdmin: {
     from: vi.fn((table: 'stripe_events' | 'subscriptions') => {
@@ -127,6 +138,7 @@ describe('POST /api/webhooks/stripe', () => {
     const res = await POST(makeRequest('{}'));
 
     expect(mockRetrieve).toHaveBeenCalledWith('sub_1');
+    expect(mockMarkConverted).toHaveBeenCalledWith('user-1', 'sub_1');
     expect(res.status).toBe(200);
   });
 
@@ -249,14 +261,14 @@ describe('POST /api/webhooks/stripe', () => {
     process.env.STRIPE_WEBHOOK_SECRET = 'whsec_123';
     mockGetStripeClient.mockReturnValue({
       webhooks: {
-        constructEvent: vi.fn(() => ({ id: 'evt_9', type: 'invoice.paid', data: { object: {} } })),
+        constructEvent: vi.fn(() => ({ id: 'evt_9', type: 'customer.created', data: { object: {} } })),
       },
     });
 
     const res = await POST(makeRequest('{}'));
 
     expect(res.status).toBe(200);
-    expect(mockLogger.info).toHaveBeenCalledWith('Unhandled Stripe webhook event', { type: 'invoice.paid' });
+    expect(mockLogger.info).toHaveBeenCalledWith('Unhandled Stripe webhook event', { type: 'customer.created' });
   });
 
   it('returns 500 when a handler throws', async () => {
@@ -274,5 +286,83 @@ describe('POST /api/webhooks/stripe', () => {
 
     const res = await POST(makeRequest('{}'));
     expect(res.status).toBe(500);
+  });
+  describe('affiliate commissions', () => {
+    function stripeWith(event: unknown, extra: Record<string, unknown> = {}) {
+      process.env.STRIPE_WEBHOOK_SECRET = 'whsec_123';
+      mockGetStripeClient.mockReturnValue({ webhooks: { constructEvent: vi.fn(() => event) }, ...extra });
+    }
+
+    const paidInvoice = {
+      id: 'in_1',
+      amount_paid: 4999,
+      total: 4999,
+      total_excluding_tax: 4131,
+      currency: 'eur',
+      created: 1790000000,
+      status_transitions: { paid_at: 1790000100 },
+      parent: { subscription_details: { subscription: 'sub_1' } },
+    };
+
+    it('records a commission on invoice.paid using the amount excluding VAT', async () => {
+      stripeWith({ id: 'evt_p1', type: 'invoice.paid', data: { object: paidInvoice } });
+      const res = await POST(makeRequest('{}'));
+      expect(res.status).toBe(200);
+      expect(mockRecordCommission).toHaveBeenCalledWith({
+        invoiceId: 'in_1',
+        subscriptionId: 'sub_1',
+        netAmountCents: 4131,
+        currency: 'eur',
+        paidAt: new Date(1790000100 * 1000),
+      });
+    });
+
+    it('falls back to total and creation date when fields are missing', async () => {
+      const invoice = { ...paidInvoice, total_excluding_tax: null, status_transitions: null, parent: { subscription_details: { subscription: { id: 'sub_2' } } } };
+      stripeWith({ id: 'evt_p2', type: 'invoice.paid', data: { object: invoice } });
+      await POST(makeRequest('{}'));
+      expect(mockRecordCommission).toHaveBeenCalledWith(expect.objectContaining({
+        subscriptionId: 'sub_2', netAmountCents: 4999, paidAt: new Date(1790000000 * 1000),
+      }));
+    });
+
+    it('ignores zero-amount (trial) invoices and invoices without subscription', async () => {
+      stripeWith({ id: 'evt_p3', type: 'invoice.paid', data: { object: { ...paidInvoice, amount_paid: 0 } } });
+      await POST(makeRequest('{}'));
+      stripeWith({ id: 'evt_p4', type: 'invoice.paid', data: { object: { ...paidInvoice, parent: null } } });
+      await POST(makeRequest('{}'));
+      expect(mockRecordCommission).not.toHaveBeenCalled();
+    });
+
+    it('claws back commission on charge.refunded via the invoice payment', async () => {
+      const list = vi.fn().mockResolvedValue({ data: [{ invoice: 'in_1' }] });
+      stripeWith(
+        { id: 'evt_r1', type: 'charge.refunded', data: { object: { payment_intent: 'pi_1', amount: 4999, amount_refunded: 4999 } } },
+        { invoicePayments: { list } }
+      );
+      await POST(makeRequest('{}'));
+      expect(list).toHaveBeenCalledWith({ payment: { type: 'payment_intent', payment_intent: 'pi_1' }, limit: 1 });
+      expect(mockClawback).toHaveBeenCalledWith({ invoiceId: 'in_1', refundedCents: 4999, chargedCents: 4999 });
+    });
+
+    it('handles expanded refs and skips refunds without invoice or payment intent', async () => {
+      const list = vi.fn().mockResolvedValue({ data: [{ invoice: { id: 'in_9' } }] });
+      stripeWith(
+        { id: 'evt_r2', type: 'charge.refunded', data: { object: { payment_intent: { id: 'pi_9' }, amount: 100, amount_refunded: 50 } } },
+        { invoicePayments: { list } }
+      );
+      await POST(makeRequest('{}'));
+      expect(mockClawback).toHaveBeenCalledWith({ invoiceId: 'in_9', refundedCents: 50, chargedCents: 100 });
+
+      mockClawback.mockClear();
+      stripeWith(
+        { id: 'evt_r3', type: 'charge.refunded', data: { object: { payment_intent: 'pi_2', amount: 100, amount_refunded: 50 } } },
+        { invoicePayments: { list: vi.fn().mockResolvedValue({ data: [] }) } }
+      );
+      await POST(makeRequest('{}'));
+      stripeWith({ id: 'evt_r4', type: 'charge.refunded', data: { object: { payment_intent: null, amount: 100, amount_refunded: 50 } } });
+      await POST(makeRequest('{}'));
+      expect(mockClawback).not.toHaveBeenCalled();
+    });
   });
 });

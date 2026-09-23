@@ -10,6 +10,7 @@ import type { Initiative } from '@/types/initiative';
 import AdminConfigPanel from '@/components/AdminConfigPanel';
 import AdminSubscriptionsPanel from '@/components/AdminSubscriptionsPanel';
 import AdminValidationPanel from '@/components/AdminValidationPanel';
+import AdminAffiliatesPanel from '@/components/AdminAffiliatesPanel';
 
 interface Entry {
   id: string;
@@ -25,7 +26,7 @@ interface Entry {
   };
 }
 
-type AdminTab = 'entries' | 'challenges' | 'initiatives' | 'config' | 'subscriptions' | 'validation';
+type AdminTab = 'entries' | 'challenges' | 'initiatives' | 'config' | 'subscriptions' | 'validation' | 'affiliates';
 
 export default function AdminPage() {
   const [activeTab, setActiveTab] = useState<AdminTab>('entries');
@@ -312,6 +313,7 @@ export default function AdminPage() {
     { key: 'config', label: 'Config' },
     { key: 'subscriptions', label: 'Suscripciones' },
     { key: 'validation', label: 'Validación' },
+    { key: 'affiliates', label: 'Afiliados' },
   ];
 
   return (
@@ -723,6 +725,9 @@ export default function AdminPage() {
 
       {/* Validation Tab */}
       {activeTab === 'validation' && <AdminValidationPanel />}
+
+      {/* Affiliates Tab */}
+      {activeTab === 'affiliates' && <AdminAffiliatesPanel />}
     </div>
   );
 }

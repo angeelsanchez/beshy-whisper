@@ -21,7 +21,11 @@ export type ProductEventName =
   | 'paywall_viewed'
   | 'checkout_started'
   | 'subscribed'
-  | 'notification_slot_changed';
+  | 'notification_slot_changed'
+  | 'referral_click'
+  | 'referral_attributed'
+  | 'referral_reward_granted'
+  | 'referral_reward_capped';
 
 /**
  * Registra un evento de producto en `product_events` (tabla creada en la

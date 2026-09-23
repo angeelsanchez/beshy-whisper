@@ -356,9 +356,79 @@ verificó de nuevo que el proceso seguía siendo el mismo (PID/uptime sin cambio
 `/home/beshy/beshy-whisper` estando en una rama distinta de `main`; usar un `git worktree`
 separado (o el propio checkout de STG) para compilar y verificar ramas de feature.
 
+## 13. Progreso — sesión 2026-09-23 (Fase 2 remanente, Fase 6, arranque de Fase 3)
+
+Todo commiteado y desplegado en STG, sobre la base de datos ya aislada (§ actualización
+2026-09-09 noche). 1284 tests, lint y build verdes antes de cada despliegue.
+
+### Fase 2 — completada
+- **Hecho**: pestañas `/admin` → Config (edita `founders_cap`/`founders_enabled`/`trial_days`
+  en caliente) y Suscripciones (listado + mezcla de tiers), backed by
+  `/api/admin/config` y `/api/admin/subscriptions`. `entitlements.ts` gana
+  `getMaxActiveManifestations` y `requireMinPlan(userId, minPlan)` genérico (rank
+  free<plus<pro). Gating real conectado en `POST /api/manifestations` (1 activa en
+  Base, antes sin límite por plan) y `POST /api/generate-pdf` (Plus+ únicamente).
+- **No hecho de esta fase**: timer de foco, "crear iniciativas" (Pro) y el resumen
+  semanal no tienen gating todavía — timer e iniciativas porque tocan semántica de
+  admin-only existente (mezclar rol admin con plan de pago es una decisión de
+  producto que no tomé por mi cuenta); resumen semanal directamente no existe como
+  feature en el código todavía.
+- Commit: `33bc366`.
+
+### Fase 6 — completada
+- **Hecho**: `track()` enganchado en los puntos naturales: `whisper_created`
+  (posts/create), `habit_created` (habits POST), `checkout_started`
+  (billing/checkout), `subscribed` (webhook `checkout.session.completed`), y
+  `paywall_viewed` en los tres 403 de arriba. Dashboard "Validación" en `/admin`
+  (`GET /api/admin/validation`): usuarios únicos por evento en 7 días, funnel
+  activación→prueba→pago derivado de los propios eventos (no hay evento
+  `activated` explícito — se calcula como unión de `founder_granted` ∪
+  `trial_started`, ver el código para el porqué), mezcla de tiers.
+- **No hecho de esta fase**: `trial_expired` no se dispara en ningún sitio — no
+  hay cron que detecte la transición, solo se calcula "al vuelo" dentro de
+  `getEntitlements` en cada request, que no es un buen sitio para trackear un
+  evento (se ejecutaría en bucle). Necesita un cron dedicado cuando exista Stripe
+  de verdad. `notification_slot_changed` tampoco — depende del selector de franja
+  de Fase 3, que no llegué a hacer (ver abajo).
+- Commit: `ec042dd`.
+
+### Fase 3 — arrancada, 1 de 5 ítems
+- **Hecho**: implementation intention obligatoria al crear un hábito nuevo
+  ("¿después de qué? / ¿qué harás?", Gollwitzer & Sheeran 2006). Migración aditiva
+  `20260923000001_habit_implementation_intention.sql` (columnas nullable
+  `if_then_cue`/`if_then_action` en `habits`) ya **aplicada contra la DB de STG**
+  (no contra PROD — sigue pendiente si algún día se despliega ahí). Zod las acepta
+  como opcionales (para no romper otros clientes futuros de la API), pero el
+  wizard (`ConfigureStep.tsx` + `validateStep2` en `habit-wizard/index.tsx`) las
+  exige antes de dejar avanzar al paso de confirmación. Solo cubre la creación,
+  no la edición (`updateHabitSchema` no las acepta todavía).
+- **No hecho de esta fase** (por presupuesto de esta sesión, no por dificultad,
+  en el orden que decía el plan): racha silenciosa con día de gracia + copy de
+  ruptura reparable (toca `src/lib/streak.ts` y el cron de recordatorios —
+  bastante más grande que lo demás); tarjeta "reflexión de noche sin terminar"
+  fija en el feed; cierre peak-end tras publicar (una línea de un whisper
+  pasado); selector de 1 franja diaria de notificación (sustituye a los 3
+  recordatorios fijos de `constants.ts` — necesitaba tocar
+  `notification-preferences.ts`, la UI de preferencias y probablemente el cron,
+  demasiado para el margen que quedaba).
+- Commit: `7cd53d6`.
+
+### Fase 5 (afiliados) — no empezada
+Sin tocar. Sigue siendo la de menor prioridad de las cinco y no llegué con
+margen razonable.
+
+### Necesita a Carlos (nuevo, además de lo ya listado más abajo)
+- Aplicar `20260923000001_habit_implementation_intention.sql` contra PROD si
+  algún día se sincroniza ese trabajo allí (no es urgente: PROD no usa nada de
+  esto).
+- Decidir si "crear iniciativas/retos" pasa a ser Pro-only además de admin-only,
+  o si esa capacidad Pro se implementa aparte sin tocar el rol admin existente.
+
 ## 11. Próximos pasos inmediatos
 
 1. Carlos: nombre del dominio nuevo + confirmar Stripe MP + aprobar parrilla §5.2 y trial §5.3.
 2. Carlos/Ángel: cita con gestor con la lista [G] de §7.
 3. Claude: Fase 0 completa en rama `feature/stg-hardening` (PR a `main`, deploy solo a STG).
 4. Claude: Fase 2 en `feature/billing-foundation` en cuanto exista la cuenta Stripe en test.
+5. Claude: siguiente sesión — terminar Fase 3 (racha silenciosa, tarjeta de reflexión, cierre
+   peak-end, selector de franja de notificación) y empezar Fase 5 (afiliados).

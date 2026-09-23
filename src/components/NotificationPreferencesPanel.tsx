@@ -4,6 +4,7 @@ import { Users, Bell, Flag, Trophy, Loader2, type LucideIcon } from 'lucide-reac
 import { useTheme } from '@/context/ThemeContext';
 import { useNotificationPreferences } from '@/hooks/useNotificationPreferences';
 import { NOTIFICATION_CATEGORIES } from '@/types/notification-preferences';
+import ReminderSlotSelector from '@/components/ReminderSlotSelector';
 import type { NotificationType } from '@/types/notification-preferences';
 
 const CATEGORY_ICONS: Readonly<Record<string, LucideIcon>> = {
@@ -82,6 +83,8 @@ export default function NotificationPreferencesPanel() {
       {error && (
         <p className="text-sm text-red-500 text-center">{error}</p>
       )}
+
+      <ReminderSlotSelector />
 
       {NOTIFICATION_CATEGORIES.map(category => {
         const Icon = CATEGORY_ICONS[category.icon];

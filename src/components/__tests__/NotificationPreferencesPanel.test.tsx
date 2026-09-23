@@ -9,6 +9,10 @@ vi.mock('@/context/ThemeContext', () => ({
   useTheme: () => mockUseTheme(),
 }));
 
+vi.mock('@/components/ReminderSlotSelector', () => ({
+  default: () => null,
+}));
+
 vi.mock('@/hooks/useNotificationPreferences', () => ({
   useNotificationPreferences: () => mockUseNotificationPreferences(),
 }));
@@ -78,7 +82,7 @@ describe('NotificationPreferencesPanel', () => {
 
     expect(screen.getByText('Likes')).toBeTruthy();
     expect(screen.getByText('Nuevos seguidores')).toBeTruthy();
-    expect(screen.getByText('Recordatorio matutino')).toBeTruthy();
+    expect(screen.getByText('Recordatorio para escribir')).toBeTruthy();
     expect(screen.getByText('Hitos de hábitos')).toBeTruthy();
   });
 

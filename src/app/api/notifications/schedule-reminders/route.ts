@@ -1,11 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { logger } from '@/lib/logger';
 import { safeCompare } from '@/utils/crypto-helpers';
-import {
-  MORNING_REMINDER_START,
-  STREAK_WARNING_START, STREAK_WARNING_END,
-  NIGHT_REMINDER_START,
-} from '@/lib/constants';
+import { REMINDER_SLOTS, REMINDER_SLOT_CONFIG, type ReminderSlot } from '@/lib/reminder-slot';
+
+function describeNextSlot(slot: ReminderSlot, currentTime: number): string {
+  const config = REMINDER_SLOT_CONFIG[slot];
+  if (currentTime < config.start) return config.time;
+  if (currentTime < config.end) return 'Active';
+  return `Tomorrow ${config.time}`;
+}
 
 function verifyCronAuth(request: NextRequest): NextResponse | null {
   const cronSecret = process.env.CRON_SECRET;
@@ -39,11 +42,9 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
 
     const status = {
       currentTime: `${currentHour.toString().padStart(2, '0')}:${currentMinute.toString().padStart(2, '0')}`,
-      nextReminders: {
-        morning: currentTime < MORNING_REMINDER_START ? '10:00' : 'Tomorrow 10:00',
-        afternoon: currentTime < STREAK_WARNING_START ? '15:00' : currentTime > STREAK_WARNING_END ? 'Tomorrow 15:00' : 'Active',
-        night: currentTime < NIGHT_REMINDER_START ? '21:30' : 'Tomorrow 21:30'
-      },
+      nextReminders: Object.fromEntries(
+        REMINDER_SLOTS.map(slot => [slot, describeNextSlot(slot, currentTime)])
+      ),
       systemStatus: 'Active'
     };
 

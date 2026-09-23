@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useRef, useCallback } from 'react';
+import PeakEndMemory from '@/components/PeakEndMemory';
 import { useSession } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
@@ -52,6 +53,7 @@ export default function WhisperForm() {
   const [message, setMessage] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showToast, setShowToast] = useState(false);
+  const [memoryShownAt, setMemoryShownAt] = useState<number | null>(null);
   const [toastMessage, setToastMessage] = useState('Guardado');
   const [error, setError] = useState('');
   const [isPrivate, setIsPrivate] = useState(false);
@@ -440,6 +442,8 @@ export default function WhisperForm() {
         if (objectiveTexts.length > 0) {
           setTimeout(() => refreshPosts(), 800);
         }
+
+        setMemoryShownAt(Date.now());
       } else {
         // Guest user
         const guestName = sessionStorage.getItem('guestName') || 'Guest';
@@ -593,6 +597,10 @@ export default function WhisperForm() {
         </div>
       )}
       
+      {memoryShownAt !== null && (
+        <PeakEndMemory key={memoryShownAt} isDay={isDay} onClose={() => setMemoryShownAt(null)} />
+      )}
+
       {/* Form */}
       <div className={`rounded-lg shadow-md p-6 ${isDay ? 'bg-[#F5F0E1]' : 'bg-[#2D1E1A]'} transition-all duration-300`}>
         <div className="flex items-center justify-between mb-6">

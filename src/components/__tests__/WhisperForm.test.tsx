@@ -404,6 +404,29 @@ describe('WhisperForm', () => {
       }, { timeout: 5000 });
     });
 
+    it('shows a line from a past whisper after publishing (peak-end close)', async () => {
+      vi.useRealTimers();
+      setupDefaultMocks();
+      const defaultImpl = mockFetch.getMockImplementation();
+      mockFetch.mockImplementation((url: string) => {
+        if (url === '/api/posts/memory-line') {
+          return Promise.resolve({
+            ok: true,
+            json: () => Promise.resolve({ memory: { excerpt: 'Un día tranquilo', ago: 'hace 3 semanas' } }),
+          });
+        }
+        return defaultImpl?.(url);
+      });
+
+      render(<WhisperForm />);
+      typeInTextarea(screen.getByRole('textbox'), 'My whisper message');
+      fireEvent.submit(document.querySelector('form')!);
+
+      expect(await screen.findByText('“Un día tranquilo”', {}, { timeout: 5000 })).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'Cerrar recuerdo' }));
+      await waitFor(() => expect(screen.queryByTestId('peak-end-memory')).toBeNull());
+    });
+
     it('clears textarea after successful submission', async () => {
       vi.useRealTimers();
       setupDefaultMocks();

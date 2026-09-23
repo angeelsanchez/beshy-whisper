@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { useActivityData } from '@/hooks/useActivityData';
+import { getStreakGuidance } from '@/utils/streak-helpers';
 
 interface ActivityDay {
   date: string;
@@ -11,8 +12,9 @@ interface ActivityDay {
 }
 
 interface ActivityCalendarProps {
-  userId: string | null;
-  isDay: boolean;
+  readonly userId: string | null;
+  readonly isDay: boolean;
+  readonly showStreakGuidance?: boolean;
 }
 
 // Fire icon for streak
@@ -22,8 +24,8 @@ const FireIcon = ({ isDay }: { isDay: boolean }) => (
   </svg>
 );
 
-export default function ActivityCalendar({ userId, isDay }: ActivityCalendarProps) {
-  const { days, streak, loading, streakStartDate } = useActivityData(userId);
+export default function ActivityCalendar({ userId, isDay, showStreakGuidance = false }: ActivityCalendarProps) {
+  const { days, streak, streakStatus, loading, streakStartDate } = useActivityData(userId);
   const [hoveredDay, setHoveredDay] = useState<string | null>(null);
 
   if (loading) {
@@ -151,9 +153,16 @@ export default function ActivityCalendar({ userId, isDay }: ActivityCalendarProp
         <h3 className="text-sm font-medium">Actividad del año</h3>
         <div className="flex items-center gap-2 text-xs opacity-70">
           <FireIcon isDay={isDay} />
-          <span>Racha: {streak} días</span>
+          <span>Racha: {streak} {streak === 1 ? 'día' : 'días'}</span>
         </div>
       </div>
+
+      {showStreakGuidance && (() => {
+        const guidance = getStreakGuidance({ streak, status: streakStatus, startDate: streakStartDate, graceDates: [] });
+        return guidance ? (
+          <p className="text-xs mb-3 opacity-80" data-testid="streak-guidance">{guidance}</p>
+        ) : null;
+      })()}
 
       {/* Month labels */}
       <div className="flex justify-between mb-2 text-xs opacity-60">

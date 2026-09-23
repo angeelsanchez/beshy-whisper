@@ -1,55 +1,32 @@
 import { supabaseAdmin } from '@/lib/supabase-admin';
 import { logger } from '@/lib/logger';
+import { buildActiveDateSet, computeSilentStreak, type StreakResult } from '@/utils/streak-helpers';
 
 export interface TodayPostsResult {
   readonly hasDayPost: boolean;
   readonly hasNightPost: boolean;
 }
 
-export async function calculateUserStreak(userId: string): Promise<number> {
-  try {
-    const today = new Date();
-    const startOfDay = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+const NO_STREAK: StreakResult = { streak: 0, status: 'none', startDate: null, graceDates: [] };
 
+export async function getUserStreakResult(userId: string, now: Date = new Date()): Promise<StreakResult> {
+  try {
     const { data: entries, error } = await supabaseAdmin
       .from('entries')
-      .select('fecha, franja')
+      .select('fecha')
       .eq('user_id', userId)
+      .eq('guest', false)
       .order('fecha', { ascending: false });
 
     if (error || !entries || entries.length === 0) {
-      return 0;
+      return NO_STREAK;
     }
 
-    let streak = 0;
-    const currentDate = new Date(startOfDay);
-
-    while (true) {
-      const dayEntries = entries.filter(entry => {
-        const entryDate = new Date(entry.fecha);
-        const entryStartOfDay = new Date(entryDate.getFullYear(), entryDate.getMonth(), entryDate.getDate());
-        return entryStartOfDay.getTime() === currentDate.getTime();
-      });
-
-      if (dayEntries.length === 0) {
-        break;
-      }
-
-      const hasDayPost = dayEntries.some(entry => entry.franja === 'DIA');
-      const hasNightPost = dayEntries.some(entry => entry.franja === 'NOCHE');
-
-      if (hasDayPost && hasNightPost) {
-        streak++;
-        currentDate.setDate(currentDate.getDate() - 1);
-      } else {
-        break;
-      }
-    }
-
-    return streak;
+    const activeDates = buildActiveDateSet(entries.map(entry => String(entry.fecha)));
+    return computeSilentStreak(activeDates, now);
   } catch (error) {
     logger.error('Error calculating user streak', { detail: error instanceof Error ? error.message : String(error) });
-    return 0;
+    return NO_STREAK;
   }
 }
 

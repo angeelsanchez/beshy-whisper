@@ -6,7 +6,9 @@ export const BASE_URL = process.env.NEXT_PUBLIC_BASE_URL ?? 'https://whisper.bes
 
 export const MORNING_REMINDER_START = 600;
 export const MORNING_REMINDER_END = 630;
-export const STREAK_WARNING_START = 900;
-export const STREAK_WARNING_END = 1081;
+export const AFTERNOON_REMINDER_START = 900;
+export const AFTERNOON_REMINDER_END = 930;
 export const NIGHT_REMINDER_START = 1290;
 export const NIGHT_REMINDER_END = 1320;
+
+export const NIGHT_FRANJA_START_HOUR = 18;

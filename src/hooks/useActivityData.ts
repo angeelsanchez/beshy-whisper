@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '@/lib/supabase';
 import { logger } from '@/lib/logger';
+import { computeSilentStreak, toLocalDateKey, type StreakStatus } from '@/utils/streak-helpers';
 
 interface ActivityDay {
   date: string;
@@ -14,6 +15,7 @@ interface ActivityDay {
 interface ActivityData {
   days: ActivityDay[];
   streak: number;
+  streakStatus: StreakStatus;
   totalPosts: number;
   loading: boolean;
   streakStartDate: string | null;
@@ -23,6 +25,7 @@ export const useActivityData = (userId: string | null): ActivityData => {
   const [data, setData] = useState<ActivityData>({
     days: [],
     streak: 0,
+    streakStatus: 'none',
     totalPosts: 0,
     loading: true,
     streakStartDate: null
@@ -61,7 +64,7 @@ export const useActivityData = (userId: string | null): ActivityData => {
         for (let i = 365; i >= 0; i--) {
           const date = new Date();
           date.setDate(date.getDate() - i);
-          const dateStr = date.toISOString().split('T')[0];
+          const dateStr = toLocalDateKey(date);
           
           activityMap.set(dateStr, {
             date: dateStr,
@@ -74,7 +77,7 @@ export const useActivityData = (userId: string | null): ActivityData => {
 
         // Populate with actual post data
         posts?.forEach(post => {
-          const dateStr = post.fecha.split('T')[0];
+          const dateStr = toLocalDateKey(new Date(post.fecha));
           const existing = activityMap.get(dateStr);
           
           if (existing) {
@@ -84,49 +87,20 @@ export const useActivityData = (userId: string | null): ActivityData => {
           }
         });
 
-        // Calculate current streak (consecutive days with posts, ending today or most recent)
-        let currentStreak = 0;
-        let streakStartDate = null;
-        const today = new Date().toISOString().split('T')[0];
-        const sortedDays = Array.from(activityMap.values()).sort((a, b) => b.date.localeCompare(a.date)); // Most recent first
-        
-        // Find the most recent day with activity, or start from today
-        let startIndex = -1;
-        const todayIndex = sortedDays.findIndex(day => day.date === today);
-        
-        // If today has activity, start from today
-        if (todayIndex !== -1 && sortedDays[todayIndex].count > 0) {
-          startIndex = todayIndex;
-        } else {
-          // Otherwise, find the most recent day with activity
-          startIndex = sortedDays.findIndex(day => day.count > 0);
-        }
-        
-        // Calculate streak from the starting point and find the start date
-        if (startIndex !== -1) {
-          let streakEndIndex = startIndex;
-          for (let i = startIndex; i < sortedDays.length; i++) {
-            const day = sortedDays[i];
-            if (day.count > 0) {
-              currentStreak++;
-              streakEndIndex = i;
-            } else {
-              break;
-            }
-          }
-          
-          // The streak start date is the last day in the consecutive sequence
-          if (currentStreak > 0) {
-            streakStartDate = sortedDays[streakEndIndex].date;
-          }
-        }
+        const activeDates = new Set(
+          Array.from(activityMap.values())
+            .filter(day => day.count > 0)
+            .map(day => day.date)
+        );
+        const streakResult = computeSilentStreak(activeDates, new Date());
 
         setData({
           days: Array.from(activityMap.values()),
-          streak: currentStreak,
+          streak: streakResult.streak,
+          streakStatus: streakResult.status,
           totalPosts: posts?.length || 0,
           loading: false,
-          streakStartDate: streakStartDate
+          streakStartDate: streakResult.startDate
         });
 
       } catch (err) {

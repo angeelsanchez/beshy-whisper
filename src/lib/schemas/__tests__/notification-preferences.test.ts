@@ -18,7 +18,7 @@ describe('updateNotificationPreferencesSchema', () => {
 
   it('accepts a single preference', () => {
     const result = updateNotificationPreferencesSchema.safeParse({
-      preferences: { reminder_morning: false },
+      preferences: { reminder_daily: false },
     });
     expect(result.success).toBe(true);
   });
@@ -63,9 +63,7 @@ describe('updateNotificationPreferencesSchema', () => {
         follow: false,
         follow_post: true,
         chat: false,
-        reminder_morning: true,
-        reminder_streak: false,
-        reminder_night: true,
+        reminder_daily: true,
         reminder_habit: false,
         initiative_reminder: true,
         initiative_weekly: false,

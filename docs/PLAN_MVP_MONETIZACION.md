@@ -432,3 +432,69 @@ margen razonable.
 4. Claude: Fase 2 en `feature/billing-foundation` en cuanto exista la cuenta Stripe en test.
 5. Claude: siguiente sesión — terminar Fase 3 (racha silenciosa, tarjeta de reflexión, cierre
    peak-end, selector de franja de notificación) y empezar Fase 5 (afiliados).
+
+## 14. Progreso — sesión 2026-09-23 (tarde): Fase 3 completa y Fase 5 (afiliados)
+
+Todo en STG (`main` del checkout de STG, DB aislada `ptrngcpsdyxdgcmkkruu`). 1488 tests, lint,
+`tsc` (código de app) y build verdes antes de cada despliegue. PROD no se ha tocado.
+
+### Fase 3 — completada (los 4 ítems que faltaban)
+- **Racha silenciosa con día de gracia** (`src/utils/streak-helpers.ts`, pura, 100 %): un día
+  cuenta si hay al menos un whisper; hoy nunca rompe la racha (está en curso); cada semana
+  lunes-domingo absorbe un día sin escribir. Estados `active` / `grace_used` / `broken` / `none`.
+  Unifica la racha visible del perfil (`useActivityData`, que antes contaba en UTC y nunca se
+  rompía) y la del cron (`getUserStreakResult`, que antes exigía DÍA+NOCHE y además empezaba
+  por hoy, así que el aviso de racha nunca llegaba a dispararse — era código muerto).
+  Mensaje de reparación/atribución externa solo en tu propio perfil (`showStreakGuidance`).
+- **Una sola franja de recordatorio** (mañana 10:00 / tarde 15:00 / noche 21:30, por defecto
+  noche): columna `users.reminder_slot` (migración `20260923000002`, aplicada en STG),
+  `GET/PUT /api/user/reminder-slot`, selector en Preferencias de notificación, evento
+  `notification_slot_changed`. El cron manda **como mucho un recordatorio al día**, solo si
+  falta el whisper de esa franja, con copy sin aversión a la pérdida. Tipo nuevo
+  `reminder_daily` sustituye a `reminder_morning/streak/night`; la migración respeta a quien ya
+  los tenía silenciados. **El push "¡Cuidado con tu racha!" desaparece.**
+- **Tarjeta "reflexión de noche sin terminar"** arriba del feed desde las 18:00 hasta que se
+  escribe el whisper de noche (`NightReflectionCard`).
+- **Cierre peak-end**: tras publicar, una línea de un whisper propio de hace ≥ 7 días
+  (`GET /api/posts/memory-line`, `PeakEndMemory`), nunca métricas.
+- Insignias sin tocar (decisión de producto pendiente).
+
+### Fase 5 — afiliados y referidos: completada (a falta de Stripe real)
+- Migración `20260923000003` (aplicada en STG): `affiliates`, `referral_codes`, `referrals`,
+  `referral_rewards`, `affiliate_commissions`, `affiliate_payouts`.
+- **Captura**: `?ref=CODE` en cualquier página → `ReferralCapture` → `POST /api/referrals/capture`
+  valida el código y pone cookie `bsy_ref` firmada HMAC-SHA256 (`NEXTAUTH_SECRET`), httpOnly,
+  30 días; registra `referral_click`. Verificado en vivo en STG.
+- **Atribución en la activación** (primer whisper, solo si esa petición activó al usuario):
+  anti-autorreferido (usuario y afiliado vinculado), una atribución por usuario, códigos
+  inactivos/afiliados pausados rechazados.
+- **Usuarios**: 1 mes de Plus por amigo activado, máx. 6 por año móvil, apilables
+  (`referral_rewards`; `getEntitlements` sube Base→Plus mientras dure, nunca baja un plan de pago).
+- **Afiliados**: checkout añade `ref_code` a la metadata y aplica el promotion code del
+  afiliado si existe. Webhook: `checkout.session.completed` marca conversión; `invoice.paid`
+  registra comisión (% del afiliado, 10 % por defecto) sobre `total_excluding_tax`, solo los 12
+  primeros meses, idempotente por factura; `charge.refunded` hace clawback proporcional.
+- **Admin → Afiliados**: alta (solo autónomos/empresas con factura, casilla obligatoria),
+  listado por mes y **CSV mensual** (`/api/admin/affiliates/report?period=YYYY-MM`,
+  protegido contra inyección de fórmulas).
+- **`/invitar`** (enlace desde el perfil): enlace personal, meses regalados, y panel de
+  afiliado (clics, activaciones, suscripciones, comisión por mes) si el usuario es afiliado.
+- **Bug previo corregido de paso**: el checkout no pasaba `subscription_data.metadata`, así que
+  los eventos `customer.subscription.*` llegaban sin `user_id` y se descartaban.
+
+### No hecho / placeholders
+- Antiabuso por IP/dispositivo: no implementado (solo por usuario).
+- La comisión se calcula sobre el importe sin IVA; **no se descuentan las fees de Stripe**
+  (el plan decía "neto de fees") — confirmar base con el gestor.
+- `/api/user/streak` y el hook `useReminderNotifications` (sin uso en la UI) siguen con la
+  definición antigua de racha; el evento `trial_expired` sigue sin disparar.
+- Gating de timer / crear iniciativas / resumen semanal: sigue pendiente (decisión de producto).
+
+### Necesita a Carlos
+1. Stripe (test): productos/precios → `plans.stripe_price_id_*`; `STRIPE_SECRET_KEY` y
+   `STRIPE_WEBHOOK_SECRET` en `.env.local` de STG; activar en el endpoint del webhook los
+   eventos `checkout.session.completed`, `customer.subscription.created/updated/deleted`,
+   `invoice.paid`, `invoice.payment_failed`, `charge.refunded`. Opcional: un promotion code
+   por afiliado (se guarda en `referral_codes.stripe_promotion_code_id`).
+2. Gestor: base de la comisión (con o sin fees), retención IRPF y modelos 111/190 para afiliados.
+3. Para PROD (Fase 7): aplicar también `20260923000001-3`.

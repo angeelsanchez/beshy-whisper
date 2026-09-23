@@ -13,6 +13,7 @@ import RepostButton from './RepostButton';
 import ObjectivesList from './ObjectivesList';
 import EntryHabitsDisplay from './EntryHabitsDisplay';
 import FeedFilter from './FeedFilter';
+import NightReflectionCard from '@/components/NightReflectionCard';
 import Avatar from './Avatar';
 import Image from 'next/image';
 import dynamic from 'next/dynamic';
@@ -461,6 +462,8 @@ export default function Feed() {
       <h2 className="text-xl mb-6 text-center flex items-center justify-center gap-1">
         <span className="font-bold"><WhisperLogo className="h-6 w-auto" isDay={isDay} /></span> de la comunidad
       </h2>
+
+      <NightReflectionCard isDay={isDay} />
 
       <FeedFilter
         filter={feedFilter}

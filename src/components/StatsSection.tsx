@@ -10,6 +10,7 @@ import ActivityCalendar from '@/components/ActivityCalendar';
 interface StatsSectionProps {
   readonly userId: string | null;
   readonly isDay: boolean;
+  readonly isOwnProfile?: boolean;
 }
 
 type ChartTab = 'frequency' | 'calendar' | 'mood' | 'objectives';
@@ -26,7 +27,7 @@ const TABS: readonly TabConfig[] = [
   { key: 'objectives', label: 'Objetivos' },
 ] as const;
 
-export default function StatsSection({ userId, isDay }: StatsSectionProps) {
+export default function StatsSection({ userId, isDay, isOwnProfile = false }: StatsSectionProps) {
   const [activeTab, setActiveTab] = useState<ChartTab>('frequency');
 
   const { data: frequencyData, loading: freqLoading } = usePostingFrequency(userId);
@@ -98,7 +99,7 @@ export default function StatsSection({ userId, isDay }: StatsSectionProps) {
         )}
 
         {resolvedTab === 'calendar' && (
-          <ActivityCalendar userId={userId} isDay={isDay} />
+          <ActivityCalendar userId={userId} isDay={isDay} showStreakGuidance={isOwnProfile} />
         )}
 
         {resolvedTab === 'mood' && hasMoodData && (

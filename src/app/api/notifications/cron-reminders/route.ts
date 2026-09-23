@@ -3,13 +3,12 @@ import { supabaseAdmin } from '@/lib/supabase-admin';
 import { safeCompare } from '@/utils/crypto-helpers';
 import { logger } from '@/lib/logger';
 import { sendPushToUser } from '@/lib/push-notify';
-import { isNotificationEnabled, getBatchUserPreferences } from '@/lib/notification-preferences';
-import { calculateUserStreak, checkUserTodayPosts } from '@/lib/streak';
+import { isNotificationEnabled, getBatchUserPreferences, getBatchReminderSlots } from '@/lib/notification-preferences';
+import { getUserStreakResult, checkUserTodayPosts } from '@/lib/streak';
 import {
-  MORNING_REMINDER_START, MORNING_REMINDER_END,
-  STREAK_WARNING_START, STREAK_WARNING_END,
-  NIGHT_REMINDER_START, NIGHT_REMINDER_END,
-} from '@/lib/constants';
+  DEFAULT_REMINDER_SLOT, REMINDER_SLOT_CONFIG, isInReminderSlot, buildDailyReminderCopy,
+  type ReminderSlot,
+} from '@/lib/reminder-slot';
 import type { NotificationType } from '@/types/notification-preferences';
 import { cronReminderSchema } from '@/lib/schemas/notifications';
 
@@ -89,31 +88,21 @@ interface UserPostStatus {
   hasNightPost: boolean;
 }
 
-interface ReminderResult {
-  sent: boolean;
-  type: 'notification' | 'streak_warning';
+const DAILY_REMINDER_TYPE = 'daily';
+
+interface SendReminderInput {
+  readonly userId: string;
+  readonly title: string;
+  readonly body: string;
+  readonly reminderData: Record<string, unknown> & { readonly reminder_type: string };
+  readonly notificationType: NotificationType;
+  readonly prefs: PreferencesRecord;
 }
 
-function getCurrentTimeInMinutes(): number {
-  const now = new Date();
-  return now.getHours() * 60 + now.getMinutes();
-}
+async function sendAndLogReminder({ userId, title, body, reminderData, notificationType, prefs }: SendReminderInput): Promise<boolean> {
+  if (!isNotificationEnabled(prefs, notificationType)) return false;
 
-function isInTimeWindow(currentTime: number, start: number, end: number): boolean {
-  return currentTime >= start && currentTime < end;
-}
-
-async function sendAndLogReminder(
-  userId: string,
-  title: string,
-  body: string,
-  reminderData: Record<string, unknown>,
-  notificationType: NotificationType,
-  userPrefs: PreferencesRecord
-): Promise<boolean> {
-  if (!isNotificationEnabled(userPrefs, notificationType)) return false;
-
-  const alreadySent = await hasReminderBeenSentToday(userId, reminderData.reminder_type as string);
+  const alreadySent = await hasReminderBeenSentToday(userId, reminderData.reminder_type);
   if (alreadySent) return false;
 
   // Log BEFORE sending to prevent race conditions with concurrent cron calls.
@@ -129,80 +118,40 @@ async function sendAndLogReminder(
   return sent;
 }
 
-async function processMorningReminder(userId: string, currentTime: number, posts: UserPostStatus, prefs: PreferencesRecord): Promise<ReminderResult> {
-  if (!isInTimeWindow(currentTime, MORNING_REMINDER_START, MORNING_REMINDER_END) || posts.hasDayPost) {
-    return { sent: false, type: 'notification' };
-  }
-
-  const sent = await sendAndLogReminder(
-    userId,
-    '🌅 ¡Hora de tu Whisper matutino!',
-    'No olvides compartir tu whisper del día para mantener tu racha',
-    { reminder_type: 'morning', time: '10:00' },
-    'reminder_morning',
-    prefs
-  );
-  return { sent, type: 'notification' };
+function getCurrentTimeInMinutes(): number {
+  const now = new Date();
+  return now.getHours() * 60 + now.getMinutes();
 }
 
-async function processStreakWarning(userId: string, currentTime: number, posts: UserPostStatus, prefs: PreferencesRecord): Promise<ReminderResult> {
-  if (!isInTimeWindow(currentTime, STREAK_WARNING_START, STREAK_WARNING_END) || (posts.hasDayPost && posts.hasNightPost)) {
-    return { sent: false, type: 'streak_warning' };
-  }
-
-  if (!isNotificationEnabled(prefs, 'reminder_streak')) return { sent: false, type: 'streak_warning' };
-
-  const alreadySent = await hasReminderBeenSentToday(userId, 'streak_warning');
-  if (alreadySent) return { sent: false, type: 'streak_warning' };
-
-  const streak = await calculateUserStreak(userId);
-  if (streak <= 0) return { sent: false, type: 'streak_warning' };
-
-  const sent = await sendAndLogReminder(
-    userId,
-    '⚠️ ¡Cuidado con tu racha!',
-    `Tienes una racha de ${streak} días. ¡Postea ahora para no perderla!`,
-    { reminder_type: 'streak_warning', current_streak: streak },
-    'reminder_streak',
-    prefs
-  );
-  return { sent, type: 'streak_warning' };
+function isSlotPending(slot: ReminderSlot, posts: UserPostStatus): boolean {
+  return REMINDER_SLOT_CONFIG[slot].franja === 'DIA' ? !posts.hasDayPost : !posts.hasNightPost;
 }
 
-async function processNightReminder(userId: string, currentTime: number, posts: UserPostStatus, prefs: PreferencesRecord): Promise<ReminderResult> {
-  if (!isInTimeWindow(currentTime, NIGHT_REMINDER_START, NIGHT_REMINDER_END) || posts.hasNightPost) {
-    return { sent: false, type: 'notification' };
-  }
-
-  const sent = await sendAndLogReminder(
-    userId,
-    '🌙 ¡Hora de tu Whisper nocturno!',
-    'Completa tu día con tu whisper de la noche',
-    { reminder_type: 'night', time: '21:30' },
-    'reminder_night',
-    prefs
-  );
-  return { sent, type: 'notification' };
+interface DailyReminderInput {
+  readonly userId: string;
+  readonly slot: ReminderSlot;
+  readonly currentTime: number;
+  readonly prefs: PreferencesRecord;
 }
 
-async function processUserReminders(userId: string, prefs: PreferencesRecord): Promise<{ notifications: number; streakWarnings: number }> {
+async function processDailyReminder({ userId, slot, currentTime, prefs }: DailyReminderInput): Promise<boolean> {
+  if (!isInReminderSlot(slot, currentTime)) return false;
+  if (!isNotificationEnabled(prefs, 'reminder_daily')) return false;
+
   const posts = await checkUserTodayPosts(userId);
-  const currentTime = getCurrentTimeInMinutes();
+  if (!isSlotPending(slot, posts)) return false;
 
-  const results = await Promise.all([
-    processMorningReminder(userId, currentTime, posts, prefs),
-    processStreakWarning(userId, currentTime, posts, prefs),
-    processNightReminder(userId, currentTime, posts, prefs),
-  ]);
+  const streak = await getUserStreakResult(userId);
+  const copy = buildDailyReminderCopy(slot, streak.status);
 
-  let notifications = 0;
-  let streakWarnings = 0;
-  for (const result of results) {
-    if (!result.sent) continue;
-    if (result.type === 'streak_warning') streakWarnings++;
-    else notifications++;
-  }
-  return { notifications, streakWarnings };
+  return sendAndLogReminder({
+    userId,
+    title: copy.title,
+    body: copy.body,
+    reminderData: { reminder_type: DAILY_REMINDER_TYPE, slot, time: REMINDER_SLOT_CONFIG[slot].time },
+    notificationType: 'reminder_daily',
+    prefs,
+  });
 }
 
 function getTodayStr(): string {
@@ -257,21 +206,21 @@ async function processHabitReminders(): Promise<number> {
     const userPrefs = habitPrefsMap.get(habit.user_id) ?? null;
     const reminderType = `habit_${habit.id}`;
     const icon = habit.icon ?? '🎯';
-    const success = await sendAndLogReminder(
-      habit.user_id,
-      `${icon} ¡Hora de: ${habit.name}!`,
-      `No olvides completar tu hábito "${habit.name}" hoy`,
-      { reminder_type: reminderType, habit_id: habit.id, url: '/habits' },
-      'reminder_habit',
-      userPrefs
-    );
+    const success = await sendAndLogReminder({
+      userId: habit.user_id,
+      title: `${icon} ¡Hora de: ${habit.name}!`,
+      body: `No olvides completar tu hábito "${habit.name}" hoy`,
+      reminderData: { reminder_type: reminderType, habit_id: habit.id, url: '/habits' },
+      notificationType: 'reminder_habit',
+      prefs: userPrefs,
+    });
     if (success) sent++;
   }
 
   return sent;
 }
 
-async function processReminders(): Promise<{ notificationsSent: number; streakWarningsSent: number; habitRemindersSent: number }> {
+async function processReminders(): Promise<{ notificationsSent: number; habitRemindersSent: number }> {
   try {
     logger.info('Starting reminder processing');
 
@@ -281,7 +230,7 @@ async function processReminders(): Promise<{ notificationsSent: number; streakWa
 
     if (usersError || !users) {
       logger.error('Error fetching users with push tokens', { detail: usersError?.message || String(usersError) });
-      return { notificationsSent: 0, streakWarningsSent: 0, habitRemindersSent: 0 };
+      return { notificationsSent: 0, habitRemindersSent: 0 };
     }
 
     logger.info('Processing reminders for users', { count: users.length });
@@ -289,18 +238,23 @@ async function processReminders(): Promise<{ notificationsSent: number; streakWa
     const userIds = users.map(u => u.user_id);
     const prefsMap = await getBatchUserPreferences(userIds);
 
-    let notificationsSent = 0;
-    let streakWarningsSent = 0;
+    const slotsMap = await getBatchReminderSlots(userIds);
+    const currentTime = getCurrentTimeInMinutes();
 
-    for (const user of users) {
+    let notificationsSent = 0;
+
+    for (const userId of new Set(userIds)) {
       try {
-        const userPrefs = prefsMap.get(user.user_id) ?? null;
-        const { notifications, streakWarnings } = await processUserReminders(user.user_id, userPrefs);
-        notificationsSent += notifications;
-        streakWarningsSent += streakWarnings;
+        const sent = await processDailyReminder({
+          userId,
+          slot: slotsMap.get(userId) ?? DEFAULT_REMINDER_SLOT,
+          currentTime,
+          prefs: prefsMap.get(userId) ?? null,
+        });
+        if (sent) notificationsSent++;
       } catch (error) {
         logger.error('Error processing reminders for user', {
-          userId: user.user_id,
+          userId,
           detail: error instanceof Error ? error.message : String(error),
         });
       }
@@ -308,11 +262,11 @@ async function processReminders(): Promise<{ notificationsSent: number; streakWa
 
     const habitRemindersSent = await processHabitReminders();
 
-    logger.info('Reminder processing complete', { notificationsSent, streakWarningsSent, habitRemindersSent });
-    return { notificationsSent, streakWarningsSent, habitRemindersSent };
+    logger.info('Reminder processing complete', { notificationsSent, habitRemindersSent });
+    return { notificationsSent, habitRemindersSent };
   } catch (error) {
     logger.error('Error in reminder processing', { detail: error instanceof Error ? error.message : String(error) });
-    return { notificationsSent: 0, streakWarningsSent: 0, habitRemindersSent: 0 };
+    return { notificationsSent: 0, habitRemindersSent: 0 };
   }
 }
 

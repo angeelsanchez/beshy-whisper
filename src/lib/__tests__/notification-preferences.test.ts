@@ -27,6 +27,7 @@ import {
   getUserNotificationPreferences,
   isNotificationEnabledForUser,
   getBatchUserPreferences,
+  getBatchReminderSlots,
 } from '../notification-preferences';
 
 describe('isNotificationEnabled', () => {
@@ -194,5 +195,44 @@ describe('getBatchUserPreferences', () => {
 
     const result = await getBatchUserPreferences(['user-1']);
     expect(result.size).toBe(0);
+  });
+});
+
+describe('getBatchReminderSlots', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('returns empty map for empty user array', async () => {
+    expect((await getBatchReminderSlots([])).size).toBe(0);
+  });
+
+  it('resolves stored slots and falls back to the default', async () => {
+    mockQueryBuilder.in.mockResolvedValueOnce({
+      data: [
+        { id: 'user-1', reminder_slot: 'morning' },
+        { id: 'user-2', reminder_slot: null },
+      ],
+      error: null,
+    });
+
+    const result = await getBatchReminderSlots(['user-1', 'user-2']);
+    expect(result.get('user-1')).toBe('morning');
+    expect(result.get('user-2')).toBe('night');
+  });
+
+  it('returns empty map and logs on database failure', async () => {
+    mockQueryBuilder.in.mockResolvedValueOnce({ data: null, error: { message: 'nope' } });
+    const result = await getBatchReminderSlots(['user-1']);
+    expect(result.size).toBe(0);
+    expect(mockLogger.error).toHaveBeenCalledWith(
+      'Error batch-fetching reminder slots',
+      expect.objectContaining({ detail: 'nope' })
+    );
+  });
+
+  it('returns empty map when data is null without error', async () => {
+    mockQueryBuilder.in.mockResolvedValueOnce({ data: null, error: null });
+    expect((await getBatchReminderSlots(['user-1'])).size).toBe(0);
   });
 });

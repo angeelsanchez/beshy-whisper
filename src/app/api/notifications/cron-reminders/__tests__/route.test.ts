@@ -1,9 +1,11 @@
-import { describe, it, expect, vi, beforeEach, afterAll } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterAll, afterEach } from 'vitest';
 import { NextRequest } from 'next/server';
 
-const { mockSendPushToUser, mockQueryBuilder, mockGetBatchUserPreferences, mockIsNotificationEnabled } = vi.hoisted(() => {
+const { mockSendPushToUser, mockQueryBuilder, mockGetBatchUserPreferences, mockIsNotificationEnabled, mockGetBatchReminderSlots, mockCheckUserTodayPosts } = vi.hoisted(() => {
   const mockSendPushToUser = vi.fn();
   const mockGetBatchUserPreferences = vi.fn();
+  const mockGetBatchReminderSlots = vi.fn();
+  const mockCheckUserTodayPosts = vi.fn();
   const mockIsNotificationEnabled = vi.fn();
 
   const mockQueryBuilder: Record<string, ReturnType<typeof vi.fn>> = {};
@@ -19,7 +21,7 @@ const { mockSendPushToUser, mockQueryBuilder, mockGetBatchUserPreferences, mockI
   mockQueryBuilder.limit = vi.fn().mockResolvedValue({ data: [], error: null });
   mockQueryBuilder.filter = vi.fn().mockReturnValue(mockQueryBuilder);
 
-  return { mockSendPushToUser, mockQueryBuilder, mockGetBatchUserPreferences, mockIsNotificationEnabled };
+  return { mockSendPushToUser, mockQueryBuilder, mockGetBatchUserPreferences, mockIsNotificationEnabled, mockGetBatchReminderSlots, mockCheckUserTodayPosts };
 });
 
 vi.mock('@/lib/logger', () => ({
@@ -44,11 +46,12 @@ vi.mock('@/lib/supabase-admin', () => ({
 vi.mock('@/lib/notification-preferences', () => ({
   isNotificationEnabled: mockIsNotificationEnabled,
   getBatchUserPreferences: mockGetBatchUserPreferences,
+  getBatchReminderSlots: mockGetBatchReminderSlots,
 }));
 
 vi.mock('@/lib/streak', () => ({
-  calculateUserStreak: vi.fn().mockResolvedValue(5),
-  checkUserTodayPosts: vi.fn().mockResolvedValue({ hasDayPost: false, hasNightPost: false }),
+  getUserStreakResult: vi.fn().mockResolvedValue({ streak: 5, status: 'grace_used', startDate: null, graceDates: [] }),
+  checkUserTodayPosts: mockCheckUserTodayPosts,
 }));
 
 const originalEnv = { ...process.env };
@@ -96,6 +99,8 @@ describe('/api/notifications/cron-reminders', () => {
 
     mockIsNotificationEnabled.mockReturnValue(true);
     mockGetBatchUserPreferences.mockResolvedValue(new Map());
+    mockGetBatchReminderSlots.mockResolvedValue(new Map());
+    mockCheckUserTodayPosts.mockResolvedValue({ hasDayPost: false, hasNightPost: false });
     mockSendPushToUser.mockResolvedValue(true);
   });
 
@@ -246,6 +251,69 @@ describe('/api/notifications/cron-reminders', () => {
       );
 
       vi.useRealTimers();
+    });
+  });
+  describe('single daily reminder slot', () => {
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    function withOneUser(): void {
+      mockQueryBuilder.select.mockResolvedValueOnce({
+        data: [{ user_id: TEST_USER_ID }],
+        error: null,
+      });
+    }
+
+    it('sends one gentle night reminder in the default slot', async () => {
+      vi.useFakeTimers();
+      vi.setSystemTime(new Date(2026, 1, 24, 21, 35, 0));
+      withOneUser();
+
+      const res = await GET(makeGetRequest(`Bearer ${CRON_SECRET}`));
+      const json = await res.json();
+
+      expect(mockSendPushToUser).toHaveBeenCalledTimes(1);
+      const payload = mockSendPushToUser.mock.calls[0][1];
+      expect(payload.title).toContain('noche');
+      expect(payload.body).toContain('día de descanso');
+      expect(payload.body).not.toMatch(/perder/i);
+      expect(json.results.notificationsSent).toBe(1);
+    });
+
+    it('does not send at night to a user whose slot is morning', async () => {
+      vi.useFakeTimers();
+      vi.setSystemTime(new Date(2026, 1, 24, 21, 35, 0));
+      mockGetBatchReminderSlots.mockResolvedValue(new Map([[TEST_USER_ID, 'morning']]));
+      withOneUser();
+
+      await GET(makeGetRequest(`Bearer ${CRON_SECRET}`));
+
+      expect(mockSendPushToUser).not.toHaveBeenCalled();
+    });
+
+    it('does not send when the slot franja is already written', async () => {
+      vi.useFakeTimers();
+      vi.setSystemTime(new Date(2026, 1, 24, 10, 5, 0));
+      mockGetBatchReminderSlots.mockResolvedValue(new Map([[TEST_USER_ID, 'morning']]));
+      mockCheckUserTodayPosts.mockResolvedValue({ hasDayPost: true, hasNightPost: false });
+      withOneUser();
+
+      await GET(makeGetRequest(`Bearer ${CRON_SECRET}`));
+
+      expect(mockSendPushToUser).not.toHaveBeenCalled();
+    });
+
+    it('sends the day copy in the morning slot when the day whisper is missing', async () => {
+      vi.useFakeTimers();
+      vi.setSystemTime(new Date(2026, 1, 24, 10, 5, 0));
+      mockGetBatchReminderSlots.mockResolvedValue(new Map([[TEST_USER_ID, 'morning']]));
+      withOneUser();
+
+      await GET(makeGetRequest(`Bearer ${CRON_SECRET}`));
+
+      expect(mockSendPushToUser).toHaveBeenCalledTimes(1);
+      expect(mockSendPushToUser.mock.calls[0][1].title).toContain('hoy');
     });
   });
 });

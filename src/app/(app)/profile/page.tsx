@@ -974,7 +974,7 @@ export default function Profile() {
       
       {/* Stats charts */}
       {isOwnProfile && userProfile && (
-        <StatsSection userId={userId} isDay={isDay} />
+        <StatsSection userId={userId} isDay={isDay} isOwnProfile={isOwnProfile} />
       )}
 
       {/* On This Day - memories from same date in past */}

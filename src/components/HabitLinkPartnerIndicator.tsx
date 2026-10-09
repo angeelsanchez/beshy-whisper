@@ -26,7 +26,7 @@ export default function HabitLinkPartnerIndicator({
           Hoy
         </span>
       ) : (
-        <span className="flex-shrink-0 text-ink/60">Pendiente</span>
+        <span className="flex-shrink-0 text-ink/70">Pendiente</span>
       )}
     </div>
   );

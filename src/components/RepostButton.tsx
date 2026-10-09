@@ -108,7 +108,7 @@ export default function RepostButton({
         onClick={handleToggleRepost}
         disabled={isLoading || !isAuthenticated}
         className={`flex items-center gap-1.5 py-2 transition-opacity duration-150 active:opacity-60 ${
-          isReposted ? 'text-ink' : 'text-ink/60'
+          isReposted ? 'text-ink' : 'text-ink/70'
         } ${isAuthenticated ? 'cursor-pointer' : 'cursor-not-allowed opacity-60'}`}
         aria-label={label}
         aria-pressed={isReposted}

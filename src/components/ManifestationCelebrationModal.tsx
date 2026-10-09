@@ -56,7 +56,7 @@ export default function ManifestationCelebrationModal({
         </h2>
 
         <p className="mt-4 font-reading text-reading text-ink">&ldquo;{manifestation.content}&rdquo;</p>
-        <p className="mt-2 text-meta tabular-nums text-ink/60">
+        <p className="mt-2 text-meta tabular-nums text-ink/70">
           {manifestation.daysManifesting} días manifestando · {manifestation.reaffirmationCount} reafirmaciones
         </p>
 

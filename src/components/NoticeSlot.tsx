@@ -52,7 +52,7 @@ function NoticeBar({ notice }: { readonly notice: NoticeContent }): React.ReactE
           type="button"
           onClick={notice.onDismiss}
           aria-label="Cerrar aviso"
-          className="-mr-2 shrink-0 p-2 text-ink/60 transition-opacity duration-150 active:opacity-60"
+          className="-mr-2 shrink-0 p-2 text-ink/70 transition-opacity duration-150 active:opacity-60"
         >
           <X size={18} strokeWidth={1.5} aria-hidden="true" />
         </button>

@@ -82,7 +82,7 @@ export default function InitiativeProgressRing({
         <span className="font-semibold tabular-nums" style={{ fontSize: size * 0.15 }}>
           {completedCount}/{totalParticipants}
         </span>
-        <span className="tabular-nums text-ink/60" style={{ fontSize: size * 0.09 }}>
+        <span className="tabular-nums text-ink/70" style={{ fontSize: size * 0.09 }}>
           {rate}%
         </span>
       </div>

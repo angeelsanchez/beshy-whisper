@@ -66,7 +66,7 @@ export default function AdminConfigPanel(): React.JSX.Element {
   }
 
   if (loading) {
-    return <p className="text-sm text-ink/60">Cargando configuración...</p>;
+    return <p className="text-sm text-ink/70">Cargando configuración...</p>;
   }
 
   return (
@@ -79,14 +79,14 @@ export default function AdminConfigPanel(): React.JSX.Element {
         <div key={row.key} className="flex items-center justify-between py-3 border-b border-ink/10">
           <div>
             <p className="text-sm font-medium text-ink">{CONFIG_LABELS[row.key]}</p>
-            <p className="text-meta text-ink/60">Actualizado: {new Date(row.updated_at).toLocaleString('es-ES')}</p>
+            <p className="text-meta text-ink/70">Actualizado: {new Date(row.updated_at).toLocaleString('es-ES')}</p>
           </div>
           {typeof row.value === 'boolean' ? (
             <button
               onClick={() => updateValue(row.key, !row.value)}
               disabled={savingKey === row.key}
               className={`text-meta px-3 py-1.5 rounded-full font-medium border ${
-                row.value ? 'border-ink text-ink' : 'border-ink/20 text-ink/60'
+                row.value ? 'border-ink text-ink' : 'border-ink/20 text-ink/70'
               }`}
             >
               {row.value ? 'Activado' : 'Desactivado'}

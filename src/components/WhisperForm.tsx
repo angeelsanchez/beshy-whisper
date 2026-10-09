@@ -102,8 +102,8 @@ function PeriodTab({ label, active, onSelect }: PeriodTabProps) {
       type="button"
       onClick={onSelect}
       aria-pressed={active}
-      className={`-mb-px min-h-[44px] border-b-2 text-meta transition-colors active:opacity-60 ${
-        active ? 'border-ink font-medium text-ink' : 'border-transparent text-ink/60 hover:text-ink'
+      className={`-mb-px min-h-[44px] border-b-2 text-base transition-colors active:opacity-60 ${
+        active ? 'border-ink font-medium text-ink' : 'border-transparent text-ink/70 hover:text-ink'
       }`}
     >
       {label}
@@ -161,7 +161,7 @@ function ObjectiveChecklist({ title, objectives, onToggle }: ObjectiveChecklistP
             onChange={(e) => onToggle?.(objective.id, e.target.checked)}
             className="h-4 w-4 cursor-pointer accent-ink"
           />
-          <span className={`flex-grow text-meta ${objective.done ? 'line-through text-ink/60' : 'text-ink'}`}>
+          <span className={`flex-grow text-meta ${objective.done ? 'line-through text-ink/70' : 'text-ink'}`}>
             {objective.text}
           </span>
         </label>
@@ -685,7 +685,7 @@ export default function WhisperForm() {
             onClick={handleGuidedToggle}
             aria-pressed={guidedMode}
             className={`min-h-[44px] text-meta underline-offset-4 transition-colors active:opacity-60 ${
-              guidedMode ? 'font-medium text-ink underline' : 'text-ink/60 hover:text-ink'
+              guidedMode ? 'font-medium text-ink underline' : 'text-ink/70 hover:text-ink'
             }`}
           >
             Modo guiado
@@ -715,7 +715,7 @@ export default function WhisperForm() {
           </>
         )}
 
-        <p className="mb-4 mt-1 text-right text-meta tabular-nums text-ink/60">
+        <p className="mb-4 mt-1 text-right text-meta tabular-nums text-ink/70">
           {`${entryText.length}/${MAX_WHISPER_LENGTH}`}
         </p>
 
@@ -742,7 +742,7 @@ export default function WhisperForm() {
                 <button
                   type="button"
                   onClick={() => handleRemoveObjective(objective.id)}
-                  className="flex min-h-[44px] min-w-[44px] items-center justify-center text-ink/60 transition-opacity hover:text-ink active:opacity-60"
+                  className="flex min-h-[44px] min-w-[44px] items-center justify-center text-ink/70 transition-opacity hover:text-ink active:opacity-60"
                   aria-label="Eliminar objetivo"
                 >
                   <X className="h-[18px] w-[18px]" strokeWidth={1.5} />
@@ -784,17 +784,17 @@ export default function WhisperForm() {
 
           {isWeekly && session?.user?.id && (
             loadingWeeklyObjectives ? (
-              <p className="mb-4 text-meta text-ink/60">Cargando objetivos de la semana anterior...</p>
+              <p className="mb-4 text-meta text-ink/70">Cargando objetivos de la semana anterior...</p>
             ) : weeklyObjectives.length > 0 ? (
               <ObjectiveChecklist title="Objetivos de la semana anterior" objectives={weeklyObjectives} />
             ) : (
-              <p className="mb-4 text-meta text-ink/60">No tenías objetivos semanales la semana anterior</p>
+              <p className="mb-4 text-meta text-ink/70">No tenías objetivos semanales la semana anterior</p>
             )
           )}
 
           {!isWeekly && !isDay && session?.user?.id && (
             loadingDailyObjectives ? (
-              <p className="mb-4 text-meta text-ink/60">Cargando objetivos de hoy...</p>
+              <p className="mb-4 text-meta text-ink/70">Cargando objetivos de hoy...</p>
             ) : dailyObjectives.length > 0 ? (
               <ObjectiveChecklist
                 title="Objetivos de hoy"
@@ -802,7 +802,7 @@ export default function WhisperForm() {
                 onToggle={handleToggleDailyObjective}
               />
             ) : (
-              <p className="mb-4 text-meta text-ink/60">No estableciste objetivos para hoy por la mañana</p>
+              <p className="mb-4 text-meta text-ink/70">No estableciste objetivos para hoy por la mañana</p>
             )
           )}
 

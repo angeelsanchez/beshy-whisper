@@ -39,7 +39,7 @@ function AvatarBubble({
       {checked ? (
         <Check className="w-3 h-3 text-ink" strokeWidth={1.5} aria-hidden="true" />
       ) : (
-        <span className="w-3 h-3 flex items-center justify-center text-ink/60" aria-hidden="true">·</span>
+        <span className="w-3 h-3 flex items-center justify-center text-ink/70" aria-hidden="true">·</span>
       )}
     </div>
   );
@@ -53,7 +53,7 @@ export default function InitiativeParticipantList({
   const overflow = participants.length - maxVisible;
 
   if (participants.length === 0) {
-    return <p className="text-meta text-ink/60">Aún no hay participantes</p>;
+    return <p className="text-meta text-ink/70">Aún no hay participantes</p>;
   }
 
   return (

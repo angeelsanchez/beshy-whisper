@@ -26,10 +26,10 @@ export default function FeedFilter({ filter, onFilterChange, isAuthenticated }: 
             type="button"
             onClick={() => onFilterChange(value)}
             aria-pressed={isActive}
-            className={`-mb-px min-h-11 border-b-2 text-meta transition-colors duration-150 active:opacity-60 ${
+            className={`-mb-px min-h-11 border-b-2 text-base transition-colors duration-150 active:opacity-60 ${
               isActive
                 ? 'border-ink font-medium text-ink'
-                : 'border-transparent text-ink/60 hover:text-ink'
+                : 'border-transparent text-ink/70 hover:text-ink'
             }`}
           >
             {label}

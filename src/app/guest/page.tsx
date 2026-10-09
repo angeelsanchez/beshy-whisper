@@ -58,7 +58,7 @@ function GuestForm() {
         <p className="mb-6 text-center text-ink/70">
           Puedes publicar un susurro sin crear una cuenta.
           <br />
-          <span className="text-meta text-ink/60">Límite: 1 susurro por sesión</span>
+          <span className="text-meta text-ink/70">Límite: 1 susurro por sesión</span>
         </p>
 
         {error && (
@@ -142,7 +142,7 @@ export default function GuestPage() {
         <GuestForm />
       </GoogleReCaptchaProvider>
 
-      <p className="mt-8 max-w-md text-center text-meta text-ink/60">
+      <p className="mt-8 max-w-md text-center text-meta text-ink/70">
         Usamos datos anónimos para hábitos, no compartimos con terceros.
       </p>
     </div>

@@ -76,10 +76,10 @@ export default function StatsSection({ userId, isDay, isOwnProfile = false }: St
               role="tab"
               aria-selected={resolvedTab === tab.key}
               onClick={() => setActiveTab(tab.key)}
-              className={`py-1.5 text-meta whitespace-nowrap border-b-2 transition-colors ${
+              className={`py-2 text-base whitespace-nowrap border-b-2 transition-colors ${
                 resolvedTab === tab.key
                   ? 'border-ink text-ink font-medium'
-                  : 'border-transparent text-ink/60'
+                  : 'border-transparent text-ink/70'
               }`}
             >
               {tab.label}
@@ -91,7 +91,7 @@ export default function StatsSection({ userId, isDay, isOwnProfile = false }: St
       <div className="min-h-[200px]">
         {resolvedTab === 'frequency' && hasFrequencyData && (
           <div>
-            <p className="text-meta text-ink/60 mb-2">Whispers por semana (12 semanas)</p>
+            <p className="text-meta text-ink/70 mb-2">Whispers por semana (12 semanas)</p>
             <PostingFrequencyChart data={frequencyData} isDay={isDay} />
           </div>
         )}
@@ -102,14 +102,14 @@ export default function StatsSection({ userId, isDay, isOwnProfile = false }: St
 
         {resolvedTab === 'mood' && hasMoodData && (
           <div>
-            <p className="text-meta text-ink/60 mb-2">Distribución de emociones</p>
+            <p className="text-meta text-ink/70 mb-2">Distribución de emociones</p>
             <MoodDistributionChart data={moodData} isDay={isDay} />
           </div>
         )}
 
         {resolvedTab === 'objectives' && hasObjectivesData && (
           <div>
-            <p className="text-meta text-ink/60 mb-2">Tasa de objetivos completados (12 semanas)</p>
+            <p className="text-meta text-ink/70 mb-2">Tasa de objetivos completados (12 semanas)</p>
             <ObjectivesRateChart data={objectivesData} isDay={isDay} />
           </div>
         )}

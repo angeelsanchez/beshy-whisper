@@ -35,7 +35,7 @@ const FRANJA_LABELS: Readonly<Record<EntryWithUser['franja'], string>> = {
 };
 
 const ICON_BUTTON_CLASS =
-  'inline-flex h-11 w-11 items-center justify-center rounded-full text-ink/60 transition-colors duration-150 hover:text-ink active:opacity-60';
+  'inline-flex h-11 w-11 items-center justify-center rounded-full text-ink/70 transition-colors duration-150 hover:text-ink active:opacity-60';
 const MENU_ITEM_CLASS =
   'flex w-full items-center gap-2 px-4 py-3 text-left text-sm text-ink transition-colors duration-150 hover:bg-ink/5';
 
@@ -55,7 +55,7 @@ function EntryMeta({ entry, isChallenge, isOwn }: {
   if (isChallenge) parts.push('Reto');
 
   return (
-    <p className="mb-2 truncate text-meta text-ink/60">
+    <p className="mb-2 truncate text-meta text-ink/70">
       {entry.guest ? (
         <span>{entry.display_id}</span>
       ) : (
@@ -576,7 +576,7 @@ export default function Feed() {
                   className="border-b border-ink/10 py-5"
                 >
                   {entry.is_repost && entry.reposted_by && (
-                    <p className="mb-1 text-meta text-ink/60">
+                    <p className="mb-1 text-meta text-ink/70">
                       <Link
                         href={`/profile?user=${entry.reposted_by.user_id}`}
                         className="hover:underline"
@@ -600,7 +600,7 @@ export default function Feed() {
                         aria-label="Editar whisper"
                       />
                       <div className="mt-2 flex items-center justify-between">
-                        <span className="text-meta tabular-nums text-ink/60">
+                        <span className="text-meta tabular-nums text-ink/70">
                           {editingMessage.length}/{MAX_MESSAGE_LENGTH}
                         </span>
                         <div className="flex gap-3">

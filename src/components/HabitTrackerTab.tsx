@@ -126,7 +126,7 @@ export default function HabitTrackerTab({
 
       {dailyHabits.length > 0 && (
         <section>
-          <h3 className="text-meta font-medium text-ink/60 pb-1">
+          <h3 className="text-meta font-medium text-ink/70 pb-1">
             Hábitos diarios
           </h3>
           <div className="divide-y divide-ink/10 border-y border-ink/10">
@@ -137,7 +137,7 @@ export default function HabitTrackerTab({
 
       {weeklyHabits.length > 0 && (
         <section>
-          <h3 className="text-meta font-medium text-ink/60 pb-1">
+          <h3 className="text-meta font-medium text-ink/70 pb-1">
             Hábitos semanales
           </h3>
           <div className="divide-y divide-ink/10 border-y border-ink/10">
@@ -152,7 +152,7 @@ export default function HabitTrackerTab({
       )}
 
       {habits.length === 0 && (
-        <p className="text-sm text-ink/60">Aún no tienes hábitos.</p>
+        <p className="text-sm text-ink/70">Aún no tienes hábitos.</p>
       )}
 
       <button

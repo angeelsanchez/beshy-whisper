@@ -41,14 +41,14 @@ export default function InitiativeWeeklyGrid({
     <div className="flex justify-between gap-1" role="group" aria-label="Progreso semanal">
       {last7.map(day => (
         <div key={day.date} className="flex flex-col items-center gap-1 flex-1 min-w-0">
-          <span className="text-meta text-ink/60">{getDayLabel(day.date)}</span>
+          <span className="text-meta text-ink/70">{getDayLabel(day.date)}</span>
           <div
             className={`w-7 h-7 rounded-full ${getCircleColor(day.completion_rate)} ${
               isToday(day.date) ? 'ring-1 ring-ink ring-offset-2 ring-offset-canvas' : ''
             }`}
             aria-label={`${day.date}: ${day.completion_rate}%`}
           />
-          <span className="text-meta tabular-nums text-ink/60">{day.completion_rate}%</span>
+          <span className="text-meta tabular-nums text-ink/70">{day.completion_rate}%</span>
         </div>
       ))}
     </div>

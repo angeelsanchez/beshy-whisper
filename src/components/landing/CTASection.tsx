@@ -4,7 +4,7 @@ export default function CTASection() {
   return (
     <section id="cta" aria-labelledby="cta-title" className="bg-canvas py-16 text-ink">
       <div className="mx-auto max-w-[65ch] px-6 text-center">
-        <h2 id="cta-title" className="text-heading font-semibold tracking-tight">
+        <h2 id="cta-title" className="text-title font-semibold">
           ¿Listo para empezar?
         </h2>
         <p className="mt-2 font-reading text-ink/70">
@@ -27,7 +27,7 @@ export default function CTASection() {
           </Link>
         </div>
 
-        <p className="mt-8 text-meta text-ink/60">
+        <p className="mt-8 text-meta text-ink/70">
           Sin tarjeta de crédito · Lo esencial gratis para siempre · Tus datos están seguros ·
           Cancelas cuando quieras
         </p>

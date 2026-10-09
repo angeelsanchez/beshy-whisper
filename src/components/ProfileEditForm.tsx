@@ -220,7 +220,7 @@ export default function ProfileEditForm({
         />
         <div className="flex items-center justify-between mt-1">
           <span className={`text-meta tabular-nums ${
-            bio.length > BIO_MAX ? 'text-ink font-medium' : 'text-ink/60'
+            bio.length > BIO_MAX ? 'text-ink font-medium' : 'text-ink/70'
           }`}>
             {bio.length}/{BIO_MAX}
           </span>

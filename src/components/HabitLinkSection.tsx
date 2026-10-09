@@ -94,7 +94,7 @@ export default function HabitLinkSection({
   };
 
   const text = 'text-ink';
-  const muted = 'text-ink/60';
+  const muted = 'text-ink/70';
 
   if (loading) {
     return (
@@ -187,7 +187,7 @@ export default function HabitLinkSection({
                     <button
                       onClick={() => handleDeleteLink(link.id)}
                       disabled={deleting === link.id}
-                      className="p-2 rounded-lg transition-opacity text-ink/60 active:opacity-60 disabled:opacity-40"
+                      className="p-2 rounded-lg transition-opacity text-ink/70 active:opacity-60 disabled:opacity-40"
                       title="Desvincular"
                       aria-label="Desvincular"
                     >

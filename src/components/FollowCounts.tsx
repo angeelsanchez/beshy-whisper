@@ -13,7 +13,7 @@ export default function FollowCounts({ userId, onFollowersClick, onFollowingClic
 
   if (loading) {
     return (
-      <div className="flex gap-2 text-meta text-ink/60">
+      <div className="flex gap-2 text-meta text-ink/70">
         <span>-- Seguidores</span>
         <span aria-hidden="true">·</span>
         <span>-- Siguiendo</span>

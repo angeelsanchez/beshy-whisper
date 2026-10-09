@@ -113,14 +113,14 @@ export default function AdminAffiliatesPanel(): React.JSX.Element {
       </div>
 
       {loading ? (
-        <p className="text-sm text-ink/60">Cargando…</p>
+        <p className="text-sm text-ink/70">Cargando…</p>
       ) : affiliates.length === 0 ? (
-        <p className="text-sm text-ink/60">Todavía no hay afiliados.</p>
+        <p className="text-sm text-ink/70">Todavía no hay afiliados.</p>
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="text-left text-meta text-ink/60">
+              <tr className="text-left text-meta text-ink/70">
                 <th className="py-1">Afiliado</th>
                 <th className="py-1">Códigos</th>
                 <th className="py-1 text-right">Activ.</th>
@@ -134,7 +134,7 @@ export default function AdminAffiliatesPanel(): React.JSX.Element {
                 <tr key={affiliate.id} className="border-t border-ink/10">
                   <td className="py-1">
                     {affiliate.name}
-                    <span className="block text-meta text-ink/60">{affiliate.commissionPct}% · {affiliate.status}</span>
+                    <span className="block text-meta text-ink/70">{affiliate.commissionPct}% · {affiliate.status}</span>
                   </td>
                   <td className="py-1">{affiliate.codes.join(', ')}</td>
                   <td className="py-1 text-right">{affiliate.activations}</td>

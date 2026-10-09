@@ -16,7 +16,7 @@ describe('HabitTabs', () => {
     expect(active.getAttribute('aria-selected')).toBe('true');
     expect(active.className).toContain('border-ink');
     expect(active.className).toContain('text-ink');
-    expect(screen.getByRole('tab', { name: 'Dos' }).className).toContain('text-ink/60');
+    expect(screen.getByRole('tab', { name: 'Dos' }).className).toContain('text-ink/70');
   });
 
   it('uses aria-pressed buttons in group mode', () => {

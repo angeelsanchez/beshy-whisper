@@ -16,7 +16,7 @@ export default function SearchPage() {
   if (authLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-canvas">
-        <p className="text-sm text-ink/60">
+        <p className="text-sm text-ink/70">
           Cargando...
         </p>
       </div>
@@ -37,7 +37,7 @@ export default function SearchPage() {
 
         <div className="relative">
           <Search
-            className="absolute left-3 top-1/2 -translate-y-1/2 w-[18px] h-[18px] pointer-events-none text-ink/60"
+            className="absolute left-3 top-1/2 -translate-y-1/2 w-[18px] h-[18px] pointer-events-none text-ink/70"
             strokeWidth={1.5}
             aria-hidden="true"
           />
@@ -55,7 +55,7 @@ export default function SearchPage() {
             <button
               type="button"
               onClick={() => setQuery('')}
-              className="absolute inset-y-0 right-0 pr-3 flex items-center cursor-pointer text-ink/60 transition-opacity active:opacity-60"
+              className="absolute inset-y-0 right-0 pr-3 flex items-center cursor-pointer text-ink/70 transition-opacity active:opacity-60"
               aria-label="Limpiar búsqueda"
             >
               <X className="w-[18px] h-[18px]" strokeWidth={1.5} />
@@ -64,7 +64,7 @@ export default function SearchPage() {
         </div>
 
         {query.trim() && !loading && (
-          <p className="text-meta text-ink/60" aria-live="polite">
+          <p className="text-meta text-ink/70" aria-live="polite">
             {total === 0
               ? 'Sin resultados'
               : `${total} usuario${total !== 1 ? 's' : ''} encontrado${total !== 1 ? 's' : ''}`}
@@ -90,7 +90,7 @@ export default function SearchPage() {
                 className="flex-1 min-w-0 text-ink transition-opacity active:opacity-60"
               >
                 <p className="font-medium text-sm truncate">{user.name || user.alias}</p>
-                <p className="text-meta truncate text-ink/60">@{user.bsy_id || user.alias}</p>
+                <p className="text-meta truncate text-ink/70">@{user.bsy_id || user.alias}</p>
                 {user.bio && (
                   <p className="text-meta truncate mt-0.5 text-ink/70">{user.bio}</p>
                 )}

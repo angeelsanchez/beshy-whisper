@@ -581,7 +581,7 @@ export default function Profile() {
   if (loading) {
     return (
       <div className="w-full max-w-[600px] mx-auto px-4 py-8 text-center text-ink bg-canvas">
-        <p className="text-meta text-ink/60">Cargando susurros...</p>
+        <p className="text-meta text-ink/70">Cargando susurros...</p>
       </div>
     );
   }
@@ -615,14 +615,14 @@ export default function Profile() {
         {userProfile && (
           <>
             <h1 className="text-title font-semibold mt-3">{displayName}</h1>
-            <p className="text-meta text-ink/60">
+            <p className="text-meta text-ink/70">
               {userProfile.bsy_id || userProfile.alias}
               {!isOwnProfile && ' · Visitando'}
             </p>
             {userProfile.bio && (
               <p className="text-sm text-ink/70 max-w-xs mt-2">{userProfile.bio}</p>
             )}
-            <div className="flex flex-wrap items-center justify-center gap-x-2 mt-2 text-meta text-ink/60 tabular-nums">
+            <div className="flex flex-wrap items-center justify-center gap-x-2 mt-2 text-meta text-ink/70 tabular-nums">
               <span>{profileStats}</span>
               {userId && (
                 <>
@@ -784,10 +784,10 @@ export default function Profile() {
             role="tab"
             aria-selected={activeProfileTab === tab}
             onClick={() => setActiveProfileTab(tab)}
-            className={`py-2.5 text-sm border-b-2 -mb-px transition-colors ${
+            className={`py-2.5 text-base border-b-2 -mb-px transition-colors ${
               activeProfileTab === tab
                 ? 'border-ink text-ink font-medium'
-                : 'border-transparent text-ink/60'
+                : 'border-transparent text-ink/70'
             }`}
           >
             {tab === 'whispers' ? 'Whispers' : 'Reposts'}
@@ -802,7 +802,7 @@ export default function Profile() {
           <p>
             {isOwnProfile ? 'No has publicado susurros aún.' : 'Este usuario no ha publicado susurros aún.'}
           </p>
-          <p className="text-meta text-ink/60 mt-2">
+          <p className="text-meta text-ink/70 mt-2">
             {isOwnProfile ? 'Tus susurros aparecerán aquí cuando los publiques.' : 'Los susurros aparecerán aquí cuando se publiquen.'}
           </p>
         </div>
@@ -813,7 +813,7 @@ export default function Profile() {
               key={entry.id}
               className="py-5 border-b border-ink/10"
             >
-              <p className="text-meta text-ink/60 mb-2 tabular-nums">
+              <p className="text-meta text-ink/70 mb-2 tabular-nums">
                 {[
                   formatDate(entry.fecha),
                   formatTime(entry.fecha),
@@ -833,7 +833,7 @@ export default function Profile() {
                     maxLength={300}
                   />
                   <div className="flex justify-between items-center mt-2">
-                    <div className="text-meta text-ink/60 tabular-nums">
+                    <div className="text-meta text-ink/70 tabular-nums">
                       {editingMessage.length}/300
                     </div>
                     <div className="flex items-center gap-4">
@@ -957,14 +957,14 @@ export default function Profile() {
         <>
           {repostsLoading ? (
             <div className="w-full text-center py-8 text-ink">
-              <p className="text-meta text-ink/60">Cargando reposts...</p>
+              <p className="text-meta text-ink/70">Cargando reposts...</p>
             </div>
           ) : repostedEntries.length === 0 ? (
             <div className="py-10 text-center">
               <p>
                 {isOwnProfile ? 'No has reposteado nada aún.' : 'Este usuario no ha reposteado nada aún.'}
               </p>
-              <p className="text-meta text-ink/60 mt-2">
+              <p className="text-meta text-ink/70 mt-2">
                 {isOwnProfile ? 'Los whispers que repostees aparecerán aquí.' : 'Los reposts aparecerán aquí.'}
               </p>
             </div>
@@ -975,12 +975,12 @@ export default function Profile() {
                   key={`repost-${entry.id}`}
                   className="py-5 border-b border-ink/10"
                 >
-                  <p className="text-meta text-ink/60 mb-1">
+                  <p className="text-meta text-ink/70 mb-1">
                     {isOwnProfile ? 'Reposteaste' : `${userProfile?.name || 'Usuario'} reposteó`}
                     {' · '}
                     {new Date(entry.reposted_at).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })}
                   </p>
-                  <p className="text-meta text-ink/60 mb-2 tabular-nums">
+                  <p className="text-meta text-ink/70 mb-2 tabular-nums">
                     {[
                       `${entry.display_name} ${entry.display_id}`.trim(),
                       new Date(entry.fecha).toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit', year: '2-digit' }),

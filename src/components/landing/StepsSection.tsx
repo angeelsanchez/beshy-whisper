@@ -29,7 +29,7 @@ export default function StepsSection() {
   return (
     <section id="steps" aria-labelledby="steps-title" className="bg-canvas py-16 text-ink">
       <div className="mx-auto max-w-[65ch] px-6">
-        <h2 id="steps-title" className="text-heading font-semibold tracking-tight">
+        <h2 id="steps-title" className="text-title font-semibold">
           Tu rutina diaria en 3 pasos
         </h2>
         <p className="mt-2 font-reading text-ink/70">
@@ -43,12 +43,12 @@ export default function StepsSection() {
                 <span className="tabular-nums">{index + 1}.</span> {step.title}
               </h3>
               <p className="mt-1 text-ink/70">{step.description}</p>
-              <p className="mt-1 text-meta text-ink/60 tabular-nums">{step.duration}</p>
+              <p className="mt-1 text-meta text-ink/70 tabular-nums">{step.duration}</p>
             </li>
           ))}
         </ol>
 
-        <p className="mt-8 text-meta text-ink/60">
+        <p className="mt-8 text-meta text-ink/70">
           En total, unos 12-28 minutos al día.
         </p>
       </div>

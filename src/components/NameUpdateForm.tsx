@@ -183,7 +183,7 @@ export default function NameUpdateForm({
         <div className="mb-6">
           <label htmlFor="name" className="block text-sm font-medium mb-2">
             Nombre de perfil {!canUpdate && !needsNameInput && (
-              <span className="font-normal text-meta text-ink/60">
+              <span className="font-normal text-meta text-ink/70">
                 {daysRemaining === 0 
                   ? '(Disponible hoy)'
                   : daysRemaining === 1 
@@ -206,7 +206,7 @@ export default function NameUpdateForm({
               fontSize: '16px', // Prevent zoom on iOS
             }}
           />
-          <p className="text-meta mt-2 text-ink/60 tabular-nums">
+          <p className="text-meta mt-2 text-ink/70 tabular-nums">
             {name.length}/50 caracteres
           </p>
         </div>

@@ -48,7 +48,7 @@ export default function PasswordStrengthIndicator({ password }: PasswordStrength
           return (
             <li key={rule.label} className="flex items-center gap-1.5 text-meta">
               <span aria-hidden="true">{passes ? '\u2713' : '\u2022'}</span>
-              <span className={passes ? 'text-ink/60' : 'text-ink'}>
+              <span className={passes ? 'text-ink/70' : 'text-ink'}>
                 {rule.label}
               </span>
               <span className="sr-only">{passes ? '(cumplido)' : '(pendiente)'}</span>

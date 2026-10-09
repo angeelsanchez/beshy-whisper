@@ -161,7 +161,7 @@ export default function HabitLinkRequestModal({
               />
               {searching && (
                 <div className="flex items-center justify-center py-2">
-                  <Loader2 className="w-4 h-4 animate-spin text-ink/60" strokeWidth={1.5} />
+                  <Loader2 className="w-4 h-4 animate-spin text-ink/70" strokeWidth={1.5} />
                 </div>
               )}
             </div>
@@ -176,15 +176,15 @@ export default function HabitLinkRequestModal({
                   <Avatar src={user.profile_photo_url} name={user.name || user.alias} size="sm" />
                   <div className="flex-1 min-w-0">
                     <span className="font-medium block truncate">{user.name || user.alias}</span>
-                    <span className="text-meta text-ink/60 block truncate">{user.alias}</span>
+                    <span className="text-meta text-ink/70 block truncate">{user.alias}</span>
                   </div>
                 </button>
               ))}
               {searchResults.length === 0 && searchQuery.length >= MIN_SEARCH_LENGTH && !searching && (
-                <p className="text-center text-meta text-ink/60 py-4">No se encontraron usuarios</p>
+                <p className="text-center text-meta text-ink/70 py-4">No se encontraron usuarios</p>
               )}
               {searchQuery.length > 0 && searchQuery.length < MIN_SEARCH_LENGTH && (
-                <p className="text-center text-meta text-ink/60 py-4">Escribe al menos {MIN_SEARCH_LENGTH} caracteres</p>
+                <p className="text-center text-meta text-ink/70 py-4">Escribe al menos {MIN_SEARCH_LENGTH} caracteres</p>
               )}
             </div>
           </div>
@@ -195,7 +195,7 @@ export default function HabitLinkRequestModal({
               <span className="text-sm font-medium flex-1">{selectedUser.name || selectedUser.alias}</span>
               <button
                 onClick={() => setSelectedUser(null)}
-                className="text-meta text-ink/60 transition-opacity active:opacity-60"
+                className="text-meta text-ink/70 transition-opacity active:opacity-60"
               >
                 Cambiar
               </button>

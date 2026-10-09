@@ -29,7 +29,7 @@ export default function HabitLevelRow({
   const canDecrease = currentLevel > 1;
 
   const text = 'text-ink';
-  const muted = 'text-ink/60';
+  const muted = 'text-ink/70';
 
   const handleAdvance = async (): Promise<void> => {
     setAdvancing(true);

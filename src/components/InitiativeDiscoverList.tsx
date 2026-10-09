@@ -27,7 +27,7 @@ function DiscoverItem({
       <div className="flex-1 min-w-0">
         <p className="text-sm font-medium text-ink">{initiative.name}</p>
         <p className="text-sm mt-0.5 line-clamp-2 text-ink/70">{initiative.description}</p>
-        <p className="mt-1 text-meta tabular-nums text-ink/60">
+        <p className="mt-1 text-meta tabular-nums text-ink/70">
           {initiative.participant_count} {peopleLabel}
           {initiative.tracking_type !== 'binary' && initiative.target_value !== null && initiative.unit &&
             ` · ${initiative.target_value} ${initiative.unit}/día`}

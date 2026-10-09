@@ -159,10 +159,10 @@ export default function ManifestationSection({
         <span className="flex-1 text-left">
           Mis manifestaciones
           {manifestations.length > 0 && (
-            <span className="ml-1.5 tabular-nums text-ink/60">({manifestations.length})</span>
+            <span className="ml-1.5 tabular-nums text-ink/70">({manifestations.length})</span>
           )}
           {selectedCount > 0 && (
-            <span className="ml-1 tabular-nums text-ink/60">· {selectedCount} para reafirmar</span>
+            <span className="ml-1 tabular-nums text-ink/70">· {selectedCount} para reafirmar</span>
           )}
         </span>
         <ChevronDown
@@ -174,7 +174,7 @@ export default function ManifestationSection({
 
       {expanded && (
         <div className="mt-1">
-          <p className="mb-2 text-meta text-ink/60">
+          <p className="mb-2 text-meta text-ink/70">
             Selecciona las manifestaciones que quieres reafirmar esta noche
           </p>
 
@@ -190,7 +190,7 @@ export default function ManifestationSection({
           ))}
 
           {manifestations.length === 0 && !showCreateForm && (
-            <p className="py-3 text-meta text-ink/60">Aún no tienes manifestaciones activas</p>
+            <p className="py-3 text-meta text-ink/70">Aún no tienes manifestaciones activas</p>
           )}
 
           {showCreateForm ? (
@@ -225,7 +225,7 @@ export default function ManifestationSection({
                   <X className="w-[18px] h-[18px]" strokeWidth={1.5} />
                 </button>
               </div>
-              <p className="mt-1 text-meta tabular-nums text-ink/60">{newContent.length}/200 caracteres</p>
+              <p className="mt-1 text-meta tabular-nums text-ink/70">{newContent.length}/200 caracteres</p>
             </div>
           ) : (
             manifestations.length < 5 && (

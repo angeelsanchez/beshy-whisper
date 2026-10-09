@@ -249,7 +249,7 @@ function FrequencySection({
         />
       ) : (
         <div>
-          <span className="block text-meta mb-2 text-ink/60">
+          <span className="block text-meta mb-2 text-ink/70">
             Cumple cualquier día de la semana
           </span>
           <div className="flex gap-1.5">

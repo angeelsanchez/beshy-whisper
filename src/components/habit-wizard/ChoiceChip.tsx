@@ -14,7 +14,7 @@ function ChoiceChip({ selected, onClick, children, className = '', ariaLabel }: 
       aria-pressed={selected}
       aria-label={ariaLabel}
       className={`inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg border text-meta transition-colors active:opacity-60 ${
-        selected ? 'border-ink text-ink font-medium' : 'border-ink/20 text-ink/60'
+        selected ? 'border-ink text-ink font-medium' : 'border-ink/20 text-ink/70'
       } ${className}`}
     >
       {children}

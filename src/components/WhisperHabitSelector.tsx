@@ -158,7 +158,7 @@ export default function WhisperHabitSelector({
         <span className="flex-1 text-left">
           Incluir mis hábitos
           {selectedCount > 0 && (
-            <span className="ml-1.5 text-meta text-ink/60">
+            <span className="ml-1.5 text-meta text-ink/70">
               ({selectedCount} seleccionados)
             </span>
           )}
@@ -171,7 +171,7 @@ export default function WhisperHabitSelector({
 
       {expanded && (
         <div className="border-t border-ink/10 pt-3">
-          <p className="text-meta mb-2 text-ink/60">
+          <p className="text-meta mb-2 text-ink/70">
             Selecciona los hábitos que quieres compartir en tu whisper nocturno
           </p>
           <div className="divide-y divide-ink/10">
@@ -193,7 +193,7 @@ export default function WhisperHabitSelector({
 
                   <span className="flex-1 min-w-0 truncate">{habit.name}</span>
 
-                  <span className="text-meta flex-shrink-0 text-ink/60">
+                  <span className="text-meta flex-shrink-0 text-ink/70">
                     {habit.is_completed ? 'Hecho' : 'Pendiente'}
                   </span>
                 </button>

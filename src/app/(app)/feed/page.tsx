@@ -58,7 +58,7 @@ export default function FeedPage() {
             )}
             <Link
               href="/search"
-              className="-mr-2 flex h-11 w-11 items-center justify-center text-ink/60 transition-colors duration-150 hover:text-ink active:opacity-60"
+              className="-mr-2 flex h-11 w-11 items-center justify-center text-ink/70 transition-colors duration-150 hover:text-ink active:opacity-60"
               aria-label="Buscar usuarios"
             >
               <Search size={20} strokeWidth={1.5} aria-hidden="true" />

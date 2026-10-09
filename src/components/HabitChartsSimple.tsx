@@ -105,7 +105,7 @@ export default function HabitChartsSimple(_props: HabitChartsSimpleProps) {
     }
   };
 
-  const textMuted = 'text-ink/60';
+  const textMuted = 'text-ink/70';
   const iconButton = 'p-2 rounded-lg transition-opacity active:opacity-60 disabled:opacity-40 text-ink/70';
 
   if (loading) {
@@ -197,7 +197,7 @@ export default function HabitChartsSimple(_props: HabitChartsSimpleProps) {
                   onClick={() => toggleHabitSelection(habit.id)}
                   aria-pressed={selected}
                   className={`inline-flex items-center gap-1 px-3 py-1.5 text-meta font-medium rounded-full border transition-colors active:opacity-60 ${
-                    selected ? 'border-ink text-ink' : 'border-ink/20 text-ink/60'
+                    selected ? 'border-ink text-ink' : 'border-ink/20 text-ink/70'
                   }`}
                 >
                   {habit.name}

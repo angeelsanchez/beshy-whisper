@@ -155,7 +155,7 @@ function TimerCheckin({
           {displayValue}/{targetValue} {unit}
         </span>
         {running && (
-          <span className="text-meta font-mono tabular-nums text-ink/60">
+          <span className="text-meta font-mono tabular-nums text-ink/70">
             {formatTimerDisplay(elapsedSeconds)}
           </span>
         )}

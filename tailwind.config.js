@@ -17,9 +17,9 @@ module.exports = {
       },
       fontSize: {
         reading: ['1.125rem', { lineHeight: '1.6' }],
-        title: ['1.5rem', { lineHeight: '1.25', letterSpacing: '-0.02em' }],
-        heading: ['1.125rem', { lineHeight: '1.35', letterSpacing: '-0.01em' }],
-        meta: ['0.8125rem', { lineHeight: '1.4' }],
+        title: ['1.75rem', { lineHeight: '1.2', letterSpacing: '-0.025em' }],
+        heading: ['1.25rem', { lineHeight: '1.3', letterSpacing: '-0.015em' }],
+        meta: ['0.875rem', { lineHeight: '1.45' }],
       },
       colors: {
         'day-bg': 'var(--day-bg)',

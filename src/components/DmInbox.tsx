@@ -35,7 +35,7 @@ export default function DmInbox({
   if (loading) {
     return (
       <div className="flex items-center justify-center h-64">
-        <Loader2 className="w-5 h-5 animate-spin text-ink/60" strokeWidth={1.5} />
+        <Loader2 className="w-5 h-5 animate-spin text-ink/70" strokeWidth={1.5} />
       </div>
     );
   }
@@ -53,7 +53,7 @@ export default function DmInbox({
     return (
       <div className="flex flex-col items-center justify-center h-64 gap-1 px-4 text-center">
         <p className="text-sm text-ink">No tienes conversaciones</p>
-        <p className="text-meta text-ink/60">
+        <p className="text-meta text-ink/70">
           Envía un mensaje a alguien que sigas y te siga.
         </p>
       </div>
@@ -83,7 +83,7 @@ export default function DmInbox({
                   <p className={`truncate text-ink ${hasUnread ? 'font-semibold' : 'font-medium'}`}>
                     {displayName}
                   </p>
-                  <span className="text-meta tabular-nums shrink-0 text-ink/60">
+                  <span className="text-meta tabular-nums shrink-0 text-ink/70">
                     {formatRelativeTime(conv.lastMessageAt)}
                   </span>
                 </div>

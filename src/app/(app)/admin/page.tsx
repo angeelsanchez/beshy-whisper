@@ -329,12 +329,12 @@ export default function AdminPage() {
             className={`py-2 text-sm whitespace-nowrap border-b-2 -mb-px transition-colors ${
               activeTab === tab.key
                 ? 'border-ink text-ink font-medium'
-                : 'border-transparent text-ink/60'
+                : 'border-transparent text-ink/70'
             }`}
           >
             {tab.label}
             {tab.count !== undefined && (
-              <span className={`ml-1 text-xs ${activeTab === tab.key ? 'text-ink/60' : 'text-ink/60'}`}>
+              <span className={`ml-1 text-xs ${activeTab === tab.key ? 'text-ink/70' : 'text-ink/70'}`}>
                 {tab.count}
               </span>
             )}
@@ -350,9 +350,9 @@ export default function AdminPage() {
           )}
 
           {loading ? (
-            <p className="text-center text-sm text-ink/60">Cargando whispers...</p>
+            <p className="text-center text-sm text-ink/70">Cargando whispers...</p>
           ) : entries.length === 0 ? (
-            <p className="text-center text-sm text-ink/60 py-8">No hay whispers</p>
+            <p className="text-center text-sm text-ink/70 py-8">No hay whispers</p>
           ) : (
             <div className="space-y-2">
               {entries.map((entry) => (
@@ -374,7 +374,7 @@ export default function AdminPage() {
                         </span>
                       </div>
                       <p className="text-sm text-ink/80 line-clamp-2">{entry.mensaje}</p>
-                      <div className="flex items-center gap-3 mt-1.5 text-xs text-ink/60">
+                      <div className="flex items-center gap-3 mt-1.5 text-xs text-ink/70">
                         <span>{formatDate(entry.fecha)}</span>
                         <span>{entry.ip}</span>
                         <span className="font-mono">{entry.id.slice(0, 8)}</span>
@@ -429,7 +429,7 @@ export default function AdminPage() {
             />
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label htmlFor="challenge-start-date" className="text-xs text-ink/60 mb-1 block">Inicio *</label>
+                <label htmlFor="challenge-start-date" className="text-xs text-ink/70 mb-1 block">Inicio *</label>
                 <input
                   id="challenge-start-date"
                   type="date"
@@ -439,7 +439,7 @@ export default function AdminPage() {
                 />
               </div>
               <div>
-                <label htmlFor="challenge-end-date" className="text-xs text-ink/60 mb-1 block">Fin *</label>
+                <label htmlFor="challenge-end-date" className="text-xs text-ink/70 mb-1 block">Fin *</label>
                 <input
                   id="challenge-end-date"
                   type="date"
@@ -458,9 +458,9 @@ export default function AdminPage() {
           </form>
 
           {challengesLoading ? (
-            <p className="text-center text-sm text-ink/60">Cargando retos...</p>
+            <p className="text-center text-sm text-ink/70">Cargando retos...</p>
           ) : challenges.length === 0 ? (
-            <p className="text-center text-sm text-ink/60 py-8">No hay retos creados</p>
+            <p className="text-center text-sm text-ink/70 py-8">No hay retos creados</p>
           ) : (
             <div className="space-y-2">
               {challenges.map((challenge) => (
@@ -470,15 +470,15 @@ export default function AdminPage() {
                       <div className="flex items-center gap-2 mb-0.5">
                         <span className="text-sm font-medium">{challenge.title}</span>
                         <span className={`text-xs px-1.5 py-0.5 rounded-full ${
-                          challenge.is_active ? 'border border-ink text-ink' : 'border border-ink/20 text-ink/60'
+                          challenge.is_active ? 'border border-ink text-ink' : 'border border-ink/20 text-ink/70'
                         }`}>
                           {challenge.is_active ? 'Activo' : 'Inactivo'}
                         </span>
                       </div>
                       {challenge.theme && (
-                        <span className="text-xs text-ink/60">Tema: {challenge.theme}</span>
+                        <span className="text-xs text-ink/70">Tema: {challenge.theme}</span>
                       )}
-                      <div className="text-xs text-ink/60 mt-1">
+                      <div className="text-xs text-ink/70 mt-1">
                         {challenge.start_date} → {challenge.end_date}
                       </div>
                     </div>
@@ -525,7 +525,7 @@ export default function AdminPage() {
             />
             <div className="grid grid-cols-[auto_auto_1fr] gap-2 items-end">
               <div>
-                <label htmlFor="init-icon" className="text-xs text-ink/60 mb-1 block">Icono</label>
+                <label htmlFor="init-icon" className="text-xs text-ink/70 mb-1 block">Icono</label>
                 <input
                   id="init-icon"
                   type="text"
@@ -537,7 +537,7 @@ export default function AdminPage() {
                 />
               </div>
               <div>
-                <label htmlFor="init-color" className="text-xs text-ink/60 mb-1 block">Color</label>
+                <label htmlFor="init-color" className="text-xs text-ink/70 mb-1 block">Color</label>
                 <input
                   id="init-color"
                   type="color"
@@ -547,7 +547,7 @@ export default function AdminPage() {
                 />
               </div>
               <div>
-                <label htmlFor="init-category" className="text-xs text-ink/60 mb-1 block">Categoría</label>
+                <label htmlFor="init-category" className="text-xs text-ink/70 mb-1 block">Categoría</label>
                 <select
                   id="init-category"
                   value={newInitiative.category}
@@ -566,7 +566,7 @@ export default function AdminPage() {
             </div>
 
             <div>
-              <label htmlFor="init-tracking" className="text-xs text-ink/60 mb-1 block">Tipo de tracking</label>
+              <label htmlFor="init-tracking" className="text-xs text-ink/70 mb-1 block">Tipo de tracking</label>
               <select
                 id="init-tracking"
                 value={newInitiative.trackingType}
@@ -582,7 +582,7 @@ export default function AdminPage() {
             {newInitiative.trackingType !== 'binary' && (
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label htmlFor="init-target" className="text-xs text-ink/60 mb-1 block">Meta *</label>
+                  <label htmlFor="init-target" className="text-xs text-ink/70 mb-1 block">Meta *</label>
                   <input
                     id="init-target"
                     type="number"
@@ -594,7 +594,7 @@ export default function AdminPage() {
                   />
                 </div>
                 <div>
-                  <label htmlFor="init-unit" className="text-xs text-ink/60 mb-1 block">Unidad *</label>
+                  <label htmlFor="init-unit" className="text-xs text-ink/70 mb-1 block">Unidad *</label>
                   <input
                     id="init-unit"
                     type="text"
@@ -610,7 +610,7 @@ export default function AdminPage() {
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label htmlFor="init-start-date" className="text-xs text-ink/60 mb-1 block">Inicio *</label>
+                <label htmlFor="init-start-date" className="text-xs text-ink/70 mb-1 block">Inicio *</label>
                 <input
                   id="init-start-date"
                   type="date"
@@ -620,7 +620,7 @@ export default function AdminPage() {
                 />
               </div>
               <div>
-                <label htmlFor="init-end-date" className="text-xs text-ink/60 mb-1 block">Fin (opcional)</label>
+                <label htmlFor="init-end-date" className="text-xs text-ink/70 mb-1 block">Fin (opcional)</label>
                 <input
                   id="init-end-date"
                   type="date"
@@ -633,7 +633,7 @@ export default function AdminPage() {
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label htmlFor="init-max-part" className="text-xs text-ink/60 mb-1 block">Máx. personas</label>
+                <label htmlFor="init-max-part" className="text-xs text-ink/70 mb-1 block">Máx. personas</label>
                 <input
                   id="init-max-part"
                   type="number"
@@ -645,7 +645,7 @@ export default function AdminPage() {
                 />
               </div>
               <div>
-                <label htmlFor="init-reminder" className="text-xs text-ink/60 mb-1 block">Recordatorio</label>
+                <label htmlFor="init-reminder" className="text-xs text-ink/70 mb-1 block">Recordatorio</label>
                 <div className="border rounded-lg overflow-hidden">
                   <input
                     id="init-reminder"
@@ -667,9 +667,9 @@ export default function AdminPage() {
           </form>
 
           {initiativesLoading ? (
-            <p className="text-center text-sm text-ink/60">Cargando iniciativas...</p>
+            <p className="text-center text-sm text-ink/70">Cargando iniciativas...</p>
           ) : initiatives.length === 0 ? (
-            <p className="text-center text-sm text-ink/60 py-8">No hay iniciativas creadas</p>
+            <p className="text-center text-sm text-ink/70 py-8">No hay iniciativas creadas</p>
           ) : (
             <div className="space-y-2">
               {initiatives.map((init) => (
@@ -682,17 +682,17 @@ export default function AdminPage() {
                           {init.name}
                         </span>
                         <span className={`text-xs px-1.5 py-0.5 rounded-full ${
-                          init.is_active ? 'border border-ink text-ink' : 'border border-ink/20 text-ink/60'
+                          init.is_active ? 'border border-ink text-ink' : 'border border-ink/20 text-ink/70'
                         }`}>
                           {init.is_active ? 'Activa' : 'Inactiva'}
                         </span>
                       </div>
-                      <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-ink/60 mt-1">
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-ink/70 mt-1">
                         <span>{trackingLabel(init.tracking_type, init.target_value, init.unit)}</span>
                         <span>{init.participant_count} participantes</span>
                         {init.community_streak > 0 && <span>Racha: {init.community_streak}</span>}
                       </div>
-                      <div className="text-xs text-ink/60 mt-0.5">
+                      <div className="text-xs text-ink/70 mt-0.5">
                         Desde {init.start_date}
                         {init.end_date ? ` → ${init.end_date}` : ''}
                       </div>

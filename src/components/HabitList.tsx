@@ -165,7 +165,7 @@ function OtherDaysSection({
       <button
         onClick={() => setShowOtherDays(prev => !prev)}
         aria-expanded={showOtherDays}
-        className="flex items-center gap-1.5 py-1 text-meta font-medium transition-colors text-ink/60 hover:text-ink"
+        className="flex items-center gap-1.5 py-1 text-meta font-medium transition-colors text-ink/70 hover:text-ink"
       >
         <ChevronRight
           className={`w-4 h-4 transition-transform duration-200 motion-reduce:transition-none ${showOtherDays ? 'rotate-90' : ''}`}
@@ -251,7 +251,7 @@ export default function HabitList({
             Hoy
           </h2>
           {totalTodayCount > 0 && (
-            <p className="text-meta mt-0.5 text-ink/60">
+            <p className="text-meta mt-0.5 text-ink/70">
               {completedCount}/{totalTodayCount} completados
             </p>
           )}
@@ -270,7 +270,7 @@ export default function HabitList({
       ) : (
         <>
           {totalTodayCount === 0 ? (
-            <p className="text-sm py-4 text-ink/60">
+            <p className="text-sm py-4 text-ink/70">
               No hay hábitos programados para hoy
             </p>
           ) : (

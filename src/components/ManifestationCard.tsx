@@ -55,7 +55,7 @@ export default function ManifestationCard({
 
       <span className="flex-1 min-w-0 line-clamp-2 text-left">{manifestation.content}</span>
 
-      <span className="flex-shrink-0 tabular-nums text-ink/60">{manifestation.daysManifesting} días</span>
+      <span className="flex-shrink-0 tabular-nums text-ink/70">{manifestation.daysManifesting} días</span>
 
       {manifestation.reaffirmedToday && (
         <span className="flex flex-shrink-0 items-center gap-1 font-medium text-ink">

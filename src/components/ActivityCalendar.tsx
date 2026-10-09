@@ -127,7 +127,7 @@ export default function ActivityCalendar({ userId, showStreakGuidance = false }:
       {/* Header */}
       <div className="flex justify-between items-center mb-3">
         <h3 className="text-meta font-medium">Actividad del año</h3>
-        <div className="text-meta text-ink/60 tabular-nums">
+        <div className="text-meta text-ink/70 tabular-nums">
           <span>Racha: {streak} {streak === 1 ? 'día' : 'días'}</span>
         </div>
       </div>
@@ -140,7 +140,7 @@ export default function ActivityCalendar({ userId, showStreakGuidance = false }:
       })()}
 
       {/* Month labels */}
-      <div className="flex justify-between mb-2 text-meta text-ink/60">
+      <div className="flex justify-between mb-2 text-meta text-ink/70">
         {monthLabels.map((monthLabel, i) => (
           <div key={i} className="text-left">
             {monthLabel.month}
@@ -150,18 +150,17 @@ export default function ActivityCalendar({ userId, showStreakGuidance = false }:
 
       {/* Calendar grid */}
       <div className="relative overflow-hidden">
-        <div className="flex gap-0.5">
+        <div className="grid gap-0.5" style={{ gridTemplateColumns: `repeat(${weeks.length}, minmax(0, 10px))` }}>
           {weeks.map((week, weekIndex) => (
-            <div key={weekIndex} className="flex flex-col gap-0.5">
+            <div key={weekIndex} className="grid gap-0.5">
               {week.map((day) => (
                 <div
                   key={day.date}
-                  className={`aspect-square rounded-sm ${getIntensityClass(
+                  className={`aspect-square w-full rounded-sm ${getIntensityClass(
                     day.count, 
                     day.hasDayPost, 
                     day.hasNightPost
                   )}`}
-                  style={{ width: '10px', height: '10px' }}
                   onMouseEnter={() => setHoveredDay(day.date)}
                   onMouseLeave={() => setHoveredDay(null)}
                   title={`${formatDate(day.date)}: ${day.count} whisper${day.count !== 1 ? 's' : ''}`}
@@ -185,7 +184,7 @@ export default function ActivityCalendar({ userId, showStreakGuidance = false }:
       </div>
 
       {/* Legend */}
-      <div className="flex items-center justify-between mt-3 text-meta text-ink/60">
+      <div className="flex items-center justify-between mt-3 text-meta text-ink/70">
         <span>Menos</span>
         <div className="flex items-center gap-1">
           <div className="w-2 h-2 rounded-sm bg-ink/10" />

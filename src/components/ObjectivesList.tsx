@@ -333,7 +333,7 @@ export default function ObjectivesList({ entryId, authorId, isEditing = false }:
             ) : (
               <button
                 type="button"
-                className={`flex-grow break-words py-2 text-left text-sm ${objective.done ? 'text-ink/60 line-through' : ''} ${isAuthor && isEditing ? 'cursor-pointer' : ''}`}
+                className={`flex-grow break-words py-2 text-left text-sm ${objective.done ? 'text-ink/70 line-through' : ''} ${isAuthor && isEditing ? 'cursor-pointer' : ''}`}
                 onClick={() => isAuthor && isEditing && setEditingObjectiveId(objective.id)}
                 disabled={!isAuthor || !isEditing}
                 title={isAuthor && isEditing ? 'Pulsa para editar' : undefined}
@@ -345,7 +345,7 @@ export default function ObjectivesList({ entryId, authorId, isEditing = false }:
             {isAuthor && isEditing && editingObjectiveId !== objective.id && (
               <button
                 onClick={() => deleteObjective(objective.id)}
-                className="rounded-full p-2 text-ink/60 transition-opacity duration-150 hover:text-ink active:opacity-60"
+                className="rounded-full p-2 text-ink/70 transition-opacity duration-150 hover:text-ink active:opacity-60"
                 aria-label="Eliminar objetivo"
               >
                 <X size={16} strokeWidth={1.5} aria-hidden="true" />

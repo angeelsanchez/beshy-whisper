@@ -36,7 +36,7 @@ export default function NightReflectionCard() {
     >
       <span>
         <span className="block text-sm font-medium">Tu reflexión de hoy sigue abierta</span>
-        <span className="block text-meta text-ink/60">
+        <span className="block text-meta text-ink/70">
           Vacía lo que pesa antes de dormir. Dos líneas bastan.
         </span>
       </span>

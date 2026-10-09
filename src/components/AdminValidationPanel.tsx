@@ -29,9 +29,9 @@ export default function AdminValidationPanel(): React.JSX.Element {
       .finally(() => setLoading(false));
   }, []);
 
-  if (loading) return <p className="text-sm text-ink/60">Cargando validación...</p>;
+  if (loading) return <p className="text-sm text-ink/70">Cargando validación...</p>;
   if (error) return <p role="alert" className="text-sm font-medium text-ink">{error}</p>;
-  if (!data) return <p className="text-sm text-ink/60">Sin datos.</p>;
+  if (!data) return <p className="text-sm text-ink/70">Sin datos.</p>;
 
   const dauEntries = Object.entries(data.dauByFeature).sort(([, a], [, b]) => b - a);
 
@@ -42,7 +42,7 @@ export default function AdminValidationPanel(): React.JSX.Element {
           Usuarios activos por feature (últimos {data.windowDays} días)
         </h3>
         {dauEntries.length === 0 ? (
-          <p className="text-sm text-ink/60">Sin eventos todavía.</p>
+          <p className="text-sm text-ink/70">Sin eventos todavía.</p>
         ) : (
           <div className="space-y-1">
             {dauEntries.map(([name, count]) => (

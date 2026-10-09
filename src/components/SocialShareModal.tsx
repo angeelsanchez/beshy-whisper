@@ -196,7 +196,7 @@ export default function SocialShareModal({
             </p>
           )}
 
-          <p className="text-meta text-ink/60 mb-2">Compartir como imagen</p>
+          <p className="text-meta text-ink/70 mb-2">Compartir como imagen</p>
           <div className="mb-4 border-t border-ink/10">
             {imageFormats.map(({ mode, label }) => {
               const isLoading = isGenerating && activeMode === mode;
@@ -216,7 +216,7 @@ export default function SocialShareModal({
             })}
           </div>
 
-          <p className="text-meta text-ink/60 mb-2">O solo texto</p>
+          <p className="text-meta text-ink/70 mb-2">O solo texto</p>
           <div className="flex gap-5">
             <button
               onClick={handleCopyText}

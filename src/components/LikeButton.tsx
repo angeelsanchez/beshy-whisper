@@ -126,7 +126,7 @@ export default function LikeButton({
         onClick={handleToggleLike}
         disabled={isLoading || !isAuthenticated}
         className={`flex items-center gap-1.5 py-2 transition-opacity duration-150 active:opacity-60 ${
-          isLiked ? 'text-ink' : 'text-ink/60'
+          isLiked ? 'text-ink' : 'text-ink/70'
         } ${isAuthenticated ? 'cursor-pointer' : 'cursor-not-allowed opacity-60'}`}
         aria-label={label}
         aria-pressed={isLiked}

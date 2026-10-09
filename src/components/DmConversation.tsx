@@ -78,7 +78,7 @@ export default function DmConversation({
           <p className="font-medium truncate text-ink">
             {displayName}
           </p>
-          <p className="text-meta truncate text-ink/60">
+          <p className="text-meta truncate text-ink/70">
             @{otherUser.alias}
           </p>
         </div>
@@ -91,11 +91,11 @@ export default function DmConversation({
       >
         {loading ? (
           <div className="flex items-center justify-center flex-1">
-            <Loader2 className="w-5 h-5 animate-spin text-ink/60" strokeWidth={1.5} />
+            <Loader2 className="w-5 h-5 animate-spin text-ink/70" strokeWidth={1.5} />
           </div>
         ) : error ? (
           <div className="flex items-center justify-center flex-1">
-            <p className="text-sm text-ink/60">
+            <p className="text-sm text-ink/70">
               {error}
             </p>
           </div>
@@ -109,7 +109,7 @@ export default function DmConversation({
           <div className="mt-auto">
             {loadingMore && (
               <div className="flex justify-center py-2">
-                <Loader2 className="w-5 h-5 animate-spin text-ink/60" strokeWidth={1.5} />
+                <Loader2 className="w-5 h-5 animate-spin text-ink/70" strokeWidth={1.5} />
               </div>
             )}
             {messages.map((msg, idx) => {

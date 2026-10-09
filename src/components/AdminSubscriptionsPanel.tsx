@@ -46,7 +46,7 @@ export default function AdminSubscriptionsPanel(): React.JSX.Element {
   }, []);
 
   if (loading) {
-    return <p className="text-sm text-ink/60">Cargando suscripciones...</p>;
+    return <p className="text-sm text-ink/70">Cargando suscripciones...</p>;
   }
 
   return (
@@ -63,14 +63,14 @@ export default function AdminSubscriptionsPanel(): React.JSX.Element {
         ))}
       </div>
       {subscriptions.length === 0 ? (
-        <p className="text-sm text-ink/60">Todavía no hay ninguna suscripción registrada.</p>
+        <p className="text-sm text-ink/70">Todavía no hay ninguna suscripción registrada.</p>
       ) : (
         <div className="divide-y divide-ink/10 border-y border-ink/10">
           {subscriptions.map(sub => (
             <div key={sub.user_id} className="flex items-center justify-between py-3 text-sm">
               <div>
                 <p className="font-medium text-ink">{sub.users?.alias ?? sub.user_id}</p>
-                <p className="text-meta text-ink/60">
+                <p className="text-meta text-ink/70">
                   {sub.plan_code} · {STATUS_LABELS[sub.status] ?? sub.status}
                   {sub.trial_end ? ` · prueba hasta ${new Date(sub.trial_end).toLocaleDateString('es-ES')}` : ''}
                 </p>

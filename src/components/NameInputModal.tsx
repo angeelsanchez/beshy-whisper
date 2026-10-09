@@ -133,7 +133,7 @@ export default function NameInputModal({ onClose }: Readonly<NameInputModalProps
         <div className="mb-6">
           <p className="text-sm font-medium mb-1 text-ink/70">Tu identificador único</p>
           <p className="text-heading font-semibold tabular-nums">{bsyId}</p>
-          <p className="text-meta text-ink/60 mt-1">Este identificador es permanente y no se puede cambiar.</p>
+          <p className="text-meta text-ink/70 mt-1">Este identificador es permanente y no se puede cambiar.</p>
         </div>
 
         <form onSubmit={handleSubmit}>
@@ -155,7 +155,7 @@ export default function NameInputModal({ onClose }: Readonly<NameInputModalProps
                 fontSize: '16px',
               }}
             />
-            <p className="text-meta mt-2 text-ink/60 tabular-nums">
+            <p className="text-meta mt-2 text-ink/70 tabular-nums">
               {name.length}/50 caracteres
             </p>
           </div>

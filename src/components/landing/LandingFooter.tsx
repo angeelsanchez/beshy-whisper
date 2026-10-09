@@ -5,7 +5,7 @@ export default function LandingFooter() {
 
   return (
     <footer className="border-t border-ink/10 bg-canvas py-10 text-ink">
-      <div className="mx-auto flex max-w-[65ch] flex-col gap-4 px-6 text-meta text-ink/60 sm:flex-row sm:items-center sm:justify-between">
+      <div className="mx-auto flex max-w-[65ch] flex-col gap-4 px-6 text-meta text-ink/70 sm:flex-row sm:items-center sm:justify-between">
         <p>&copy; {currentYear} Beshy Whisper · Tu espacio de reflexión personal</p>
         <nav aria-label="Accesos">
           <ul className="flex gap-4">

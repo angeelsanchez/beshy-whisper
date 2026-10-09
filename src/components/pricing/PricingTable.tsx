@@ -95,10 +95,10 @@ export default function PricingTable() {
                   <>
                     <p className="text-title font-semibold tabular-nums">
                       {formatPrice(monthlyPrice)}€
-                      <span className="text-meta font-normal text-ink/60">/mes</span>
+                      <span className="text-meta font-normal text-ink/70">/mes</span>
                     </p>
                     {interval !== 'monthly' && (
-                      <p className="text-meta text-ink/60 mt-1 tabular-nums">
+                      <p className="text-meta text-ink/70 mt-1 tabular-nums">
                         {formatPrice(totalPrice)}€ facturado cada {interval === 'annual' ? '12 meses' : '6 meses'}
                       </p>
                     )}
@@ -121,7 +121,7 @@ export default function PricingTable() {
         })}
       </div>
 
-      <p className="text-center text-meta text-ink/60 mt-1 tabular-nums0">
+      <p className="text-center text-meta text-ink/70 mt-1 tabular-nums0">
         Prueba de {TRIAL_DAYS} días de Pro sin tarjeta de crédito. Al terminar, eliges tu plan o
         sigues en Base. Cancela cuando quieras desde tu perfil.
       </p>

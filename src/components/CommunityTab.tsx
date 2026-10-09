@@ -18,7 +18,7 @@ export default function CommunityTab(): React.ReactElement {
   const [showToast, setShowToast] = useState(false);
   const [toastMessage, setToastMessage] = useState('');
 
-  const subtextColor = 'text-ink/60';
+  const subtextColor = 'text-ink/70';
 
   const showToastMsg = useCallback((message: string) => {
     setToastMessage(message);

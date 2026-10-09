@@ -94,7 +94,7 @@ export default function NotificationPreferencesPanel() {
                   <p className="text-sm font-semibold text-ink">
                     {category.label}
                   </p>
-                  <p className="text-meta text-ink/60">
+                  <p className="text-meta text-ink/70">
                     {category.description}
                   </p>
                 </div>
@@ -117,7 +117,7 @@ export default function NotificationPreferencesPanel() {
                     <p className="text-sm text-ink">
                       {notifType.label}
                     </p>
-                    <p className="text-meta text-ink/60">
+                    <p className="text-meta text-ink/70">
                       {notifType.description}
                     </p>
                   </div>

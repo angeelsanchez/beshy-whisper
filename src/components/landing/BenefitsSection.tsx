@@ -35,7 +35,7 @@ export default function BenefitsSection() {
   return (
     <section id="benefits" aria-labelledby="benefits-title" className="bg-canvas py-16 text-ink">
       <div className="mx-auto max-w-[65ch] px-6">
-        <h2 id="benefits-title" className="text-heading font-semibold tracking-tight">
+        <h2 id="benefits-title" className="text-title font-semibold">
           Beneficios del journaling diario
         </h2>
         <p className="mt-2 font-reading text-ink/70">
@@ -52,7 +52,7 @@ export default function BenefitsSection() {
           ))}
         </ul>
 
-        <p className="mt-8 text-meta text-ink/60">
+        <p className="mt-8 text-meta text-ink/70">
           Solo 15-20 minutos diarios bastan para notar beneficios reales en pocas semanas.
         </p>
       </div>

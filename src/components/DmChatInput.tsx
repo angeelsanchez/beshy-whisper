@@ -68,7 +68,7 @@ export default function DmChatInput({
           className={`w-full px-3 py-2 rounded-lg text-sm resize-none outline-none transition-colors bg-field border border-ink/10 text-ink placeholder-ink/60 focus:border-ink/30 ${sending ? 'opacity-50' : ''}`}
         />
         {value.length > WARNING_THRESHOLD && (
-          <span className="absolute right-2 bottom-1 text-meta tabular-nums text-ink/60">
+          <span className="absolute right-2 bottom-1 text-meta tabular-nums text-ink/70">
             {value.length}/{MAX_MESSAGE_LENGTH}
           </span>
         )}

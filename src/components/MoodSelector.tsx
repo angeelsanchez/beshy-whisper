@@ -25,7 +25,7 @@ export default function MoodSelector({ selected, onChange }: MoodSelectorProps) 
               type="button"
               onClick={() => handleSelect(option.value)}
               className={`flex flex-col items-center gap-1 rounded-lg px-1 py-2 min-h-[44px] transition-colors active:opacity-60 ${
-                isSelected ? 'bg-ink text-canvas' : 'text-ink/60 hover:text-ink'
+                isSelected ? 'bg-ink text-canvas' : 'text-ink/70 hover:text-ink'
               }`}
               aria-label={option.label}
               aria-pressed={isSelected}

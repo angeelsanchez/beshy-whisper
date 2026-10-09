@@ -79,7 +79,7 @@ function QuantityControls({
     <div className="flex items-center gap-3 mt-2">
       <div className="flex-1 flex items-center gap-2 min-w-0">
         <ProgressBar percent={progressPct} />
-        <span className="text-meta tabular-nums flex-shrink-0 text-ink/60">
+        <span className="text-meta tabular-nums flex-shrink-0 text-ink/70">
           {currentValue}/{targetValue} {unit}
         </span>
       </div>
@@ -137,7 +137,7 @@ function TimerControls({
     <div className="flex items-center gap-3 mt-2">
       <div className="flex-1 flex items-center gap-2 min-w-0">
         <ProgressBar percent={progressPct} />
-        <span className="text-meta tabular-nums flex-shrink-0 text-ink/60">
+        <span className="text-meta tabular-nums flex-shrink-0 text-ink/70">
           {displayValue}/{targetValue} {unit}
         </span>
       </div>
@@ -238,18 +238,18 @@ export default function HabitCard({
             {isBinary && habit.icon && (
               <AppIcon identifier={habit.icon} type="habit" className="w-[18px] h-[18px] flex-shrink-0" />
             )}
-            <span className={`text-sm font-medium truncate ${isCompleted ? 'line-through text-ink/60' : ''}`}>
+            <span className={`text-sm font-medium truncate ${isCompleted ? 'line-through text-ink/70' : ''}`}>
               {habit.name}
             </span>
             {hasActiveLink && (
               <Link2
-                className="w-3.5 h-3.5 flex-shrink-0 text-ink/60"
+                className="w-3.5 h-3.5 flex-shrink-0 text-ink/70"
                 strokeWidth={1.5}
                 aria-label="Hábito vinculado"
               />
             )}
           </span>
-          <span className="block text-meta tabular-nums text-ink/60 truncate">
+          <span className="block text-meta tabular-nums text-ink/70 truncate">
             {metaLine}
           </span>
         </button>

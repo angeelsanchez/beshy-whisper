@@ -67,7 +67,7 @@ export default function HabitCalendar({ completionsByDate, totalHabits }: HabitC
         {weekDays.map(day => (
           <div
             key={day}
-            className="text-center text-meta font-medium pb-1 text-ink/60"
+            className="text-center text-meta font-medium pb-1 text-ink/70"
           >
             {day}
           </div>
@@ -97,7 +97,7 @@ export default function HabitCalendar({ completionsByDate, totalHabits }: HabitC
         ))}
       </div>
 
-      <div className="flex items-center justify-end gap-1 mt-3 text-meta text-ink/60">
+      <div className="flex items-center justify-end gap-1 mt-3 text-meta text-ink/70">
         <span>Menos</span>
         {[0, 0.25, 0.5, 0.75, 1].map(intensity => (
           <div

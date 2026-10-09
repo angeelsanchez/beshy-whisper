@@ -57,7 +57,7 @@ function MemoryGroupCard({
               <p className="max-w-[65ch] whitespace-pre-wrap break-words font-reading text-reading">
                 {memory.mensaje}
               </p>
-              <footer className="mt-1 text-meta text-ink/60">{formatMemoryMeta(memory)}</footer>
+              <footer className="mt-1 text-meta text-ink/70">{formatMemoryMeta(memory)}</footer>
             </blockquote>
           ))}
         </div>

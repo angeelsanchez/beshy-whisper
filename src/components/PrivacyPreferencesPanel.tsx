@@ -57,7 +57,7 @@ export default function PrivacyPreferencesPanel(): React.ReactElement {
   };
 
   const text = 'text-ink';
-  const textMuted = 'text-ink/60';
+  const textMuted = 'text-ink/70';
   const bgOption = (isSelected: boolean) =>
     isSelected
       ? 'border-ink'

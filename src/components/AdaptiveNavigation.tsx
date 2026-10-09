@@ -73,7 +73,7 @@ function NavItemLink({
     <Link
       href={item.href}
       className={`relative flex items-center justify-center transition-colors duration-150 active:opacity-60 ${layout} ${
-        isActive ? 'text-ink' : 'text-ink/60 hover:text-ink'
+        isActive ? 'text-ink' : 'text-ink/70 hover:text-ink'
       }`}
       title={item.label}
       aria-current={isActive ? 'page' : undefined}

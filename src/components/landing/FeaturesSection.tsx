@@ -26,7 +26,7 @@ export default function FeaturesSection() {
   return (
     <section id="features" aria-labelledby="features-title" className="bg-canvas py-16 text-ink">
       <div className="mx-auto max-w-[65ch] px-6">
-        <h2 id="features-title" className="text-heading font-semibold tracking-tight">
+        <h2 id="features-title" className="text-title font-semibold">
           Cómo funciona Beshy Whisper
         </h2>
         <p className="mt-2 font-reading text-ink/70">

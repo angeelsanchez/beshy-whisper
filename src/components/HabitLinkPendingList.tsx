@@ -25,7 +25,7 @@ export default function HabitLinkPendingList({
   if (pendingReceived.length === 0 && pendingSent.length === 0) return null;
 
   const text = 'text-ink';
-  const muted = 'text-ink/60';
+  const muted = 'text-ink/70';
 
   const handleAccept = async (linkId: string): Promise<void> => {
     setProcessingId(linkId);

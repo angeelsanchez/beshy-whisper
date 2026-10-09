@@ -40,7 +40,7 @@ export default function InitiativeChatMessage({
           >
             <p className="text-sm whitespace-pre-wrap break-words">{message.content}</p>
           </div>
-          <p className="text-meta tabular-nums text-right mt-0.5 text-ink/60">
+          <p className="text-meta tabular-nums text-right mt-0.5 text-ink/70">
             {formatTime(message.created_at)}
           </p>
         </div>
@@ -68,7 +68,7 @@ export default function InitiativeChatMessage({
         <div className="px-3 py-2 rounded-xl bg-ink/5 text-ink">
           <p className="text-sm whitespace-pre-wrap break-words">{message.content}</p>
         </div>
-        <p className="text-meta tabular-nums mt-0.5 text-ink/60">
+        <p className="text-meta tabular-nums mt-0.5 text-ink/70">
           {formatTime(message.created_at)}
         </p>
       </div>

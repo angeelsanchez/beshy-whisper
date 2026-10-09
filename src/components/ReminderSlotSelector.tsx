@@ -8,7 +8,7 @@ export default function ReminderSlotSelector() {
   const { slot, loading, saving, error, changeSlot } = useReminderSlot();
 
   const textColor = 'text-ink';
-  const mutedColor = 'text-ink/60';
+  const mutedColor = 'text-ink/70';
 
   return (
     <div className="py-3">

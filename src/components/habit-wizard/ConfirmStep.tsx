@@ -18,14 +18,14 @@ function PreviewCard({
             {form.name}
           </div>
           {form.description && (
-            <div className="text-meta mt-0.5 truncate text-ink/60">
+            <div className="text-meta mt-0.5 truncate text-ink/70">
               {form.description}
             </div>
           )}
         </div>
       </div>
 
-      <div className="mt-3 pt-3 border-t text-meta space-y-1.5 border-ink/10 text-ink/60">
+      <div className="mt-3 pt-3 border-t text-meta space-y-1.5 border-ink/10 text-ink/70">
         <div className="flex justify-between">
           <span>Tipo</span>
           <span className="font-medium">
@@ -77,7 +77,7 @@ function ReminderToggle({
           <p className="text-sm font-medium text-ink">
             Activar recordatorio
           </p>
-          <p className="text-meta text-ink/60">
+          <p className="text-meta text-ink/70">
             Recibe una notificación push diaria
           </p>
         </button>
@@ -150,7 +150,7 @@ function ConfirmStep({
           />
           <span className="text-sm font-medium">Activar progresión de niveles</span>
         </label>
-        <p className="text-meta mt-2 text-ink/60">
+        <p className="text-meta mt-2 text-ink/70">
           Divide este hábito en 2-10 niveles progresivos para aumentar la dificultad con el tiempo
         </p>
       </div>

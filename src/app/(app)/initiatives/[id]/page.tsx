@@ -34,7 +34,7 @@ function getTrackingLabel(type: string, targetValue: number | null, unit: string
 const TOAST_DURATION_MS = 3000;
 
 function getTabClass(isActive: boolean): string {
-  return isActive ? 'border-ink text-ink' : 'border-transparent text-ink/60';
+  return isActive ? 'border-ink text-ink' : 'border-transparent text-ink/70';
 }
 
 interface InitiativeDetailsProps {
@@ -252,7 +252,7 @@ export default function InitiativeDetailPage(): React.ReactElement | null {
   if (authLoading || loading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-canvas">
-        <p className="text-sm text-ink/60">Cargando...</p>
+        <p className="text-sm text-ink/70">Cargando...</p>
       </div>
     );
   }

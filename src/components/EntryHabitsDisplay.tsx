@@ -91,12 +91,12 @@ export default function EntryHabitsDisplay({ entryId }: EntryHabitsDisplayProps)
                 <AppIcon identifier={snap.habit_icon} type="habit" className="h-4 w-4 shrink-0" />
               )}
 
-              <span className={`min-w-0 flex-1 truncate ${snap.is_completed ? '' : 'text-ink/60'}`}>
+              <span className={`min-w-0 flex-1 truncate ${snap.is_completed ? '' : 'text-ink/70'}`}>
                 {snap.habit_name}
               </span>
 
               {snap.tracking_type !== 'binary' && snap.completed_value !== null && snap.completed_value > 0 && (
-                <span className="shrink-0 text-meta tabular-nums text-ink/60">
+                <span className="shrink-0 text-meta tabular-nums text-ink/70">
                   {formatSnapshotValue(snap.completed_value, snap.unit)}
                   {snap.target_value ? `/${formatSnapshotValue(snap.target_value, null)}` : ''}
                 </span>
@@ -105,7 +105,7 @@ export default function EntryHabitsDisplay({ entryId }: EntryHabitsDisplayProps)
               {snap.is_completed ? (
                 <Check size={16} strokeWidth={1.5} className="shrink-0" aria-label="Completado" />
               ) : (
-                <span className="shrink-0 text-meta text-ink/60">Pendiente</span>
+                <span className="shrink-0 text-meta text-ink/70">Pendiente</span>
               )}
             </li>
           ))}

@@ -114,7 +114,7 @@ export default function FollowListModal({ isOpen, onClose, userId, type }: Reado
                   className="flex-1 min-w-0 text-ink"
                 >
                   <p className="font-medium text-sm truncate">{user.name || user.alias}</p>
-                  <p className="text-meta text-ink/60 truncate">{user.bsy_id || user.alias}</p>
+                  <p className="text-meta text-ink/70 truncate">{user.bsy_id || user.alias}</p>
                 </Link>
                 <div className="ml-3 flex-shrink-0">
                   <FollowButton targetUserId={user.id} compact />

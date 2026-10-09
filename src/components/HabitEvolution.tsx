@@ -36,7 +36,7 @@ function PeriodBar({
           <span className="text-meta font-medium truncate text-ink">
             {period.label ?? `Nivel ${period.levelNumber}`}
           </span>
-          <span className="text-meta tabular-nums text-ink/60">
+          <span className="text-meta tabular-nums text-ink/70">
             {period.completionRate}% · {period.daysInLevel}d
           </span>
         </div>
@@ -131,7 +131,7 @@ export default function HabitEvolution({
         <h3 className="text-sm font-semibold text-ink">
           Evolución
         </h3>
-        <span className="text-meta tabular-nums text-ink/60">
+        <span className="text-meta tabular-nums text-ink/70">
           Nivel {currentLevel}/{maxLevel}
         </span>
       </div>
@@ -147,7 +147,7 @@ export default function HabitEvolution({
           ))}
         </div>
       ) : (
-        <p className="text-meta text-ink/60">Cargando evolución...</p>
+        <p className="text-meta text-ink/70">Cargando evolución...</p>
       )}
 
       <div className="flex gap-2">

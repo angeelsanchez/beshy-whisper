@@ -17,7 +17,7 @@ describe('DailyQuote', () => {
     render(<DailyQuote />);
     const blockquote = screen.getByText(new RegExp(quote.text.slice(0, 20)));
     expect(blockquote).toHaveClass('font-reading', 'italic', 'text-ink/70');
-    expect(screen.getByText(`— ${quote.author}`)).toHaveClass('text-meta', 'text-ink/60');
+    expect(screen.getByText(`— ${quote.author}`)).toHaveClass('text-meta', 'text-ink/70');
     expect(document.querySelector('figure')?.className).not.toMatch(/border|bg-|shadow/);
   });
 
@@ -48,7 +48,7 @@ describe('MoodSelector', () => {
     render(<MoodSelector selected={null} onChange={vi.fn()} />);
     for (const option of MOOD_OPTIONS) {
       const button = screen.getByRole('button', { name: option.label });
-      expect(button).toHaveClass('text-ink/60');
+      expect(button).toHaveClass('text-ink/70');
       expect(button.querySelector('svg')).not.toBeNull();
       expect(button.textContent).not.toContain(option.emoji);
       expect(button.querySelector('[color], [style*="color"]')).toBeNull();

@@ -142,7 +142,7 @@ export default function HabitProgressionConfig({
   };
 
   const text = 'text-ink';
-  const muted = 'text-ink/60';
+  const muted = 'text-ink/70';
   const inputBg = 'bg-field border-ink/20 focus:border-ink focus:outline-none';
 
   if (loading) {
@@ -217,7 +217,7 @@ export default function HabitProgressionConfig({
                     {formLevels.length > MIN_LEVELS && (
                       <button
                         onClick={() => removeLevel(idx)}
-                        className="w-8 h-8 rounded-lg flex items-center justify-center transition-opacity text-ink/60 active:opacity-60"
+                        className="w-8 h-8 rounded-lg flex items-center justify-center transition-opacity text-ink/70 active:opacity-60"
                         title="Eliminar nivel"
                         aria-label="Eliminar nivel"
                       >

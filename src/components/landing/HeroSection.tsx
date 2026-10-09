@@ -44,7 +44,7 @@ export default function HeroSection() {
             Probar como invitado
           </Link>
         </div>
-        <p className="mt-10 text-meta text-ink/60">
+        <p className="mt-10 text-meta text-ink/70">
           Sin tarjeta de crédito · Gratis para siempre en lo esencial · Empieza en 30 segundos
         </p>
       </div>

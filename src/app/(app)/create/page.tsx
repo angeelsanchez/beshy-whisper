@@ -117,6 +117,8 @@ export default function CreatePage() {
           )}
         </header>
 
+        <DailyQuote />
+
         {reminder && <p className="mb-4 text-meta text-ink/70">{reminder}</p>}
 
         <WhisperForm />
@@ -134,17 +136,12 @@ export default function CreatePage() {
               <span className="font-medium">Noche.</span>{' '}
               <span className="text-ink/70">Reflexiones profundas, pensamientos íntimos, aprendizajes del día, sueños y aspiraciones.</span>
             </p>
-            <p className="text-meta text-ink/60">
+            <p className="text-meta text-ink/70">
               Los whispers de día pueden incluir objetivos que puedes marcar como completados.
             </p>
           </div>
         </details>
 
-        <DailyQuote />
-
-        <footer className="mt-10 text-center text-meta text-ink/60">
-          <p>Usamos datos anónimos para hábitos, no compartimos con terceros.</p>
-        </footer>
       </div>
     </div>
   );

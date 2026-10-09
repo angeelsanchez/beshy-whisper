@@ -27,7 +27,7 @@ function TemplateCard({
       <div className="text-sm font-medium truncate text-ink">
         {template.name}
       </div>
-      <div className="text-meta mt-0.5 text-ink/60">
+      <div className="text-meta mt-0.5 text-ink/70">
         {template.trackingType === 'binary'
           ? 'Sí/No'
           : `${template.targetValue} ${template.unit}/día`}
@@ -52,7 +52,7 @@ function TemplateStep({
         Elige una plantilla o crea un hábito personalizado
       </p>
 
-      <div className="flex gap-2 overflow-x-auto pb-2 -mx-1 px-1 scrollbar-none">
+      <div className="flex flex-wrap gap-2 pb-2">
         {CATEGORY_KEYS.map(key => {
           const cat = CATEGORIES[key];
           const isSelected = selectedCat === key;

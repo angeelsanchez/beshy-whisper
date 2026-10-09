@@ -61,7 +61,7 @@ export default function FAQ() {
   return (
     <>
       <div className="mx-auto max-w-[65ch] px-6">
-        <h2 className="text-heading font-semibold tracking-tight">Preguntas frecuentes</h2>
+        <h2 className="text-title font-semibold">Preguntas frecuentes</h2>
         <p className="mt-2 font-reading text-ink/70">Resolvemos tus dudas sobre BESHY.</p>
 
         <ul className="mt-8 border-t border-ink/10">

@@ -34,8 +34,8 @@ export default function HabitTabs<T extends string>({
             aria-selected={isTabs ? active : undefined}
             aria-pressed={isTabs ? undefined : active}
             onClick={() => onChange(option.value)}
-            className={`-mb-px border-b-2 py-2.5 text-sm font-medium transition-colors active:opacity-60 ${
-              active ? 'border-ink text-ink' : 'border-transparent text-ink/60 hover:text-ink'
+            className={`-mb-px border-b-2 py-2.5 text-base transition-colors active:opacity-60 ${
+              active ? 'border-ink font-medium text-ink' : 'border-transparent text-ink/70 hover:text-ink'
             }`}
           >
             {option.label}

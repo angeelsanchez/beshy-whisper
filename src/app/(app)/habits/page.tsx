@@ -82,7 +82,7 @@ function renderTabContent({
   if (activeTab === 'tracker') {
     if (habitsLoading) {
       return (
-        <div className="text-center py-12 text-sm text-ink/60">
+        <div className="text-center py-12 text-sm text-ink/70">
           Cargando hábitos...
         </div>
       );
@@ -187,7 +187,7 @@ export default function HabitsPage(): React.ReactElement | null {
   if (authLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-canvas">
-        <p className="text-sm text-ink/60">
+        <p className="text-sm text-ink/70">
           Cargando...
         </p>
       </div>

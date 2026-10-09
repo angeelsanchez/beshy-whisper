@@ -20,7 +20,7 @@ export default function NewHabitPage(): React.ReactElement | null {
   if (isLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-canvas">
-        <p className="text-sm text-ink/60">
+        <p className="text-sm text-ink/70">
           Cargando...
         </p>
       </div>

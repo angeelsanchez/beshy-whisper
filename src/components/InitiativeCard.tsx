@@ -21,7 +21,7 @@ export default function InitiativeCard({
     >
       <div className="flex items-baseline justify-between gap-3">
         <span className="text-sm font-medium truncate text-ink">{initiative.name}</span>
-        <span className="text-meta tabular-nums shrink-0 text-ink/60">
+        <span className="text-meta tabular-nums shrink-0 text-ink/70">
           {initiative.today_completed ? 'Hoy completada · ' : ''}
           {rate}%
         </span>
@@ -34,7 +34,7 @@ export default function InitiativeCard({
         />
       </div>
 
-      <p className="mt-1.5 text-meta tabular-nums text-ink/60">
+      <p className="mt-1.5 text-meta tabular-nums text-ink/70">
         {initiative.participant_count} {peopleLabel}
         {initiative.community_streak > 0 && ` · Racha: ${initiative.community_streak} días`}
       </p>

@@ -20,7 +20,7 @@ const FIELD_CLASS =
   'w-full rounded-lg border border-ink/10 bg-field px-4 py-3 text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/40';
 const LABEL_CLASS = 'mb-1 block text-meta font-medium';
 const TOGGLE_CLASS =
-  'absolute right-3 top-1/2 -translate-y-1/2 rounded p-1 text-ink/60 transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/40';
+  'absolute right-3 top-1/2 -translate-y-1/2 rounded p-1 text-ink/70 transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/40';
 
 interface PasswordToggleProps {
   readonly visible: boolean;
@@ -238,7 +238,7 @@ function LoginForm() {
           Continuar con Google
         </button>
 
-        <p className="mb-6 text-center text-meta text-ink/60">o</p>
+        <p className="mb-6 text-center text-meta text-ink/70">o</p>
 
         <form onSubmit={handleSubmit} noValidate>
           <div className="mb-4">
@@ -312,7 +312,7 @@ function LoginForm() {
                   maxLength={50}
                   autoComplete="name"
                 />
-                <p className="mt-1 text-meta tabular-nums text-ink/60">{name.length}/50 caracteres</p>
+                <p className="mt-1 text-meta tabular-nums text-ink/70">{name.length}/50 caracteres</p>
               </div>
             </>
           )}
@@ -364,7 +364,7 @@ export default function LoginPage() {
         <LoginForm />
       </GoogleReCaptchaProvider>
 
-      <p className="mt-8 max-w-md text-center text-meta text-ink/60">
+      <p className="mt-8 max-w-md text-center text-meta text-ink/70">
         Usamos datos anónimos para hábitos, no compartimos con terceros.
       </p>
     </main>

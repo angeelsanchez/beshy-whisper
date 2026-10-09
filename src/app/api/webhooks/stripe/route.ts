@@ -5,6 +5,7 @@ import { supabaseAdmin } from '@/lib/supabase-admin';
 import { logger } from '@/lib/logger';
 import { track } from '@/lib/product-events';
 import { applyCommissionClawback, markReferralConverted, recordAffiliateCommission } from '@/lib/referrals';
+import { resolvePlanCode, type PaidPlanCode } from '@/lib/billing-plans';
 
 const SUBSCRIPTION_STATUS_MAP: Record<Stripe.Subscription.Status, string> = {
   trialing: 'trialing',
@@ -17,22 +18,26 @@ const SUBSCRIPTION_STATUS_MAP: Record<Stripe.Subscription.Status, string> = {
   paused: 'canceled',
 };
 
-function planCodeFromMetadata(subscription: Stripe.Subscription): string {
-  const fromMetadata = subscription.metadata?.plan_code;
-  return fromMetadata === 'plus' || fromMetadata === 'pro' ? fromMetadata : 'pro';
-}
-
 async function upsertSubscriptionFromStripe(
   userId: string,
   subscription: Stripe.Subscription
-): Promise<void> {
+): Promise<PaidPlanCode | null> {
+  const planCode = await resolvePlanCode(subscription);
+  if (!planCode) {
+    logger.error('Could not resolve plan for Stripe subscription; not granting a paid plan', {
+      userId,
+      subscriptionId: subscription.id,
+    });
+    return null;
+  }
+
   const item = subscription.items.data[0];
   const currentPeriodEnd = item ? new Date(item.current_period_end * 1000).toISOString() : null;
 
   const { error } = await supabaseAdmin.from('subscriptions').upsert(
     {
       user_id: userId,
-      plan_code: planCodeFromMetadata(subscription),
+      plan_code: planCode,
       stripe_customer_id: typeof subscription.customer === 'string' ? subscription.customer : subscription.customer.id,
       stripe_subscription_id: subscription.id,
       status: SUBSCRIPTION_STATUS_MAP[subscription.status] ?? 'none',
@@ -47,6 +52,7 @@ async function upsertSubscriptionFromStripe(
   if (error) {
     logger.error('Error upserting subscription from Stripe webhook', { userId, detail: error.message });
   }
+  return planCode;
 }
 
 async function handleCheckoutCompleted(session: Stripe.Checkout.Session, stripe: Stripe): Promise<void> {
@@ -54,10 +60,11 @@ async function handleCheckoutCompleted(session: Stripe.Checkout.Session, stripe:
   if (!userId || typeof session.subscription !== 'string') return;
 
   const subscription = await stripe.subscriptions.retrieve(session.subscription);
-  await upsertSubscriptionFromStripe(userId, subscription);
+  const planCode = await upsertSubscriptionFromStripe(userId, subscription);
+  if (!planCode) return;
   await markReferralConverted(userId, subscription.id);
   await track(userId, 'subscribed', {
-    planCode: planCodeFromMetadata(subscription),
+    planCode,
     interval: session.metadata?.interval ?? null,
   });
 }

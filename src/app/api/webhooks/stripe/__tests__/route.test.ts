@@ -27,6 +27,9 @@ vi.mock('@/lib/referrals', () => ({
   applyCommissionClawback: mockClawback,
 }));
 
+const { mockResolvePlanCode } = vi.hoisted(() => ({ mockResolvePlanCode: vi.fn() }));
+vi.mock('@/lib/billing-plans', () => ({ resolvePlanCode: mockResolvePlanCode }));
+
 vi.mock('@/lib/supabase-admin', () => ({
   supabaseAdmin: {
     from: vi.fn((table: 'stripe_events' | 'subscriptions') => {
@@ -63,6 +66,7 @@ beforeEach(() => {
   state.eventsInsert = { error: null };
   state.subscriptionsUpsert = { error: null };
   state.subscriptionsUpdate = { error: null };
+  mockResolvePlanCode.mockResolvedValue('pro');
 });
 
 describe('POST /api/webhooks/stripe', () => {
@@ -140,6 +144,32 @@ describe('POST /api/webhooks/stripe', () => {
     expect(mockRetrieve).toHaveBeenCalledWith('sub_1');
     expect(mockMarkConverted).toHaveBeenCalledWith('user-1', 'sub_1');
     expect(res.status).toBe(200);
+  });
+
+  it('does not grant a plan or convert the referral when the plan cannot be resolved', async () => {
+    process.env.STRIPE_WEBHOOK_SECRET = 'whsec_123';
+    mockResolvePlanCode.mockResolvedValue(null);
+    mockGetStripeClient.mockReturnValue({
+      webhooks: {
+        constructEvent: vi.fn(() => ({
+          id: 'evt_2b',
+          type: 'checkout.session.completed',
+          data: { object: { client_reference_id: 'user-1', subscription: 'sub_1' } },
+        })),
+      },
+      subscriptions: {
+        retrieve: vi.fn().mockResolvedValue({ id: 'sub_1', customer: 'cus_1', metadata: {}, items: { data: [] } }),
+      },
+    });
+
+    const res = await POST(makeRequest('{}'));
+
+    expect(res.status).toBe(200);
+    expect(mockMarkConverted).not.toHaveBeenCalled();
+    expect(mockLogger.error).toHaveBeenCalledWith(
+      'Could not resolve plan for Stripe subscription; not granting a paid plan',
+      expect.objectContaining({ userId: 'user-1', subscriptionId: 'sub_1' })
+    );
   });
 
   it('does nothing for checkout.session.completed without a client_reference_id', async () => {

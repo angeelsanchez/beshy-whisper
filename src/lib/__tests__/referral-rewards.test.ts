@@ -49,7 +49,7 @@ describe('grantReferralReward', () => {
 
   it('stacks after a running reward', async () => {
     db.current.queue('referral_rewards', { count: 1 }, { data: { ends_at: '2026-10-01T00:00:00Z' } }, { error: null });
-    await grantReferralReward('u', 'ref-2');
+    await grantReferralReward('u', 'ref-2', NOW);
     const insert = db.current.calls.find(c => c.method === 'insert');
     expect(insert?.args[0]).toEqual(expect.objectContaining({ starts_at: '2026-10-01T00:00:00.000Z' }));
   });

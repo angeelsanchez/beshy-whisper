@@ -1,4 +1,5 @@
 export const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+export const STRIPE_PRICE_ID_REGEX = /^price_[A-Za-z0-9]+$/;
 
 export const APP_ENV = process.env.NEXT_PUBLIC_APP_ENV ?? 'production';
 export const IS_STAGING = APP_ENV === 'staging';

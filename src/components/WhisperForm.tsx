@@ -659,7 +659,7 @@ export default function WhisperForm() {
 
   return (
     <div
-      className={`w-full max-w-[65ch] py-2 mobile-form-container ${
+      className={`w-full max-w-[65ch] rounded-xl bg-field px-4 py-4 mobile-form-container ${
         keyboardVisible ? 'keyboard-active' : ''
       }`}
       style={{

@@ -95,8 +95,8 @@ export const viewport = {
   viewportFit: "cover",
   interactiveWidget: "resizes-content",
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#FAFAFA" },
-    { media: "(prefers-color-scheme: dark)", color: "#0A0A0A" },
+    { media: "(prefers-color-scheme: light)", color: "#ECECEC" },
+    { media: "(prefers-color-scheme: dark)", color: "#202020" },
   ],
 };
 
@@ -162,7 +162,7 @@ export default function RootLayout({
         <style
           dangerouslySetInnerHTML={{
             __html: `
-              :root{--day-bg:#FAFAFA;--day-accent:#141414;--night-bg:#0A0A0A;--night-accent:#E6E6E6;--prompt:#707070}html.day-theme{color-scheme:light!important;background-color:var(--day-bg)!important;color:var(--day-accent)!important}html.day-theme body{background-color:var(--day-bg)!important;color:var(--day-accent)!important}html.night-theme{color-scheme:dark!important;background-color:var(--night-bg)!important;color:var(--night-accent)!important}html.night-theme body{background-color:var(--night-bg)!important;color:var(--night-accent)!important}body{font-family:var(--font-geist),system-ui,sans-serif;margin:0;padding:0}#splash-screen{position:fixed;top:0;left:0;right:0;bottom:0;display:flex;align-items:center;justify-content:center;background-color:#0A0A0A;transition:opacity .2s ease;z-index:9999}html.day-theme #splash-screen{background-color:#FAFAFA}#splash-screen img{width:100px;height:100px;opacity:.9}#main-content{opacity:0;transition:opacity .2s ease}
+              :root{--day-bg:#ECECEC;--day-accent:#121212;--night-bg:#202020;--night-accent:#ECECEC;--prompt:#707070}html.day-theme{color-scheme:light!important;background-color:var(--day-bg)!important;color:var(--day-accent)!important}html.day-theme body{background-color:var(--day-bg)!important;color:var(--day-accent)!important}html.night-theme{color-scheme:dark!important;background-color:var(--night-bg)!important;color:var(--night-accent)!important}html.night-theme body{background-color:var(--night-bg)!important;color:var(--night-accent)!important}body{font-family:var(--font-geist),system-ui,sans-serif;margin:0;padding:0}#splash-screen{position:fixed;top:0;left:0;right:0;bottom:0;display:flex;align-items:center;justify-content:center;background-color:#202020;transition:opacity .2s ease;z-index:9999}html.day-theme #splash-screen{background-color:#ECECEC}#splash-screen img{width:100px;height:100px;opacity:.9}#main-content{opacity:0;transition:opacity .2s ease}
             `
           }}
         />

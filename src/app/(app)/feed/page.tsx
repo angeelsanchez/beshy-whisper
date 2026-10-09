@@ -34,7 +34,7 @@ export default function FeedPage() {
 
   return (
     <div className="min-h-screen bg-canvas text-ink">
-      <header className="fixed inset-x-0 top-0 z-30 border-b border-ink/10 bg-canvas/85 pt-[env(safe-area-inset-top,0px)] backdrop-blur lg:left-20">
+      <header className="fixed inset-x-0 top-0 z-30 border-b border-ink/10 bg-field/90 pt-[env(safe-area-inset-top,0px)] backdrop-blur lg:left-20">
         <div className="mx-auto flex h-12 max-w-[600px] items-center justify-between px-4">
           <h1>
             <Image

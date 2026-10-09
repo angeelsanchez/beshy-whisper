@@ -127,7 +127,7 @@ export default function MessagesPage(): React.ReactElement {
       className="min-h-screen pb-24 lg:pb-8 lg:pl-24 bg-canvas text-ink"
     >
       <header
-        className="sticky top-0 z-10 px-4 pb-3 border-b border-ink/10 bg-canvas/85 backdrop-blur"
+        className="sticky top-0 z-10 px-4 pb-3 border-b border-ink/10 bg-field/90 backdrop-blur"
         style={{ paddingTop: 'calc(env(safe-area-inset-top, 0px) + 1rem)' }}
       >
         <h1 className="text-title font-semibold">Mensajes</h1>

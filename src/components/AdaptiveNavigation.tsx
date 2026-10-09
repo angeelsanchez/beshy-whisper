@@ -149,7 +149,7 @@ export default function AdaptiveNavigation() {
     <>
       <nav
         aria-label="Navegación principal"
-        className="fixed inset-x-0 bottom-0 z-50 border-t border-ink/10 bg-canvas/85 pb-[env(safe-area-inset-bottom,0px)] backdrop-blur lg:hidden"
+        className="fixed inset-x-0 bottom-0 z-50 border-t border-ink/10 bg-field/90 pb-[env(safe-area-inset-bottom,0px)] backdrop-blur lg:hidden"
       >
         <div className="mx-auto flex h-14 max-w-md items-stretch justify-around safe-area-left safe-area-right">
           {renderItems('bar')}
@@ -158,7 +158,7 @@ export default function AdaptiveNavigation() {
 
       <nav
         aria-label="Navegación principal"
-        className="fixed bottom-0 left-0 top-0 z-50 hidden w-20 flex-col items-center border-r border-ink/10 bg-canvas/85 py-8 backdrop-blur safe-area-top safe-area-left lg:flex"
+        className="fixed bottom-0 left-0 top-0 z-50 hidden w-20 flex-col items-center border-r border-ink/10 bg-field/90 py-8 backdrop-blur safe-area-top safe-area-left lg:flex"
       >
         <div className="flex flex-1 flex-col items-center justify-center gap-4">
           {renderItems('rail')}

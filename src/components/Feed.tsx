@@ -573,7 +573,7 @@ export default function Feed() {
                 <article
                   key={entry.id}
                   aria-label={`Whisper de ${entry.display_name}`}
-                  className="border-b border-ink/10 py-5"
+                  className="mb-3 rounded-xl bg-field px-4 py-5"
                 >
                   {entry.is_repost && entry.reposted_by && (
                     <p className="mb-1 text-meta text-ink/70">

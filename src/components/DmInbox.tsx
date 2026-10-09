@@ -61,14 +61,14 @@ export default function DmInbox({
   }
 
   return (
-    <ul>
+    <ul className="overflow-hidden rounded-xl bg-field">
       {conversations.map((conv) => {
         const displayName = conv.otherUser.name ?? conv.otherUser.alias ?? 'Usuario';
         const preview = conv.lastMessage?.content ?? 'Sin mensajes';
         const hasUnread = conv.unreadCount > 0;
 
         return (
-          <li key={conv.id} className="border-b border-ink/10">
+          <li key={conv.id} className="border-b border-ink/10 last:border-b-0">
             <button
               onClick={() => onSelectConversation(conv)}
               className="w-full flex items-center gap-3 px-4 py-3 transition-opacity text-left active:opacity-60"

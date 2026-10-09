@@ -129,7 +129,7 @@ export default function HabitTrackerTab({
           <h3 className="text-meta font-medium text-ink/70 pb-1">
             Hábitos diarios
           </h3>
-          <div className="divide-y divide-ink/10 border-y border-ink/10">
+          <div className="divide-y divide-ink/10 rounded-xl bg-field px-3">
             {dailyHabits.map(habit => renderCard(habit))}
           </div>
         </section>
@@ -140,7 +140,7 @@ export default function HabitTrackerTab({
           <h3 className="text-meta font-medium text-ink/70 pb-1">
             Hábitos semanales
           </h3>
-          <div className="divide-y divide-ink/10 border-y border-ink/10">
+          <div className="divide-y divide-ink/10 rounded-xl bg-field px-3">
             {weeklyHabits.map(habit => renderCard(
               habit,
               habit.frequency_mode === 'weekly_count'

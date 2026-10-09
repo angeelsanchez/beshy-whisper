@@ -811,7 +811,7 @@ export default function Profile() {
           {entries.map((entry) => (
             <article
               key={entry.id}
-              className="py-5 border-b border-ink/10"
+              className="mb-3 rounded-xl bg-field px-4 py-5"
             >
               <p className="text-meta text-ink/70 mb-2 tabular-nums">
                 {[
@@ -973,7 +973,7 @@ export default function Profile() {
               {repostedEntries.map((entry) => (
                 <article
                   key={`repost-${entry.id}`}
-                  className="py-5 border-b border-ink/10"
+                  className="mb-3 rounded-xl bg-field px-4 py-5"
                 >
                   <p className="text-meta text-ink/70 mb-1">
                     {isOwnProfile ? 'Reposteaste' : `${userProfile?.name || 'Usuario'} reposteó`}

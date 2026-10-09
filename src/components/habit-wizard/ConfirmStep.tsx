@@ -1,6 +1,6 @@
 import { CATEGORIES } from '@/lib/habit-templates';
 import AppIcon from '@/components/AppIcon';
-import { Bell, BellOff } from 'lucide-react';
+import FormError from './FormError';
 import { formatDaysLabel } from './utils';
 import type { FormState, FieldUpdater } from './types';
 
@@ -10,7 +10,7 @@ function PreviewCard({
   readonly form: FormState;
 }): React.ReactElement {
   return (
-    <div className="rounded-xl p-4 bg-ink/5">
+    <div className="rounded-lg border border-ink/10 p-4">
       <div className="flex items-center gap-3">
         {form.icon && <AppIcon identifier={form.icon} type="habit" className="w-6 h-6 flex-shrink-0" />}
         <div className="flex-1 min-w-0">
@@ -18,15 +18,14 @@ function PreviewCard({
             {form.name}
           </div>
           {form.description && (
-            <div className="text-xs mt-0.5 truncate text-ink/60">
+            <div className="text-meta mt-0.5 truncate text-ink/60">
               {form.description}
             </div>
           )}
         </div>
-        <div className="w-6 h-6 rounded-lg flex-shrink-0" style={{ backgroundColor: form.color }} />
       </div>
 
-      <div className="mt-3 pt-3 border-t text-xs space-y-1.5 border-ink/10 text-ink/60">
+      <div className="mt-3 pt-3 border-t text-meta space-y-1.5 border-ink/10 text-ink/60">
         <div className="flex justify-between">
           <span>Tipo</span>
           <span className="font-medium">
@@ -69,50 +68,43 @@ function ReminderToggle({
 }): React.ReactElement {
   if (!enabled) {
     return (
-      <button
-        type="button"
-        onClick={onToggle}
-        className="w-full flex items-center gap-3 p-3 rounded-xl border border-dashed transition-colors border-ink/20 hover:border-ink/40 hover:bg-ink/5"
-      >
-        <div className="flex items-center justify-center w-8 h-8 rounded-lg bg-ink/10">
-          <BellOff className="w-4 h-4 text-ink/40" strokeWidth={2} />
-        </div>
-        <div className="text-left flex-1">
-          <p className="text-sm font-medium text-ink/60">
+      <div className="border-t border-ink/10 pt-4">
+        <button
+          type="button"
+          onClick={onToggle}
+          className="text-left w-full transition-opacity active:opacity-60"
+        >
+          <p className="text-sm font-medium text-ink">
             Activar recordatorio
           </p>
-          <p className="text-xs text-ink/35">
+          <p className="text-meta text-ink/60">
             Recibe una notificación push diaria
           </p>
-        </div>
-      </button>
+        </button>
+      </div>
     );
   }
 
   return (
-    <div className="rounded-xl border p-3 space-y-3 border-ink/20 bg-ink/5">
+    <div className="border-t border-ink/10 pt-4 space-y-3">
       <div className="flex items-center gap-3">
-        <div className="flex items-center justify-center w-8 h-8 rounded-lg bg-ink/15">
-          <Bell className="w-4 h-4 text-ink" strokeWidth={2} />
-        </div>
-        <div className="flex-1">
-          <p className="text-sm font-medium text-ink">
-            Recordatorio activo
-          </p>
-        </div>
+        <p className="flex-1 text-sm font-medium text-ink">
+          Recordatorio activo
+        </p>
         <button
           type="button"
           onClick={onToggle}
-          className="text-xs font-medium px-2 py-1 rounded-md transition-colors text-ink/50 hover:text-ink hover:bg-ink/10"
+          className="text-meta font-medium px-2 py-1 rounded-lg transition-opacity text-ink/70 active:opacity-60"
         >
           Desactivar
         </button>
       </div>
-      <div className="rounded-lg border overflow-hidden border-ink/15 bg-field/60">
+      <div className="rounded-lg border overflow-hidden border-ink/20 bg-field">
         <input
           type="time"
           value={time}
           onChange={e => onTimeChange(e.target.value)}
+          aria-label="Hora del recordatorio"
           className="w-full px-3 py-2 text-sm border-none bg-transparent text-ink"
         />
       </div>
@@ -137,11 +129,7 @@ function ConfirmStep({
 }): React.ReactElement {
   return (
     <div className="space-y-4">
-      {error && (
-        <div className="p-3 rounded-lg bg-danger/10">
-          <p className="text-sm text-danger font-medium">{error}</p>
-        </div>
-      )}
+      {error && <FormError message={error} />}
 
       <PreviewCard form={form} />
 
@@ -152,17 +140,17 @@ function ConfirmStep({
         onTimeChange={val => onChange('reminderTime', val)}
       />
 
-      <div className="p-4 rounded-lg border bg-ink/5 border-ink/20">
+      <div className="border-t border-ink/10 pt-4">
         <label className="flex items-center gap-3 cursor-pointer text-ink">
           <input
             type="checkbox"
             checked={form.hasProgression}
             onChange={e => onChange('hasProgression', e.target.checked)}
-            className="w-4 h-4 cursor-pointer"
+            className="w-5 h-5 cursor-pointer accent-ink"
           />
           <span className="text-sm font-medium">Activar progresión de niveles</span>
         </label>
-        <p className="text-xs mt-2 text-ink/60">
+        <p className="text-meta mt-2 text-ink/60">
           Divide este hábito en 2-10 niveles progresivos para aumentar la dificultad con el tiempo
         </p>
       </div>
@@ -171,9 +159,7 @@ function ConfirmStep({
         type="button"
         onClick={onSubmit}
         disabled={submitting}
-        className={`w-full py-3 rounded-lg text-sm font-semibold transition-all ${
-          submitting ? 'opacity-50 cursor-not-allowed' : 'hover:opacity-90 active:scale-[0.98]'
-        } bg-ink text-canvas`}
+        className="w-full py-3 rounded-lg text-sm font-semibold transition-opacity bg-ink text-canvas active:opacity-60 disabled:opacity-40 disabled:cursor-not-allowed"
       >
         {submitting ? 'Guardando...' : mode === 'create' ? 'Crear hábito' : 'Guardar cambios'}
       </button>

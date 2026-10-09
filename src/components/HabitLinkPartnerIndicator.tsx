@@ -1,6 +1,6 @@
 'use client';
 
-import { Check, X, Link2 } from 'lucide-react';
+import { Check } from 'lucide-react';
 import type { HabitLink } from '@/hooks/useHabitLinks';
 
 interface HabitLinkPartnerIndicatorProps {
@@ -18,13 +18,15 @@ export default function HabitLinkPartnerIndicator({
   const completedToday = link.partner_completed_today;
 
   return (
-    <div className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-[11px] bg-ink/5 text-ink/70">
-      <Link2 className="w-3 h-3 flex-shrink-0 opacity-50" strokeWidth={2} />
+    <div className="flex items-center gap-2 py-1.5 text-meta text-ink/70">
       <span className="truncate flex-1 min-w-0">{partnerName}</span>
       {completedToday ? (
-        <Check className="w-3.5 h-3.5 flex-shrink-0 text-success" strokeWidth={2.5} />
+        <span className="flex items-center gap-1 flex-shrink-0 text-ink">
+          <Check className="w-3.5 h-3.5" strokeWidth={1.5} />
+          Hoy
+        </span>
       ) : (
-        <X className="w-3.5 h-3.5 flex-shrink-0 opacity-30" strokeWidth={2.5} />
+        <span className="flex-shrink-0 text-ink/60">Pendiente</span>
       )}
     </div>
   );

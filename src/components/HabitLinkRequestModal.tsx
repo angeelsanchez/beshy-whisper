@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { X, Link2, Loader2 } from 'lucide-react';
+import { X, Loader2, CircleAlert } from 'lucide-react';
 import type { Habit } from '@/hooks/useHabits';
 import Avatar from '@/components/Avatar';
 import AppIcon from '@/components/AppIcon';
@@ -97,7 +97,7 @@ export default function HabitLinkRequestModal({
 
   const bg = 'bg-canvas';
   const text = 'text-ink';
-  const inputBg = 'bg-field border-ink/20';
+  const inputBg = 'bg-field border-ink/20 placeholder:text-ink/60';
 
   const handleSubmit = async (): Promise<void> => {
     if (!selectedUser || !selectedHabitId) return;
@@ -128,29 +128,23 @@ export default function HabitLinkRequestModal({
 
   return (
     <>
-      <div className="fixed inset-0 bg-black/50 z-40" onClick={handleClose} />
-      <div className={`fixed inset-x-4 top-1/2 -translate-y-1/2 max-w-md mx-auto z-50 rounded-xl shadow-xl p-5 ${bg} ${text}`}>
+      <div className="fixed inset-0 bg-black/50 z-40" onClick={handleClose} aria-hidden="true" />
+      <div className={`fixed inset-x-4 top-1/2 -translate-y-1/2 max-w-md mx-auto z-50 rounded-xl shadow-sheet p-5 ${bg} ${text}`}>
         <div className="flex items-center justify-between mb-4">
-          <h3 className="text-sm font-bold flex items-center gap-2">
-            <Link2 className="w-4 h-4" strokeWidth={2} />
+          <h3 className="text-heading font-semibold">
             Vincular hábito
           </h3>
-          <button onClick={handleClose} className="p-1 rounded-lg hover:opacity-70">
-            <X className="w-4 h-4" strokeWidth={2} />
+          <button onClick={handleClose} className="p-1 rounded-lg transition-opacity active:opacity-60" aria-label="Cerrar">
+            <X className="w-5 h-5" strokeWidth={1.5} />
           </button>
         </div>
 
         {preSelectedHabit && (
-          <div className="flex items-center gap-2 p-2.5 mb-4 rounded-lg bg-ink/5">
-            <div
-              className="w-6 h-6 rounded-md flex items-center justify-center"
-              style={{ backgroundColor: preSelectedHabit.color }}
-            >
-              {preSelectedHabit.icon && (
-                <AppIcon identifier={preSelectedHabit.icon} className="w-3.5 h-3.5 text-white" />
-              )}
-            </div>
-            <span className="text-xs font-medium">{preSelectedHabit.name}</span>
+          <div className="flex items-center gap-2 p-2.5 mb-4 rounded-lg border border-ink/10">
+            {preSelectedHabit.icon && (
+              <AppIcon identifier={preSelectedHabit.icon} className="w-[18px] h-[18px] flex-shrink-0" />
+            )}
+            <span className="text-sm font-medium">{preSelectedHabit.name}</span>
           </div>
         )}
 
@@ -162,12 +156,12 @@ export default function HabitLinkRequestModal({
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Buscar usuario por nombre o alias..."
-                className={`w-full text-xs p-2.5 rounded-lg border ${inputBg} ${text}`}
+                className={`w-full text-sm p-2.5 rounded-lg border ${inputBg} ${text}`}
                 autoFocus
               />
               {searching && (
                 <div className="flex items-center justify-center py-2">
-                  <Loader2 className="w-4 h-4 animate-spin opacity-50" />
+                  <Loader2 className="w-4 h-4 animate-spin text-ink/60" strokeWidth={1.5} />
                 </div>
               )}
             </div>
@@ -177,20 +171,20 @@ export default function HabitLinkRequestModal({
                 <button
                   key={user.id}
                   onClick={() => setSelectedUser(user)}
-                  className="flex items-center gap-2.5 w-full p-2.5 rounded-lg text-left text-xs transition-all hover:bg-ink/8"
+                  className="flex items-center gap-2.5 w-full p-2.5 rounded-lg text-left text-sm transition-colors hover:bg-ink/5 active:opacity-60"
                 >
                   <Avatar src={user.profile_photo_url} name={user.name || user.alias} size="sm" />
                   <div className="flex-1 min-w-0">
                     <span className="font-medium block truncate">{user.name || user.alias}</span>
-                    <span className="opacity-50 block truncate">{user.alias}</span>
+                    <span className="text-meta text-ink/60 block truncate">{user.alias}</span>
                   </div>
                 </button>
               ))}
               {searchResults.length === 0 && searchQuery.length >= MIN_SEARCH_LENGTH && !searching && (
-                <p className="text-center text-xs opacity-50 py-4">No se encontraron usuarios</p>
+                <p className="text-center text-meta text-ink/60 py-4">No se encontraron usuarios</p>
               )}
               {searchQuery.length > 0 && searchQuery.length < MIN_SEARCH_LENGTH && (
-                <p className="text-center text-xs opacity-50 py-4">Escribe al menos {MIN_SEARCH_LENGTH} caracteres</p>
+                <p className="text-center text-meta text-ink/60 py-4">Escribe al menos {MIN_SEARCH_LENGTH} caracteres</p>
               )}
             </div>
           </div>
@@ -198,10 +192,10 @@ export default function HabitLinkRequestModal({
           <div className="space-y-3">
             <div className="flex items-center gap-2 p-2.5 rounded-lg bg-ink/5">
               <Avatar src={selectedUser.profile_photo_url} name={selectedUser.name || selectedUser.alias} size="sm" />
-              <span className="text-xs font-medium flex-1">{selectedUser.name || selectedUser.alias}</span>
+              <span className="text-sm font-medium flex-1">{selectedUser.name || selectedUser.alias}</span>
               <button
                 onClick={() => setSelectedUser(null)}
-                className="text-[10px] opacity-50 hover:opacity-80"
+                className="text-meta text-ink/60 transition-opacity active:opacity-60"
               >
                 Cambiar
               </button>
@@ -209,14 +203,14 @@ export default function HabitLinkRequestModal({
 
             {!preSelectedHabitId && (
               <div>
-                <label htmlFor="link-habit-select" className="text-[11px] font-medium mb-1 block opacity-70">
+                <label htmlFor="link-habit-select" className="text-meta font-medium mb-1 block text-ink/70">
                   Tu hábito a vincular
                 </label>
                 <select
                   id="link-habit-select"
                   value={selectedHabitId}
                   onChange={(e) => setSelectedHabitId(e.target.value)}
-                  className={`w-full text-xs p-2.5 rounded-lg border ${inputBg} ${text}`}
+                  className={`w-full text-sm p-2.5 rounded-lg border ${inputBg} ${text}`}
                 >
                   <option value="">Selecciona un hábito...</option>
                   {myHabits.map(h => (
@@ -227,7 +221,7 @@ export default function HabitLinkRequestModal({
             )}
 
             <div>
-              <label htmlFor="link-message" className="text-[11px] font-medium mb-1 block opacity-70">
+              <label htmlFor="link-message" className="text-meta font-medium mb-1 block text-ink/70">
                 Mensaje (opcional)
               </label>
               <input
@@ -237,20 +231,23 @@ export default function HabitLinkRequestModal({
                 onChange={(e) => setMessage(e.target.value)}
                 placeholder="Ej: ¿Hacemos gym juntos?"
                 maxLength={200}
-                className={`w-full text-xs p-2.5 rounded-lg border ${inputBg} ${text}`}
+                className={`w-full text-sm p-2.5 rounded-lg border ${inputBg} ${text}`}
               />
             </div>
 
             {error && (
-              <p className="text-xs text-danger">{error}</p>
+              <p role="alert" className="flex items-start gap-2 text-sm font-medium text-ink">
+                <CircleAlert className="w-[18px] h-[18px] flex-shrink-0" strokeWidth={1.5} />
+                {error}
+              </p>
             )}
 
             <button
               onClick={handleSubmit}
               disabled={submitting || !selectedHabitId}
-              className="w-full py-2.5 rounded-lg text-xs font-bold transition-all bg-ink text-canvas disabled:opacity-40 flex items-center justify-center gap-2"
+              className="w-full py-2.5 rounded-lg text-sm font-semibold transition-opacity bg-ink text-canvas active:opacity-60 disabled:opacity-40 flex items-center justify-center gap-2"
             >
-              {submitting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Link2 className="w-3.5 h-3.5" />}
+              {submitting && <Loader2 className="w-4 h-4 animate-spin" strokeWidth={1.5} />}
               Enviar solicitud
             </button>
           </div>

@@ -1,6 +1,9 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { X, CircleAlert } from 'lucide-react';
+import ChoiceChip from '@/components/habit-wizard/ChoiceChip';
+import { DEFAULT_HABIT_COLOR } from '@/components/habit-wizard/constants';
 
 interface HabitFormData {
   name: string;
@@ -23,12 +26,6 @@ interface HabitFormProps {
   mode: 'create' | 'edit';
 }
 
-const PRESET_COLORS = [
-  '#4A2E1B', '#8B5E3C', '#A0522D', '#CD853F',
-  '#2E7D32', '#1565C0', '#6A1B9A', '#C62828',
-  '#EF6C00', '#00838F', '#4E342E', '#37474F',
-];
-
 const DAY_LABELS = ['D', 'L', 'M', 'X', 'J', 'V', 'S'] as const;
 const ALL_DAYS = [0, 1, 2, 3, 4, 5, 6];
 const WEEKDAYS = [1, 2, 3, 4, 5];
@@ -37,7 +34,7 @@ export default function HabitForm({ isOpen, onClose, onSubmit, onDelete, initial
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [targetDays, setTargetDays] = useState<number[]>(ALL_DAYS);
-  const [color, setColor] = useState('#4A2E1B');
+  const [color, setColor] = useState(DEFAULT_HABIT_COLOR);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [showConfirmDelete, setShowConfirmDelete] = useState(false);
@@ -60,7 +57,7 @@ export default function HabitForm({ isOpen, onClose, onSubmit, onDelete, initial
       setName('');
       setDescription('');
       setTargetDays(ALL_DAYS);
-      setColor('#4A2E1B');
+      setColor(DEFAULT_HABIT_COLOR);
       setError(null);
       setShowConfirmDelete(false);
       setDeleting(false);
@@ -139,25 +136,26 @@ export default function HabitForm({ isOpen, onClose, onSubmit, onDelete, initial
   return (
     <>
       <button type="button" aria-label="Cerrar" className="fixed inset-0 bg-black/50 z-40 cursor-default" onClick={onClose} />
-      <div className="fixed inset-x-4 top-1/2 -translate-y-1/2 max-w-md mx-auto max-h-[85vh] rounded-xl shadow-xl z-50 flex flex-col bg-canvas">
+      <div className="fixed inset-x-4 top-1/2 -translate-y-1/2 max-w-md mx-auto max-h-[85vh] rounded-xl shadow-sheet z-50 flex flex-col bg-canvas">
         <div className="flex items-center justify-between p-4 border-b flex-shrink-0 border-ink/10">
-          <h3 className="font-bold text-lg text-ink">
+          <h3 className="text-heading font-semibold text-ink">
             {mode === 'create' ? 'Nuevo hábito' : 'Editar hábito'}
           </h3>
           <button
             onClick={onClose}
-            className="p-2 rounded-full transition-colors hover:bg-ink/10 text-ink"
+            className="p-2 rounded-lg transition-opacity active:opacity-60 text-ink"
             aria-label="Cerrar"
           >
-            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor" viewBox="0 0 16 16">
-              <path d="M4.646 4.646a.5.5 0 0 1 .708 0L8 7.293l2.646-2.647a.5.5 0 0 1 .708.708L8.707 8l2.647 2.646a.5.5 0 0 1-.708.708L8 8.707l-2.646 2.647a.5.5 0 0 1-.708-.708L7.293 8 4.646 5.354a.5.5 0 0 1 0-.708z"/>
-            </svg>
+            <X className="w-5 h-5" strokeWidth={1.5} />
           </button>
         </div>
 
         <form onSubmit={handleSubmit} className="p-4 space-y-4 overflow-y-auto flex-1 min-h-0">
           {error && (
-            <p className="text-sm text-danger font-medium">{error}</p>
+            <p role="alert" className="flex items-start gap-2 text-sm font-medium text-ink">
+              <CircleAlert className="w-[18px] h-[18px] flex-shrink-0" strokeWidth={1.5} />
+              {error}
+            </p>
           )}
 
           <div>
@@ -170,7 +168,7 @@ export default function HabitForm({ isOpen, onClose, onSubmit, onDelete, initial
               onChange={e => setName(e.target.value)}
               maxLength={100}
               placeholder="Ej: Leer 20 minutos"
-              className="w-full px-3 py-2 rounded-lg border text-sm border-ink/20 text-ink placeholder:text-ink/40 bg-field/60"
+              className="w-full px-3 py-2 rounded-lg border text-sm border-ink/20 text-ink placeholder:text-ink/60 bg-field"
               autoFocus
             />
           </div>
@@ -185,7 +183,7 @@ export default function HabitForm({ isOpen, onClose, onSubmit, onDelete, initial
               onChange={e => setDescription(e.target.value)}
               maxLength={500}
               placeholder="Descripción opcional"
-              className="w-full px-3 py-2 rounded-lg border text-sm border-ink/20 text-ink placeholder:text-ink/40 bg-field/60"
+              className="w-full px-3 py-2 rounded-lg border text-sm border-ink/20 text-ink placeholder:text-ink/60 bg-field"
             />
           </div>
 
@@ -194,82 +192,31 @@ export default function HabitForm({ isOpen, onClose, onSubmit, onDelete, initial
               Días
             </label>
             <div className="flex gap-1.5 mb-2">
-              {DAY_LABELS.map((label, dayIndex) => {
-                const isSelected = targetDays.includes(dayIndex);
-                return (
-                  <button
-                    key={dayIndex}
-                    type="button"
-                    onClick={() => toggleDay(dayIndex)}
-                    className={`flex-1 py-2 rounded-lg text-xs font-semibold transition-all ${
-                      isSelected
-                        ? 'bg-ink text-canvas'
-                        : 'bg-ink/10 text-ink/50'
-                    }`}
-                  >
-                    {label}
-                  </button>
-                );
-              })}
+              {DAY_LABELS.map((label, dayIndex) => (
+                <ChoiceChip
+                  key={dayIndex}
+                  selected={targetDays.includes(dayIndex)}
+                  onClick={() => toggleDay(dayIndex)}
+                  className="flex-1 py-2"
+                >
+                  {label}
+                </ChoiceChip>
+              ))}
             </div>
             <div className="flex gap-2">
-              <button
-                type="button"
-                onClick={() => setPreset(ALL_DAYS)}
-                className={`px-3 py-1 rounded-md text-xs font-medium transition-colors ${
-                  arraysEqual(targetDays, ALL_DAYS)
-                    ? 'bg-ink/20 text-ink'
-                    : 'bg-ink/5 text-ink/60 hover:bg-ink/10'
-                }`}
-              >
+              <ChoiceChip selected={arraysEqual(targetDays, ALL_DAYS)} onClick={() => setPreset(ALL_DAYS)}>
                 Todos
-              </button>
-              <button
-                type="button"
-                onClick={() => setPreset(WEEKDAYS)}
-                className={`px-3 py-1 rounded-md text-xs font-medium transition-colors ${
-                  arraysEqual(targetDays, WEEKDAYS)
-                    ? 'bg-ink/20 text-ink'
-                    : 'bg-ink/5 text-ink/60 hover:bg-ink/10'
-                }`}
-              >
+              </ChoiceChip>
+              <ChoiceChip selected={arraysEqual(targetDays, WEEKDAYS)} onClick={() => setPreset(WEEKDAYS)}>
                 L-V
-              </button>
-            </div>
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium mb-2 text-ink">
-              Color
-            </label>
-            <div className="flex flex-wrap gap-2">
-              {PRESET_COLORS.map(c => (
-                <button
-                  key={c}
-                  type="button"
-                  onClick={() => setColor(c)}
-                  className={`w-7 h-7 rounded-full transition-all ${
-                    color === c ? 'scale-110' : 'hover:scale-110'
-                  }`}
-                  style={{
-                    backgroundColor: c,
-                    outline: color === c ? `2px solid ${c}` : 'none',
-                    outlineOffset: '3px',
-                  }}
-                  aria-label={`Color ${c}`}
-                />
-              ))}
+              </ChoiceChip>
             </div>
           </div>
 
           <button
             type="submit"
             disabled={submitting || !name.trim()}
-            className={`w-full py-2.5 rounded-lg text-sm font-semibold transition-all ${
-              submitting || !name.trim()
-                ? 'opacity-50 cursor-not-allowed'
-                : 'hover:opacity-90 active:scale-[0.98]'
-            } bg-ink text-canvas`}
+            className="w-full py-2.5 rounded-lg text-sm font-semibold transition-opacity bg-ink text-canvas active:opacity-60 disabled:opacity-40 disabled:cursor-not-allowed"
           >
             {submitting ? 'Guardando...' : mode === 'create' ? 'Crear hábito' : 'Guardar cambios'}
           </button>
@@ -282,7 +229,7 @@ export default function HabitForm({ isOpen, onClose, onSubmit, onDelete, initial
                     type="button"
                     onClick={() => setShowConfirmDelete(false)}
                     disabled={deleting}
-                    className="flex-1 py-2 rounded-lg text-sm font-medium bg-ink/10 text-ink"
+                    className="flex-1 py-2 rounded-lg text-sm font-medium text-ink/70 transition-opacity active:opacity-60"
                   >
                     Cancelar
                   </button>
@@ -290,9 +237,7 @@ export default function HabitForm({ isOpen, onClose, onSubmit, onDelete, initial
                     type="button"
                     onClick={handleDelete}
                     disabled={deleting}
-                    className={`flex-1 py-2 rounded-lg text-sm font-medium bg-danger-solid text-white ${
-                      deleting ? 'opacity-50 cursor-not-allowed' : ''
-                    }`}
+                    className="flex-1 py-2 rounded-lg border border-ink text-sm font-medium text-ink transition-opacity active:opacity-60 disabled:opacity-40 disabled:cursor-not-allowed"
                   >
                     {deleting ? 'Eliminando...' : 'Confirmar'}
                   </button>
@@ -301,7 +246,7 @@ export default function HabitForm({ isOpen, onClose, onSubmit, onDelete, initial
                 <button
                   type="button"
                   onClick={handleDelete}
-                  className="w-full py-2 rounded-lg text-sm font-medium text-danger bg-danger/10 hover:bg-danger/20 transition-colors"
+                  className="w-full py-2 rounded-lg border border-ink text-sm font-medium text-ink transition-opacity active:opacity-60"
                 >
                   Eliminar hábito
                 </button>

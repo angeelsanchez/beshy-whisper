@@ -18,8 +18,7 @@ export default function CommunityTab(): React.ReactElement {
   const [showToast, setShowToast] = useState(false);
   const [toastMessage, setToastMessage] = useState('');
 
-  const textColor = 'text-ink';
-  const subtextColor = 'text-ink/50';
+  const subtextColor = 'text-ink/60';
 
   const showToastMsg = useCallback((message: string) => {
     setToastMessage(message);
@@ -53,11 +52,11 @@ export default function CommunityTab(): React.ReactElement {
 
   return (
     <>
-      <div className="space-y-4">
+      <div className="space-y-6">
         {hasJoined && (
           <section>
-            <h2 className={`text-sm font-semibold mb-2 ${textColor}`}>
-              Mis Iniciativas
+            <h2 className="text-heading font-semibold mb-2 text-ink">
+              Mis iniciativas
             </h2>
             <div className="space-y-2">
               {joinedInitiatives.map(initiative => (
@@ -76,7 +75,7 @@ export default function CommunityTab(): React.ReactElement {
 
         {hasAvailable && (
           <section>
-            <h2 className={`text-sm font-semibold mb-2 ${textColor}`}>
+            <h2 className="text-heading font-semibold mb-2 text-ink">
               Descubrir
             </h2>
             <InitiativeDiscoverList
@@ -91,7 +90,8 @@ export default function CommunityTab(): React.ReactElement {
       {showToast && (
         <div
           style={{ top: 'calc(env(safe-area-inset-top, 0px) + 1rem)' }}
-          className="fixed left-1/2 transform -translate-x-1/2 bg-[#4A2E1B] text-[#F5F0E1] px-6 py-3 rounded-lg shadow-lg opacity-90 z-[70]"
+          role="status"
+          className="fixed left-1/2 -translate-x-1/2 bg-ink text-canvas px-6 py-3 rounded-lg text-sm z-[70]"
         >
           {toastMessage}
         </div>

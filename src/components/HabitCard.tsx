@@ -1,15 +1,14 @@
 'use client';
 
 import { HabitStatData } from '@/hooks/useHabitStats';
-import { Flame, Link2, Play, Square } from 'lucide-react';
+import { Link2, Play, Square } from 'lucide-react';
+import HabitCheck from '@/components/HabitCheck';
 import AppIcon from '@/components/AppIcon';
-import { useTheme } from '@/context/ThemeContext';
 
 interface HabitCardProps {
   readonly habit: {
     readonly id: string;
     readonly name: string;
-    readonly color: string;
     readonly frequency_mode: 'specific_days' | 'weekly_count';
     readonly target_days: number[];
     readonly weekly_target: number | null;
@@ -34,96 +33,53 @@ interface HabitCardProps {
   readonly onEdit: () => void;
 }
 
-function getConsistencyStyle(
-  completionRate: number,
-  totalReps: number,
-  isDay: boolean,
-): { borderClass: string; opacityClass: string } {
-  if (totalReps === 0) return { borderClass: '', opacityClass: '' };
+const SECONDS_PER_MINUTE = 60;
+const STAT_SEPARATOR = ' · ';
 
-  if (completionRate >= 80) {
-    return {
-      borderClass: isDay ? 'border-l-4 border-l-green-600/40' : 'border-l-4 border-l-green-400/40',
-      opacityClass: '',
-    };
-  }
-
-  if (completionRate < 50) {
-    return {
-      borderClass: isDay ? 'border-l-4 border-l-amber-500/40' : 'border-l-4 border-l-amber-400/40',
-      opacityClass: 'opacity-75',
-    };
-  }
-
-  return { borderClass: '', opacityClass: '' };
-}
-
-function getMilestoneIcon(milestone: string | null): string | null {
-  if (milestone === '66_reps') return '★';
-  if (milestone === '21_reps') return '◆';
+function getMilestoneLabel(milestone: string | null): string | null {
+  if (milestone === '66_reps') return '66 repeticiones';
+  if (milestone === '21_reps') return '21 repeticiones';
   return null;
 }
 
-function BinaryToggle({
-  isCompleted,
-  toggling,
-  color,
-  onToggle,
-}: {
-  readonly isCompleted: boolean;
-  readonly toggling: boolean;
-  readonly color: string;
-  readonly onToggle: () => void;
-}): React.ReactElement {
-  const uncheckedBorder = 'border-ink/30 hover:border-ink/60';
-  const borderCls = isCompleted ? 'border-transparent' : uncheckedBorder;
+function formatStreak(days: number): string {
+  return `Racha: ${days} ${days === 1 ? 'día' : 'días'}`;
+}
 
+function ProgressBar({ percent }: { readonly percent: number }): React.ReactElement {
   return (
-    <button
-      onClick={onToggle}
-      disabled={toggling}
-      className={`w-7 h-7 rounded-lg border-2 flex items-center justify-center transition-all duration-200 flex-shrink-0 ${
-        toggling ? 'opacity-50 cursor-not-allowed' : 'active:scale-90'
-      } ${borderCls}`}
-      style={isCompleted ? { backgroundColor: color } : undefined}
-      aria-label={isCompleted ? 'Desmarcar hábito' : 'Completar hábito'}
-    >
-      {isCompleted && (
-        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="white" viewBox="0 0 16 16">
-          <path d="M13.854 3.646a.5.5 0 0 1 0 .708l-7 7a.5.5 0 0 1-.708 0l-3.5-3.5a.5.5 0 1 1 .708-.708L6.5 10.293l6.646-6.647a.5.5 0 0 1 .708 0z"/>
-        </svg>
-      )}
-    </button>
+    <div className="flex-1 h-1.5 rounded-full overflow-hidden bg-ink/10">
+      <div
+        className="h-full rounded-full bg-ink transition-[width] duration-200 motion-reduce:transition-none"
+        style={{ width: `${percent}%` }}
+      />
+    </div>
   );
 }
+
+const STEP_BUTTON_CLASS =
+  'w-8 h-8 rounded-lg border border-ink/20 flex items-center justify-center text-sm font-medium text-ink transition-opacity active:opacity-60 disabled:opacity-40';
 
 function QuantityControls({
   currentValue,
   targetValue,
   unit,
-  color,
   toggling,
   onIncrement,
 }: {
   readonly currentValue: number;
   readonly targetValue: number;
   readonly unit: string;
-  readonly color: string;
   readonly toggling: boolean;
   readonly onIncrement: (amount: number) => void;
 }): React.ReactElement {
   const progressPct = Math.min((currentValue / Math.max(targetValue, 1)) * 100, 100);
 
   return (
-    <div className="flex items-center gap-2 mt-1.5">
+    <div className="flex items-center gap-3 mt-2">
       <div className="flex-1 flex items-center gap-2 min-w-0">
-        <div className="flex-1 h-1.5 rounded-full overflow-hidden bg-ink/10">
-          <div
-            className="h-full rounded-full transition-all duration-300"
-            style={{ width: `${progressPct}%`, backgroundColor: color }}
-          />
-        </div>
-        <span className="text-[10px] tabular-nums flex-shrink-0 text-ink/50">
+        <ProgressBar percent={progressPct} />
+        <span className="text-meta tabular-nums flex-shrink-0 text-ink/60">
           {currentValue}/{targetValue} {unit}
         </span>
       </div>
@@ -132,11 +88,7 @@ function QuantityControls({
         <button
           onClick={() => onIncrement(-1)}
           disabled={toggling || currentValue <= 0}
-          className={`w-7 h-7 rounded-lg flex items-center justify-center text-sm font-bold transition-all ${
-            toggling || currentValue <= 0
-              ? 'opacity-30 cursor-not-allowed'
-              : 'active:scale-90'
-          } bg-ink/10 text-ink`}
+          className={STEP_BUTTON_CLASS}
           aria-label="Decrementar"
         >
           −
@@ -144,9 +96,7 @@ function QuantityControls({
         <button
           onClick={() => onIncrement(1)}
           disabled={toggling}
-          className={`w-7 h-7 rounded-lg flex items-center justify-center text-sm font-bold transition-all ${
-            toggling ? 'opacity-30 cursor-not-allowed' : 'active:scale-90'
-          } bg-ink/10 text-ink`}
+          className={STEP_BUTTON_CLASS}
           aria-label="Incrementar"
         >
           +
@@ -157,8 +107,8 @@ function QuantityControls({
 }
 
 function formatTimerDisplay(totalSeconds: number): string {
-  const mins = Math.floor(totalSeconds / 60);
-  const secs = totalSeconds % 60;
+  const mins = Math.floor(totalSeconds / SECONDS_PER_MINUTE);
+  const secs = totalSeconds % SECONDS_PER_MINUTE;
   return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
 }
 
@@ -166,7 +116,6 @@ function TimerControls({
   currentValue,
   targetValue,
   unit,
-  color,
   isRunning,
   elapsedSeconds,
   onStart,
@@ -175,78 +124,68 @@ function TimerControls({
   readonly currentValue: number;
   readonly targetValue: number;
   readonly unit: string;
-  readonly color: string;
   readonly isRunning: boolean;
   readonly elapsedSeconds: number;
   readonly onStart: () => void;
   readonly onStop: () => void;
 }): React.ReactElement {
-  const elapsedMinutes = Math.floor(elapsedSeconds / 60);
+  const elapsedMinutes = Math.floor(elapsedSeconds / SECONDS_PER_MINUTE);
   const displayValue = currentValue + elapsedMinutes;
   const progressPct = Math.min((displayValue / Math.max(targetValue, 1)) * 100, 100);
 
   return (
-    <div className="flex items-center gap-2 mt-1.5">
+    <div className="flex items-center gap-3 mt-2">
       <div className="flex-1 flex items-center gap-2 min-w-0">
-        <div className="flex-1 h-1.5 rounded-full overflow-hidden bg-ink/10">
-          <div
-            className="h-full rounded-full transition-all duration-300"
-            style={{ width: `${progressPct}%`, backgroundColor: color }}
-          />
-        </div>
-        <span className="text-[10px] tabular-nums flex-shrink-0 text-ink/50">
+        <ProgressBar percent={progressPct} />
+        <span className="text-meta tabular-nums flex-shrink-0 text-ink/60">
           {displayValue}/{targetValue} {unit}
         </span>
       </div>
 
-      <div className="flex items-center gap-1.5 flex-shrink-0">
+      <div className="flex items-center gap-2 flex-shrink-0">
         {isRunning && (
-          <span className="text-xs font-mono tabular-nums text-ink/70">
+          <span className="text-meta font-mono tabular-nums text-ink/70">
             {formatTimerDisplay(elapsedSeconds)}
           </span>
         )}
         <button
           onClick={isRunning ? onStop : onStart}
-          className={`w-7 h-7 rounded-lg flex items-center justify-center text-sm transition-all active:scale-90 ${
-            isRunning
-              ? 'bg-danger/20 text-danger'
-              : 'bg-ink/10 text-ink'
-          }`}
+          className={`${STEP_BUTTON_CLASS} ${isRunning ? 'bg-ink text-canvas border-ink' : ''}`}
           aria-label={isRunning ? 'Detener temporizador' : 'Iniciar temporizador'}
         >
-          {isRunning ? <Square className="w-3 h-3" fill="currentColor" /> : <Play className="w-3 h-3" fill="currentColor" />}
+          {isRunning
+            ? <Square className="w-3.5 h-3.5" fill="currentColor" strokeWidth={1.5} />
+            : <Play className="w-3.5 h-3.5" fill="currentColor" strokeWidth={1.5} />}
         </button>
       </div>
     </div>
   );
 }
 
-function StatsDisplay({
-  completionRate,
-  currentStreak,
+function buildMetaLine({
+  stat,
+  isWeeklyCount,
+  weeklyTarget,
+  weekCompletionCount,
 }: {
-  readonly completionRate: number;
-  readonly currentStreak: number;
-}): React.ReactElement {
-  return (
-    <div className="flex items-center gap-2.5 flex-shrink-0 text-[11px] tabular-nums text-ink/50">
-      <span>{completionRate}%</span>
-      {currentStreak > 0 && (
-        <span className="flex items-center gap-0.5">
-          <Flame className="w-3.5 h-3.5 text-accent" strokeWidth={2} />
-          {currentStreak}
-        </span>
-      )}
-    </div>
-  );
-}
-
-function HabitIcon({ icon, fallback }: { readonly icon: string | null; readonly fallback: string }): React.ReactElement {
-  return (
-    <span className="flex-shrink-0 w-7 flex items-center justify-center">
-      <AppIcon identifier={icon ?? fallback} type="habit" className="w-5 h-5" />
-    </span>
-  );
+  readonly stat?: HabitStatData;
+  readonly isWeeklyCount: boolean;
+  readonly weeklyTarget: number | null;
+  readonly weekCompletionCount?: number;
+}): string {
+  const parts: string[] = [];
+  if (isWeeklyCount && weeklyTarget !== null) {
+    parts.push(`${weekCompletionCount ?? 0}/${weeklyTarget} sem`);
+  }
+  parts.push(`${stat?.completionRateWeekly ?? 0}%`);
+  const streak = stat?.currentStreak ?? 0;
+  if (streak > 0) parts.push(formatStreak(streak));
+  if (stat?.hasProgression && stat.currentLevel !== null && stat.maxLevel !== null) {
+    parts.push(`Nivel ${stat.currentLevel}/${stat.maxLevel}`);
+  }
+  const milestone = getMilestoneLabel(stat?.milestone ?? null);
+  if (milestone) parts.push(milestone);
+  return parts.join(STAT_SEPARATOR);
 }
 
 export default function HabitCard({
@@ -266,93 +205,63 @@ export default function HabitCard({
   onTimerStop,
   onEdit,
 }: HabitCardProps): React.ReactElement {
-  const { isDay } = useTheme();
-  const completionRate = stat?.completionRateWeekly ?? 0;
-  const currentStreak = stat?.currentStreak ?? 0;
-  const totalReps = stat?.totalRepetitions ?? 0;
-  const milestone = stat?.milestone ?? null;
-  const milestoneIcon = getMilestoneIcon(milestone);
-  const { borderClass, opacityClass } = getConsistencyStyle(completionRate, totalReps, isDay);
   const isBinary = habit.tracking_type === 'binary';
   const isTimer = habit.tracking_type === 'timer';
   const targetValue = habit.target_value;
   const unit = habit.unit;
   const showValueControls = !isBinary && targetValue !== null && unit !== null;
-  const isWeeklyCount = habit.frequency_mode === 'weekly_count';
+  const iconIdentifier = habit.icon ?? (isTimer ? 'timer' : 'activity');
 
-  const iconFallback = isTimer ? 'timer' : 'activity';
-  const milestoneRing = milestone === '66_reps'
-    ? ('ring-1 ring-accent/40')
-    : '';
+  const metaLine = buildMetaLine({
+    stat,
+    isWeeklyCount: habit.frequency_mode === 'weekly_count',
+    weeklyTarget: habit.weekly_target,
+    weekCompletionCount,
+  });
 
   return (
-    <div
-      className={`p-3 rounded-xl transition-all duration-200 bg-ink/5 ${borderClass} ${opacityClass} ${
-        !isDueToday ? 'opacity-50' : ''
-      } ${milestoneRing}`}
-    >
+    <div className={`py-3 ${isDueToday ? '' : 'opacity-60'}`}>
       <div className="flex items-center gap-3">
         {isBinary ? (
-          <BinaryToggle
-            isCompleted={isCompleted}
-            toggling={toggling}
-            color={habit.color}
-            onToggle={onToggle}
-          />
+          <HabitCheck checked={isCompleted} disabled={toggling} onToggle={onToggle} />
         ) : (
-          <HabitIcon icon={habit.icon} fallback={iconFallback} />
+          <span className="flex-shrink-0 w-9 flex items-center justify-center text-ink">
+            <AppIcon identifier={iconIdentifier} type="habit" className="w-5 h-5" />
+          </span>
         )}
 
         <button
           onClick={onEdit}
-          className="flex-1 min-w-0 text-left text-ink"
+          className="flex-1 min-w-0 text-left text-ink transition-opacity active:opacity-60"
         >
-          <div className="flex items-center gap-1.5">
+          <span className="flex items-center gap-2">
             {isBinary && habit.icon && (
-              <AppIcon identifier={habit.icon} type="habit" className="w-4 h-4 flex-shrink-0" />
+              <AppIcon identifier={habit.icon} type="habit" className="w-[18px] h-[18px] flex-shrink-0" />
             )}
-            <span
-              className={`text-sm font-medium truncate ${isCompleted ? 'line-through opacity-60' : ''}`}
-            >
+            <span className={`text-sm font-medium truncate ${isCompleted ? 'line-through text-ink/60' : ''}`}>
               {habit.name}
             </span>
-            {milestoneIcon && (
-              <span className={`text-xs flex-shrink-0 ${milestone === '66_reps' ? 'text-accent' : 'text-ink/70'}`}>
-                {milestoneIcon}
-              </span>
-            )}
-            {stat?.hasProgression && stat.currentLevel !== null && stat.maxLevel !== null && (
-              <span className="text-[10px] tabular-nums px-1 py-0.5 rounded flex-shrink-0 bg-ink/10 text-ink/80">
-                Lv{stat.currentLevel}/{stat.maxLevel}
-              </span>
-            )}
             {hasActiveLink && (
-              <Link2 className="w-3.5 h-3.5 flex-shrink-0 text-ink/40" strokeWidth={2} />
+              <Link2
+                className="w-3.5 h-3.5 flex-shrink-0 text-ink/60"
+                strokeWidth={1.5}
+                aria-label="Hábito vinculado"
+              />
             )}
-          </div>
+          </span>
+          <span className="block text-meta tabular-nums text-ink/60 truncate">
+            {metaLine}
+          </span>
         </button>
-
-        <div className="flex items-center gap-2 flex-shrink-0">
-          {isWeeklyCount && habit.weekly_target !== null && (
-            <span className="text-[10px] tabular-nums px-1.5 py-0.5 rounded bg-ink/10 text-ink/60">
-              {weekCompletionCount ?? 0}/{habit.weekly_target} sem
-            </span>
-          )}
-          <StatsDisplay
-            completionRate={completionRate}
-            currentStreak={currentStreak}
-          />
-        </div>
       </div>
 
       {showValueControls && (
-        <div className="ml-10">
+        <div className="ml-12">
           {isTimer ? (
             <TimerControls
               currentValue={currentValue}
               targetValue={targetValue}
               unit={unit}
-              color={habit.color}
               isRunning={isTimerRunning}
               elapsedSeconds={elapsedSeconds}
               onStart={onTimerStart ?? (() => {})}
@@ -363,7 +272,6 @@ export default function HabitCard({
               currentValue={currentValue}
               targetValue={targetValue}
               unit={unit}
-              color={habit.color}
               toggling={toggling}
               onIncrement={onIncrement}
             />

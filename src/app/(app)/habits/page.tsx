@@ -12,8 +12,15 @@ import { useHabitLinks, type HabitLink } from '@/hooks/useHabitLinks';
 import CommunityTab from '@/components/CommunityTab';
 import HabitTrackerTab from '@/components/HabitTrackerTab';
 import HabitProgressTab from '@/components/HabitProgressTab';
+import HabitTabs from '@/components/HabitTabs';
 
 type Tab = 'tracker' | 'progress' | 'community';
+
+const TAB_OPTIONS: readonly { readonly value: Tab; readonly label: string }[] = [
+  { value: 'tracker', label: 'Hoy' },
+  { value: 'progress', label: 'Progreso' },
+  { value: 'community', label: 'Comunidad' },
+];
 
 function formatToday(): string {
   const now = new Date();
@@ -192,50 +199,19 @@ export default function HabitsPage(): React.ReactElement | null {
     return null;
   }
 
-  const tabActiveClass = 'bg-ink/10 text-ink';
-  const tabInactiveClass = 'text-ink/50';
-
   return (
     <div className="min-h-screen pb-24 lg:pb-8 lg:pl-20 bg-canvas">
       <div className="max-w-lg mx-auto px-4 pt-6 space-y-4">
-        <div className="flex items-center justify-between">
-          <h1 className="text-title font-bold text-ink">
-            Hábitos
-          </h1>
-        </div>
+        <h1 className="text-title font-semibold text-ink">
+          Hábitos
+        </h1>
 
-        <div className="flex gap-1 p-1 rounded-xl bg-black/5" role="tablist" aria-label="Secciones de hábitos">
-          <button
-            role="tab"
-            aria-selected={activeTab === 'tracker'}
-            onClick={() => setActiveTab('tracker')}
-            className={`flex-1 py-2 px-3 rounded-lg text-sm font-medium transition-all ${
-              activeTab === 'tracker' ? tabActiveClass : tabInactiveClass
-            }`}
-          >
-            Tracker
-          </button>
-          <button
-            role="tab"
-            aria-selected={activeTab === 'progress'}
-            onClick={() => setActiveTab('progress')}
-            className={`flex-1 py-2 px-3 rounded-lg text-sm font-medium transition-all ${
-              activeTab === 'progress' ? tabActiveClass : tabInactiveClass
-            }`}
-          >
-            Progreso
-          </button>
-          <button
-            role="tab"
-            aria-selected={activeTab === 'community'}
-            onClick={() => setActiveTab('community')}
-            className={`flex-1 py-2 px-3 rounded-lg text-sm font-medium transition-all ${
-              activeTab === 'community' ? tabActiveClass : tabInactiveClass
-            }`}
-          >
-            Comunidad
-          </button>
-        </div>
+        <HabitTabs
+          options={TAB_OPTIONS}
+          value={activeTab}
+          onChange={setActiveTab}
+          ariaLabel="Secciones de hábitos"
+        />
 
         {renderTabContent({
           activeTab,
@@ -265,7 +241,8 @@ export default function HabitsPage(): React.ReactElement | null {
       {showToast && (
         <div
           style={{ top: 'calc(env(safe-area-inset-top, 0px) + 1rem)' }}
-          className="fixed left-1/2 transform -translate-x-1/2 bg-[#4A2E1B] text-[#F5F0E1] px-6 py-3 rounded-lg shadow-lg opacity-90 z-[70]"
+          role="status"
+          className="fixed left-1/2 -translate-x-1/2 bg-ink text-canvas px-6 py-3 rounded-lg text-sm z-[70]"
         >
           {toastMessage}
         </div>

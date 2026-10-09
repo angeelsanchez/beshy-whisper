@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { ChevronUp, ChevronDown, Award } from 'lucide-react';
+import { ChevronUp, ChevronDown } from 'lucide-react';
 import { logger } from '@/lib/logger';
 
 interface HabitLevelRowProps {
@@ -29,7 +29,7 @@ export default function HabitLevelRow({
   const canDecrease = currentLevel > 1;
 
   const text = 'text-ink';
-  const muted = 'text-ink/50';
+  const muted = 'text-ink/60';
 
   const handleAdvance = async (): Promise<void> => {
     setAdvancing(true);
@@ -68,13 +68,13 @@ export default function HabitLevelRow({
     }
   };
 
-  const btnBase = `p-1.5 rounded-lg transition-all active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed`;
+  const btnBase = 'p-1.5 rounded-lg border transition-opacity active:opacity-60 disabled:opacity-40 disabled:cursor-not-allowed';
   const btnUp = shouldSuggestAdvance
-    ? ('bg-success/10 text-success hover:bg-success/20')
-    : ('bg-ink/5 text-ink/60 hover:bg-ink/10');
+    ? 'border-ink bg-ink text-canvas'
+    : 'border-ink/20 text-ink/70';
   const btnDown = confirmDecrease
-    ? ('bg-danger/10 text-danger hover:bg-danger/20')
-    : ('bg-ink/5 text-ink/60 hover:bg-ink/10');
+    ? 'border-ink bg-ink/10 text-ink'
+    : 'border-ink/20 text-ink/70';
 
   return (
     <div className="flex items-center gap-2">
@@ -83,12 +83,9 @@ export default function HabitLevelRow({
       </span>
 
       {isMaxLevel ? (
-        <div className="flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] font-medium bg-accent/10 text-accent">
-          <Award className="w-3 h-3" strokeWidth={2} />
-          Máx
-        </div>
+        <span className="text-meta font-medium whitespace-nowrap text-ink">Máx</span>
       ) : (
-        <span className={`text-xs tabular-nums whitespace-nowrap ${muted}`}>
+        <span className={`text-meta tabular-nums whitespace-nowrap ${muted}`}>
           Nivel {currentLevel}/{maxLevel}
         </span>
       )}
@@ -100,7 +97,7 @@ export default function HabitLevelRow({
           className={`${btnBase} ${btnUp}`}
           title="Subir de nivel"
         >
-          <ChevronUp className="w-4 h-4" strokeWidth={2.5} />
+          <ChevronUp className="w-[18px] h-[18px]" strokeWidth={1.5} />
         </button>
       )}
 
@@ -111,7 +108,7 @@ export default function HabitLevelRow({
           className={`${btnBase} ${btnDown}`}
           title={confirmDecrease ? 'Pulsa de nuevo para confirmar' : 'Bajar de nivel'}
         >
-          <ChevronDown className="w-4 h-4" strokeWidth={2.5} />
+          <ChevronDown className="w-[18px] h-[18px]" strokeWidth={1.5} />
         </button>
       )}
     </div>

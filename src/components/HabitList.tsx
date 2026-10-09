@@ -5,7 +5,7 @@ import HabitCard from './HabitCard';
 import { HabitStatData } from '@/hooks/useHabitStats';
 import { isDueToday as checkDueToday, getWeekCompletionCount } from '@/utils/habit-helpers';
 import type { FrequencyMode } from '@/utils/habit-helpers';
-import { useTheme } from '@/context/ThemeContext';
+import { Check, ChevronRight, Plus } from 'lucide-react';
 
 interface Habit {
   readonly id: string;
@@ -41,22 +41,16 @@ interface HabitListProps {
 }
 
 function EmptyState({ onAdd }: { readonly onAdd: () => void }): React.ReactElement {
-  const { isDay } = useTheme();
   return (
-    <div className={`text-center py-6 px-4 rounded-xl border-2 border-dashed border-ink/15 ${isDay ? 'bg-[#4A2E1B]/[0.02]' : 'bg-[#F5F0E1]/[0.02]'}`}>
-      <p className="text-sm font-medium mb-1 text-ink">
-        Lleva el control de tus hábitos diarios
-      </p>
-      <p className="text-xs mb-4 text-ink/50">
-        Elige los días, marca tu progreso y construye rachas
+    <div className="py-6 space-y-3">
+      <p className="text-sm text-ink/70">
+        Aún no tienes hábitos. Elige los días y marca tu progreso.
       </p>
       <button
         onClick={onAdd}
-        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-medium transition-colors active:scale-95 bg-ink text-canvas hover:bg-ink-hover"
+        className="inline-flex items-center gap-2 py-2 text-sm font-medium text-ink transition-opacity active:opacity-60"
       >
-        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" viewBox="0 0 16 16">
-          <path d="M8 4a.5.5 0 0 1 .5.5v3h3a.5.5 0 0 1 0 1h-3v3a.5.5 0 0 1-1 0v-3h-3a.5.5 0 0 1 0-1h3v-3A.5.5 0 0 1 8 4z"/>
-        </svg>
+        <Plus className="w-[18px] h-[18px]" strokeWidth={1.5} />
         Crear mi primer hábito
       </button>
     </div>
@@ -99,7 +93,7 @@ function HabitCardList({
   readonly onEdit: (habitId: string) => void;
 }): React.ReactElement {
   return (
-    <div className="space-y-2">
+    <div className="divide-y divide-ink/10 border-y border-ink/10">
       {habits.map(habit => {
         const weekCount = habit.frequency_mode === 'weekly_count'
           ? getWeekCompletionCount(completedDatesMap?.get(habit.id) ?? new Set<string>())
@@ -170,18 +164,13 @@ function OtherDaysSection({
     <div className="mt-3">
       <button
         onClick={() => setShowOtherDays(prev => !prev)}
-        className="flex items-center gap-1.5 text-xs font-medium transition-colors text-ink/50 hover:text-ink/70"
+        aria-expanded={showOtherDays}
+        className="flex items-center gap-1.5 py-1 text-meta font-medium transition-colors text-ink/60 hover:text-ink"
       >
-        <svg
-          xmlns="http://www.w3.org/2000/svg"
-          width="12"
-          height="12"
-          fill="currentColor"
-          viewBox="0 0 16 16"
-          className={`transition-transform ${showOtherDays ? 'rotate-90' : ''}`}
-        >
-          <path d="M4.646 1.646a.5.5 0 0 1 .708 0l6 6a.5.5 0 0 1 0 .708l-6 6a.5.5 0 0 1-.708-.708L10.293 8 4.646 2.354a.5.5 0 0 1 0-.708z"/>
-        </svg>
+        <ChevronRight
+          className={`w-4 h-4 transition-transform duration-200 motion-reduce:transition-none ${showOtherDays ? 'rotate-90' : ''}`}
+          strokeWidth={1.5}
+        />
         Otros días ({habits.length})
       </button>
 
@@ -213,11 +202,10 @@ function OtherDaysSection({
 
 function CompletedBanner(): React.ReactElement {
   return (
-    <div className="text-center mt-3 py-2 px-3 rounded-lg bg-success/10">
-      <p className="text-sm font-medium text-success">
-        Día completado
-      </p>
-    </div>
+    <p className="flex items-center gap-1.5 mt-3 text-sm font-medium text-ink">
+      <Check className="w-[18px] h-[18px]" strokeWidth={1.5} />
+      Día completado
+    </p>
   );
 }
 
@@ -256,26 +244,24 @@ export default function HabitList({
   const allCompleted = totalTodayCount > 0 && completedCount === totalTodayCount;
 
   return (
-    <div className="rounded-xl p-4 bg-ink/5">
+    <div>
       <div className="flex items-center justify-between mb-3">
         <div>
-          <h2 className="text-base font-bold text-ink">
+          <h2 className="text-heading font-semibold text-ink">
             Hoy
           </h2>
           {totalTodayCount > 0 && (
-            <p className="text-xs mt-0.5 text-ink/60">
+            <p className="text-meta mt-0.5 text-ink/60">
               {completedCount}/{totalTodayCount} completados
             </p>
           )}
         </div>
         <button
           onClick={onAdd}
-          className="p-2 rounded-lg transition-colors hover:bg-ink/10 text-ink"
+          className="p-2 rounded-lg transition-opacity active:opacity-60 text-ink"
           aria-label="Nuevo hábito"
         >
-          <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor" viewBox="0 0 16 16">
-            <path d="M8 4a.5.5 0 0 1 .5.5v3h3a.5.5 0 0 1 0 1h-3v3a.5.5 0 0 1-1 0v-3h-3a.5.5 0 0 1 0-1h3v-3A.5.5 0 0 1 8 4z"/>
-          </svg>
+          <Plus className="w-5 h-5" strokeWidth={1.5} />
         </button>
       </div>
 
@@ -284,7 +270,7 @@ export default function HabitList({
       ) : (
         <>
           {totalTodayCount === 0 ? (
-            <p className="text-center text-sm py-4 text-ink/50">
+            <p className="text-sm py-4 text-ink/60">
               No hay hábitos programados para hoy
             </p>
           ) : (

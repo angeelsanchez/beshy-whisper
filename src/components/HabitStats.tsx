@@ -9,32 +9,26 @@ import { useAuthSession } from '@/hooks/useAuthSession';
 
 interface HabitStatsProps {
   readonly stats: HabitStatData[];
-  readonly isDay: boolean;
+  readonly isDay?: boolean;
   readonly onHabitsChanged?: () => void;
   readonly activeLinks?: HabitLink[];
   readonly currentUserId?: string;
 }
 
-export default function HabitStats({ stats, isDay, onHabitsChanged, activeLinks = [], currentUserId }: Readonly<HabitStatsProps>): React.ReactElement | null {
+export default function HabitStats({ stats, onHabitsChanged, activeLinks = [], currentUserId }: Readonly<HabitStatsProps>): React.ReactElement | null {
   const { session } = useAuthSession();
 
   if (stats.length === 0 || !session?.user?.id) return null;
 
   const progressiveStats = stats.filter(s => s.hasProgression && s.currentLevel !== null && s.maxLevel !== null);
-  const border = 'border-ink/10';
-  const text = 'text-ink';
 
   return (
-    <div className="rounded-xl p-4 bg-ink/5">
-      <h2 className={`text-base font-bold mb-4 ${text}`}>
-        Análisis y progreso
-      </h2>
-
-      <HabitChartsSimple isDay={isDay} />
+    <div className="space-y-8">
+      <HabitChartsSimple />
 
       {progressiveStats.length > 0 && (
-        <div className={`border-t pt-3 mt-4 space-y-2 ${border}`}>
-          <h3 className={`text-sm font-semibold mb-1 ${text}`}>
+        <section className="border-t border-ink/10 pt-6 space-y-3">
+          <h3 className="text-heading font-semibold text-ink">
             Niveles
           </h3>
           {progressiveStats.map(s => (
@@ -48,24 +42,22 @@ export default function HabitStats({ stats, isDay, onHabitsChanged, activeLinks 
               onChanged={onHabitsChanged}
             />
           ))}
-        </div>
+        </section>
       )}
 
       {activeLinks.length > 0 && currentUserId && (
-        <div className={`border-t pt-3 mt-4 ${border}`}>
-          <h3 className={`text-sm font-semibold mb-2 ${text}`}>
+        <section className="border-t border-ink/10 pt-6 space-y-2">
+          <h3 className="text-heading font-semibold text-ink">
             Compañeros de hábito
           </h3>
-          <div className="space-y-1.5">
-            {activeLinks.map(link => (
-              <HabitLinkPartnerIndicator
-                key={link.id}
-                link={link}
-                currentUserId={currentUserId}
-              />
-            ))}
-          </div>
-        </div>
+          {activeLinks.map(link => (
+            <HabitLinkPartnerIndicator
+              key={link.id}
+              link={link}
+              currentUserId={currentUserId}
+            />
+          ))}
+        </section>
       )}
     </div>
   );

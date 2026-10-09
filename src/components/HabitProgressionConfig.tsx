@@ -1,7 +1,8 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
-import { TrendingUp, Plus, X, Loader2, Check, ChevronDown, ChevronUp, Sparkles } from 'lucide-react';
+import { Plus, X, Loader2, Check, ChevronDown, ChevronUp } from 'lucide-react';
+import FormError from '@/components/habit-wizard/FormError';
 import { useHabitLevels, type LevelInput } from '@/hooks/useHabitLevels';
 import type { Habit } from '@/hooks/useHabits';
 
@@ -141,15 +142,14 @@ export default function HabitProgressionConfig({
   };
 
   const text = 'text-ink';
-  const muted = 'text-ink/50';
-  const cardBg = 'bg-ink/5';
-  const inputBg = 'focus:ring-1 bg-field/80 border-ink/10 focus:border-ink/30 focus:ring-ink/10';
+  const muted = 'text-ink/60';
+  const inputBg = 'bg-field border-ink/20 focus:border-ink focus:outline-none';
 
   if (loading) {
     return (
-      <div className={`p-4 rounded-xl ${cardBg} ${text}`}>
-        <div className="flex items-center gap-2 text-xs opacity-50">
-          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+      <div className={`border-t border-ink/10 pt-4 ${text}`}>
+        <div className={`flex items-center gap-2 text-meta ${muted}`}>
+          <Loader2 className="w-3.5 h-3.5 animate-spin" strokeWidth={1.5} />
           Cargando...
         </div>
       </div>
@@ -157,50 +157,39 @@ export default function HabitProgressionConfig({
   }
 
   return (
-    <div className={`rounded-xl ${cardBg} ${text} overflow-hidden`}>
+    <div className={`border-t border-ink/10 pt-2 ${text}`}>
       <button
         onClick={() => setExpanded(!expanded)}
-        className="w-full flex items-center justify-between p-4"
+        aria-expanded={expanded}
+        className="w-full flex items-center justify-between py-2 transition-opacity active:opacity-60"
       >
-        <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-lg flex items-center justify-center bg-ink/10">
-            <TrendingUp className="w-4 h-4" strokeWidth={2} />
-          </div>
-          <div className="text-left">
-            <h3 className="text-sm font-bold flex items-center gap-2">
-              Progresión
-              {hasProgression && (
-                <span className="text-[10px] px-1.5 py-0.5 rounded-full font-medium bg-success/15 text-success">
-                  Activo
-                </span>
-              )}
-            </h3>
-            {!expanded && (
-              <p className={`text-[11px] ${muted}`}>
-                {hasProgression
-                  ? `${levels.length} niveles configurados`
-                  : 'Empieza pequeño, crece gradualmente'
-                }
-              </p>
+        <div className="text-left">
+          <h3 className="text-sm font-semibold">
+            Progresión
+            {hasProgression && (
+              <span className={`ml-2 text-meta font-normal ${muted}`}>Activa</span>
             )}
-          </div>
+          </h3>
+          {!expanded && (
+            <p className={`text-meta ${muted}`}>
+              {hasProgression
+                ? `${levels.length} niveles configurados`
+                : 'Empieza pequeño, crece gradualmente'
+              }
+            </p>
+          )}
         </div>
-        <div className="w-6 h-6 rounded-full flex items-center justify-center bg-ink/10">
-          {expanded
-            ? <ChevronUp className="w-3.5 h-3.5" strokeWidth={2.5} />
-            : <ChevronDown className="w-3.5 h-3.5" strokeWidth={2.5} />
-          }
-        </div>
+        {expanded
+          ? <ChevronUp className="w-[18px] h-[18px]" strokeWidth={1.5} />
+          : <ChevronDown className="w-[18px] h-[18px]" strokeWidth={1.5} />
+        }
       </button>
 
       {expanded && (
-        <div className="px-4 pb-4 space-y-4">
-          <div className="flex items-start gap-2 p-3 rounded-lg bg-accent/10">
-            <Sparkles className="w-4 h-4 flex-shrink-0 mt-0.5 text-accent" strokeWidth={2} />
-            <p className="text-[11px] leading-relaxed text-accent">
-              El truco está en empezar ridículamente fácil. Un hábito debe establecerse antes de poder mejorarse.
-            </p>
-          </div>
+        <div className="pt-2 pb-2 space-y-4">
+          <p className={`text-meta leading-relaxed ${muted}`}>
+            El truco está en empezar ridículamente fácil. Un hábito debe establecerse antes de poder mejorarse.
+          </p>
 
           <div className="space-y-3">
             {formLevels.map((level, idx) => {
@@ -208,11 +197,11 @@ export default function HabitProgressionConfig({
               return (
                 <div
                   key={idx}
-                  className="relative rounded-xl border border-ink/10 bg-field/50"
+                  className="rounded-lg border border-ink/10"
                 >
                   <div className="flex items-center gap-3 p-3 pb-2">
                     <div
-                      className="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold bg-ink text-canvas"
+                      className="w-7 h-7 rounded-full flex items-center justify-center text-meta font-medium tabular-nums bg-ink text-canvas"
                     >
                       {level.levelNumber}
                     </div>
@@ -222,15 +211,17 @@ export default function HabitProgressionConfig({
                       onChange={(e) => updateLevel(idx, 'label', e.target.value)}
                       placeholder={suggestion?.label ?? `Nivel ${level.levelNumber}`}
                       maxLength={50}
-                      className={`flex-1 text-sm font-medium bg-transparent border-0 p-0 focus:ring-0 placeholder:opacity-40 ${text}`}
+                      aria-label={`Nombre del nivel ${level.levelNumber}`}
+                      className={`flex-1 text-sm font-medium bg-transparent border-0 p-0 focus:ring-0 placeholder:text-ink/60 ${text}`}
                     />
                     {formLevels.length > MIN_LEVELS && (
                       <button
                         onClick={() => removeLevel(idx)}
-                        className="w-6 h-6 rounded-full flex items-center justify-center transition-all text-ink/40 hover:bg-danger/10 hover:text-danger"
+                        className="w-8 h-8 rounded-lg flex items-center justify-center transition-opacity text-ink/60 active:opacity-60"
                         title="Eliminar nivel"
+                        aria-label="Eliminar nivel"
                       >
-                        <X className="w-3.5 h-3.5" strokeWidth={2} />
+                        <X className="w-[18px] h-[18px]" strokeWidth={1.5} />
                       </button>
                     )}
                   </div>
@@ -247,9 +238,10 @@ export default function HabitProgressionConfig({
                               value={level.weeklyTarget}
                               onChange={(e) => updateLevel(idx, 'weeklyTarget', e.target.value)}
                               placeholder={String(Math.min(idx + 1, 7))}
-                              className={`w-12 text-center text-sm p-1.5 rounded-lg border transition-all ${inputBg} ${text}`}
+                              aria-label={`Días por semana del nivel ${level.levelNumber}`}
+                              className={`w-12 text-center text-sm tabular-nums p-1.5 rounded-lg border ${inputBg} ${text}`}
                             />
-                            <span className={`text-[11px] ${muted}`}>días/semana</span>
+                            <span className={`text-meta ${muted}`}>días/semana</span>
                           </div>
                         </div>
                       )}
@@ -264,9 +256,10 @@ export default function HabitProgressionConfig({
                               value={level.targetValue}
                               onChange={(e) => updateLevel(idx, 'targetValue', e.target.value)}
                               placeholder={String((idx + 1) * 10)}
-                              className={`w-16 text-center text-sm p-1.5 rounded-lg border transition-all ${inputBg} ${text}`}
+                              aria-label={`Objetivo del nivel ${level.levelNumber}`}
+                              className={`w-16 text-center text-sm tabular-nums p-1.5 rounded-lg border ${inputBg} ${text}`}
                             />
-                            <span className={`text-[11px] ${muted}`}>{habit.unit ?? 'uds'}</span>
+                            <span className={`text-meta ${muted}`}>{habit.unit ?? 'uds'}</span>
                           </div>
                         </div>
                       )}
@@ -275,7 +268,7 @@ export default function HabitProgressionConfig({
 
                   {suggestion?.hint && idx < 3 && (
                     <div className="px-3 pb-2 -mt-1">
-                      <p className={`text-[10px] ${muted}`}>{suggestion.hint}</p>
+                      <p className={`text-meta ${muted}`}>{suggestion.hint}</p>
                     </div>
                   )}
                 </div>
@@ -286,41 +279,36 @@ export default function HabitProgressionConfig({
           {formLevels.length < MAX_LEVELS && (
             <button
               onClick={addLevel}
-              className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl text-xs font-medium border-2 border-dashed transition-all border-ink/20 hover:border-ink/40 hover:bg-ink/5"
+              className="inline-flex items-center gap-2 py-2 text-sm font-medium text-ink/70 transition-colors hover:text-ink active:opacity-60"
             >
-              <Plus className="w-4 h-4" strokeWidth={2} />
+              <Plus className="w-[18px] h-[18px]" strokeWidth={1.5} />
               Añadir nivel
             </button>
           )}
 
-          {error && (
-            <p className="text-xs text-danger text-center">{error}</p>
-          )}
+          {error && <FormError message={error} />}
 
           {success && (
-            <div className="flex items-center justify-center gap-1.5 py-2 rounded-lg text-xs font-medium bg-success/10 text-success">
-              <Check className="w-3.5 h-3.5" strokeWidth={2.5} />
+            <p role="status" className="flex items-center gap-1.5 text-sm font-medium text-ink">
+              <Check className="w-[18px] h-[18px]" strokeWidth={1.5} />
               Guardado
-            </div>
+            </p>
           )}
 
           <button
             onClick={handleSave}
             disabled={saving || formLevels.length < MIN_LEVELS}
-            className="w-full py-3 rounded-xl text-sm font-bold transition-all flex items-center justify-center gap-2 active:scale-[0.98] bg-ink text-canvas hover:bg-ink-hover disabled:opacity-40 disabled:active:scale-100"
+            className="w-full py-3 rounded-lg text-sm font-semibold transition-opacity flex items-center justify-center gap-2 bg-ink text-canvas active:opacity-60 disabled:opacity-40"
           >
             {saving ? (
               <>
-                <Loader2 className="w-4 h-4 animate-spin" />
+                <Loader2 className="w-4 h-4 animate-spin" strokeWidth={1.5} />
                 Guardando...
               </>
             ) : hasProgression ? (
               'Guardar cambios'
             ) : (
-              <>
-                <TrendingUp className="w-4 h-4" strokeWidth={2} />
-                Activar progresión
-              </>
+              'Activar progresión'
             )}
           </button>
         </div>

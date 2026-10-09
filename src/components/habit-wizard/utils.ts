@@ -1,4 +1,4 @@
-import { ALL_DAYS, WEEKDAYS, WEEKEND_DAYS, DAY_LABELS } from './constants';
+import { ALL_DAYS, WEEKDAYS, WEEKEND_DAYS, DAY_LABELS, DEFAULT_HABIT_COLOR } from './constants';
 import type { FormState, InitialHabitData } from './types';
 
 export function getInitialForm(initialData?: InitialHabitData): FormState {
@@ -12,7 +12,7 @@ export function getInitialForm(initialData?: InitialHabitData): FormState {
       frequencyMode: 'specific_days',
       targetDays: [...ALL_DAYS],
       weeklyTargetStr: '3',
-      color: '#4A2E1B',
+      color: DEFAULT_HABIT_COLOR,
       icon: '',
       category: null,
       reminderEnabled: false,

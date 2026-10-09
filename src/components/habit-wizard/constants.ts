@@ -1,10 +1,6 @@
 import { CATEGORIES, type HabitCategory } from '@/lib/habit-templates';
 
-export const PRESET_COLORS = [
-  '#4A2E1B', '#8B5E3C', '#A0522D', '#CD853F',
-  '#2E7D32', '#1565C0', '#6A1B9A', '#C62828',
-  '#EF6C00', '#00838F', '#4E342E', '#37474F',
-] as const;
+export const DEFAULT_HABIT_COLOR = '#4A2E1B';
 
 export const DAY_LABELS = ['D', 'L', 'M', 'X', 'J', 'V', 'S'] as const;
 export const ALL_DAYS = [0, 1, 2, 3, 4, 5, 6] as const;

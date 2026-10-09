@@ -1,8 +1,9 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
-import { Target, ChevronDown, ChevronUp, Check } from 'lucide-react';
+import { ChevronDown, ChevronUp } from 'lucide-react';
 import AppIcon from '@/components/AppIcon';
+import { HabitCheckCircle } from '@/components/HabitCheck';
 
 interface ShareableHabit {
   id: string;
@@ -151,66 +152,54 @@ export default function WhisperHabitSelector({
       <button
         type="button"
         onClick={() => setExpanded(prev => !prev)}
-        className="flex items-center gap-2 w-full px-3 py-2.5 rounded-lg text-sm font-medium transition-all bg-ink/8 text-ink hover:bg-ink/12"
+        aria-expanded={expanded}
+        className="flex items-center gap-2 w-full py-2.5 text-sm font-medium text-ink transition-opacity active:opacity-60"
       >
-        <Target className="w-4 h-4" strokeWidth={2} />
         <span className="flex-1 text-left">
           Incluir mis hábitos
           {selectedCount > 0 && (
-            <span className="ml-1.5 text-xs opacity-60">
+            <span className="ml-1.5 text-meta text-ink/60">
               ({selectedCount} seleccionados)
             </span>
           )}
         </span>
         {expanded
-          ? <ChevronUp className="w-4 h-4" strokeWidth={2} />
-          : <ChevronDown className="w-4 h-4" strokeWidth={2} />
+          ? <ChevronUp className="w-[18px] h-[18px]" strokeWidth={1.5} />
+          : <ChevronDown className="w-[18px] h-[18px]" strokeWidth={1.5} />
         }
       </button>
 
       {expanded && (
-        <div className="mt-2 rounded-lg p-3 space-y-1 bg-ink/5">
-          <p className="text-[11px] mb-2 text-ink/50">
+        <div className="border-t border-ink/10 pt-3">
+          <p className="text-meta mb-2 text-ink/60">
             Selecciona los hábitos que quieres compartir en tu whisper nocturno
           </p>
-          {habits.map(habit => {
-            const isSelected = selectedIds.has(habit.id);
-            return (
-              <button
-                key={habit.id}
-                type="button"
-                onClick={() => toggleHabit(habit.id)}
-                className={`flex items-center gap-2.5 w-full px-2.5 py-2 rounded-md text-xs transition-all text-left ${
-                  isSelected
-                    ? 'bg-ink/10'
-                    : 'opacity-60 hover:opacity-80'
-                } text-ink`}
-              >
-                <span
-                  className={`w-5 h-5 rounded border-2 flex items-center justify-center flex-shrink-0 transition-all ${
-                    isSelected ? 'border-transparent' : 'border-ink/30'
-                  }`}
-                  style={isSelected ? { backgroundColor: habit.color } : undefined}
+          <div className="divide-y divide-ink/10">
+            {habits.map(habit => {
+              const isSelected = selectedIds.has(habit.id);
+              return (
+                <button
+                  key={habit.id}
+                  type="button"
+                  onClick={() => toggleHabit(habit.id)}
+                  aria-pressed={isSelected}
+                  className="flex items-center gap-3 w-full py-2.5 text-sm text-left text-ink transition-opacity active:opacity-60"
                 >
-                  {isSelected && <Check className="w-3 h-3 text-white" strokeWidth={3} />}
-                </span>
+                  <HabitCheckCircle checked={isSelected} />
 
-                {habit.icon && (
-                  <AppIcon identifier={habit.icon} type="habit" className="w-4 h-4 flex-shrink-0" />
-                )}
+                  {habit.icon && (
+                    <AppIcon identifier={habit.icon} type="habit" className="w-[18px] h-[18px] flex-shrink-0" />
+                  )}
 
-                <span className="flex-1 min-w-0 truncate">{habit.name}</span>
+                  <span className="flex-1 min-w-0 truncate">{habit.name}</span>
 
-                {habit.is_completed ? (
-                  <span className="text-success text-[10px] font-medium flex-shrink-0">Hecho</span>
-                ) : (
-                  <span className="text-[10px] flex-shrink-0 text-ink/40">
-                    Pendiente
+                  <span className="text-meta flex-shrink-0 text-ink/60">
+                    {habit.is_completed ? 'Hecho' : 'Pendiente'}
                   </span>
-                )}
-              </button>
-            );
-          })}
+                </button>
+              );
+            })}
+          </div>
         </div>
       )}
     </div>

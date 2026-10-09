@@ -2,7 +2,8 @@
 
 import { useState, useEffect } from 'react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, LineChart, Line } from 'recharts';
-import { EyeOff, Eye, Download } from 'lucide-react';
+import { EyeOff, Eye, Download, Check } from 'lucide-react';
+import HabitTabs from '@/components/HabitTabs';
 import { logger } from '@/lib/logger';
 import { exportHabitsToExcel } from '@/utils/export-excel';
 
@@ -30,10 +31,36 @@ interface ChartDataResponse {
 }
 
 interface HabitChartsSimpleProps {
-  readonly isDay: boolean;
+  readonly isDay?: boolean;
 }
 
-export default function HabitChartsSimple({ isDay }: HabitChartsSimpleProps) {
+const MAX_COMPARED_HABITS = 5;
+const INK = 'rgb(var(--ink-rgb))';
+const GRID_STROKE = 'rgb(var(--ink-rgb) / 0.1)';
+const AXIS_TICK = { fontSize: 12, fill: 'rgb(var(--ink-rgb) / 0.7)' } as const;
+
+const LINE_STYLES: readonly { readonly opacity: number; readonly dash?: string }[] = [
+  { opacity: 1 },
+  { opacity: 1, dash: '6 4' },
+  { opacity: 0.6 },
+  { opacity: 0.6, dash: '6 4' },
+  { opacity: 0.3 },
+];
+
+const TOOLTIP_STYLE = {
+  backgroundColor: 'rgb(var(--canvas-rgb))',
+  border: '1px solid rgb(var(--ink-rgb) / 0.2)',
+  borderRadius: '8px',
+} as const;
+
+const VIEW_LABELS: Record<ChartView, string> = { week: 'Semana', month: 'Mes', year: 'Año' };
+const VIEW_OPTIONS: readonly { readonly value: ChartView; readonly label: string }[] = [
+  { value: 'week', label: VIEW_LABELS.week },
+  { value: 'month', label: VIEW_LABELS.month },
+  { value: 'year', label: VIEW_LABELS.year },
+];
+
+export default function HabitChartsSimple(_props: HabitChartsSimpleProps) {
   const [view, setView] = useState<ChartView>('week');
   const [globalData, setGlobalData] = useState<GlobalChartData[]>([]);
   const [habitsData, setHabitsData] = useState<HabitChartData[]>([]);
@@ -73,28 +100,23 @@ export default function HabitChartsSimple({ isDay }: HabitChartsSimpleProps) {
   const toggleHabitSelection = (habitId: string) => {
     if (selectedHabits.includes(habitId)) {
       setSelectedHabits(selectedHabits.filter(id => id !== habitId));
-    } else if (selectedHabits.length < 5) {
+    } else if (selectedHabits.length < MAX_COMPARED_HABITS) {
       setSelectedHabits([...selectedHabits, habitId]);
     }
   };
 
-  const text = 'text-ink';
   const textMuted = 'text-ink/60';
-  const bg = 'bg-ink/5';
-  const bgHover = 'hover:bg-ink/10';
-  const bgActive = 'bg-ink/15';
+  const iconButton = 'p-2 rounded-lg transition-opacity active:opacity-60 disabled:opacity-40 text-ink/70';
 
   if (loading) {
     return (
-      <div className={`rounded-xl p-4 ${bg}`}>
-        <p className={textMuted}>Cargando gráficas...</p>
+      <div>
+        <p className={`text-sm ${textMuted}`}>Cargando gráficas...</p>
       </div>
     );
   }
 
   const filteredGlobalData = hideEmpty ? globalData.filter(d => d.percentage > 0) : globalData;
-
-  const VIEW_LABELS: Record<ChartView, string> = { week: 'Semana', month: 'Mes', year: 'Año' };
 
   const handleExport = async (): Promise<void> => {
     setExporting(true);
@@ -111,73 +133,51 @@ export default function HabitChartsSimple({ isDay }: HabitChartsSimpleProps) {
     }
   };
 
-  const chartColors = isDay
-    ? ['#4A2E1B', '#8B5A2B', '#A0522D', '#CD853F', '#D2B48C']
-    : ['#F5F0E1', '#E8DCC4', '#D4C9B8', '#C0B5A8', '#ACA09C'];
-
   return (
-    <div className={`rounded-xl p-4 ${bg} space-y-6`}>
-      <div>
-        <div className="flex items-center justify-between mb-3">
-          <h2 className={`text-base font-bold ${text}`}>
+    <div className="space-y-8">
+      <div className="space-y-3">
+        <div className="flex items-center justify-between">
+          <h2 className="text-heading font-semibold text-ink">
             Cumplimiento global
           </h2>
-          <div className="flex gap-1 items-center">
+          <div className="flex items-center">
             <button
               onClick={handleExport}
               disabled={exporting}
-              className={`p-1 rounded transition-all ${textMuted} ${bgHover} disabled:opacity-50`}
+              className={iconButton}
               title="Exportar a Excel"
+              aria-label="Exportar a Excel"
             >
-              <Download className={`w-3.5 h-3.5 ${exporting ? 'animate-pulse' : ''}`} />
+              <Download className="w-[18px] h-[18px]" strokeWidth={1.5} />
             </button>
             <button
               onClick={() => setHideEmpty(prev => !prev)}
-              className={`p-1 rounded transition-all ${hideEmpty ? bgActive : `${textMuted} ${bgHover}`}`}
+              className={iconButton}
               title={hideEmpty ? 'Mostrar períodos vacíos' : 'Ocultar períodos vacíos'}
+              aria-label={hideEmpty ? 'Mostrar períodos vacíos' : 'Ocultar períodos vacíos'}
+              aria-pressed={hideEmpty}
             >
-              {hideEmpty ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
+              {hideEmpty
+                ? <Eye className="w-[18px] h-[18px]" strokeWidth={1.5} />
+                : <EyeOff className="w-[18px] h-[18px]" strokeWidth={1.5} />}
             </button>
-            {(['week', 'month', 'year'] as const).map(v => (
-              <button
-                key={v}
-                onClick={() => setView(v)}
-                className={`px-2 py-1 text-xs font-medium rounded transition-all ${
-                  view === v
-                    ? bgActive
-                    : `${textMuted} ${bgHover}`
-                }`}
-              >
-                {VIEW_LABELS[v]}
-              </button>
-            ))}
           </div>
         </div>
+
+        <HabitTabs options={VIEW_OPTIONS} value={view} onChange={setView} ariaLabel="Periodo" role="group" />
 
         {filteredGlobalData.length > 0 && (
           <ResponsiveContainer width="100%" height={300}>
             <BarChart data={filteredGlobalData}>
-              <CartesianGrid strokeDasharray="3 3" opacity={0.1} />
-              <XAxis
-                dataKey="label"
-                tick={{ fontSize: 12 }}
-                stroke={'rgb(var(--ink-rgb))'}
-              />
-              <YAxis
-                tick={{ fontSize: 12 }}
-                stroke={'rgb(var(--ink-rgb))'}
-                domain={[0, 100]}
-              />
+              <CartesianGrid stroke={GRID_STROKE} vertical={false} />
+              <XAxis dataKey="label" tick={AXIS_TICK} stroke={GRID_STROKE} />
+              <YAxis tick={AXIS_TICK} stroke={GRID_STROKE} domain={[0, 100]} />
               <Tooltip
-                contentStyle={{
-                  backgroundColor: 'rgb(var(--canvas-rgb))',
-                  border: `1px solid ${isDay ? '#4A2E1B' : '#F5F0E1'}`,
-                  borderRadius: '8px',
-                }}
-                labelStyle={{ color: 'rgb(var(--ink-rgb))' }}
+                contentStyle={TOOLTIP_STYLE}
+                labelStyle={{ color: INK }}
                 formatter={(value: number | undefined) => [`${value ?? 0}%`, 'Cumplimiento']}
               />
-              <Bar dataKey="percentage" name="Cumplimiento" fill={'rgb(var(--ink-rgb))'} radius={[8, 8, 0, 0]} />
+              <Bar dataKey="percentage" name="Cumplimiento" fill={INK} radius={[4, 4, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
         )}
@@ -185,67 +185,63 @@ export default function HabitChartsSimple({ isDay }: HabitChartsSimpleProps) {
 
       {availableHabits.length > 0 && (
         <div>
-          <h3 className={`text-sm font-semibold mb-2 ${text}`}>
-            Comparar hábitos (hasta 5)
+          <h3 className="text-sm font-medium mb-2 text-ink">
+            Comparar hábitos (hasta {MAX_COMPARED_HABITS})
           </h3>
           <div className="flex flex-wrap gap-2 mb-4">
-            {availableHabits.map(habit => (
-              <button
-                key={habit.id}
-                onClick={() => toggleHabitSelection(habit.id)}
-                className={`px-3 py-1 text-xs font-medium rounded-full transition-all ${
-                  selectedHabits.includes(habit.id)
-                    ? bgActive
-                    : `${textMuted} ${bgHover}`
-                }`}
-              >
-                {habit.name}
-                {selectedHabits.includes(habit.id) && ' ✓'}
-              </button>
-            ))}
+            {availableHabits.map(habit => {
+              const selected = selectedHabits.includes(habit.id);
+              return (
+                <button
+                  key={habit.id}
+                  onClick={() => toggleHabitSelection(habit.id)}
+                  aria-pressed={selected}
+                  className={`inline-flex items-center gap-1 px-3 py-1.5 text-meta font-medium rounded-full border transition-colors active:opacity-60 ${
+                    selected ? 'border-ink text-ink' : 'border-ink/20 text-ink/60'
+                  }`}
+                >
+                  {habit.name}
+                  {selected && <Check className="w-3.5 h-3.5" strokeWidth={1.5} />}
+                </button>
+              );
+            })}
           </div>
 
           {habitsData.length > 0 && (
             <ResponsiveContainer width="100%" height={300}>
               <LineChart data={habitsData[0]?.data || []}>
-                <CartesianGrid strokeDasharray="3 3" opacity={0.1} />
-                <XAxis
-                  dataKey="label"
-                  tick={{ fontSize: 12 }}
-                  stroke={'rgb(var(--ink-rgb))'}
-                />
-                <YAxis
-                  tick={{ fontSize: 12 }}
-                  stroke={'rgb(var(--ink-rgb))'}
-                  domain={[0, 100]}
-                />
+                <CartesianGrid stroke={GRID_STROKE} vertical={false} />
+                <XAxis dataKey="label" tick={AXIS_TICK} stroke={GRID_STROKE} />
+                <YAxis tick={AXIS_TICK} stroke={GRID_STROKE} domain={[0, 100]} />
                 <Tooltip
-                  contentStyle={{
-                    backgroundColor: 'rgb(var(--canvas-rgb))',
-                    border: `1px solid ${isDay ? '#4A2E1B' : '#F5F0E1'}`,
-                    borderRadius: '8px',
-                  }}
-                  labelStyle={{ color: 'rgb(var(--ink-rgb))' }}
+                  contentStyle={TOOLTIP_STYLE}
+                  labelStyle={{ color: INK }}
                   formatter={(value: number | undefined) => [`${value ?? 0}%`]}
                 />
                 <Legend />
-                {habitsData.map((habit, idx) => (
-                  <Line
-                    key={habit.habitId}
-                    dataKey="percentage"
-                    name={habit.habitName}
-                    stroke={chartColors[idx]}
-                    dot={false}
-                    strokeWidth={2}
-                  />
-                ))}
+                {habitsData.map((habit, idx) => {
+                  const lineStyle = LINE_STYLES[idx % LINE_STYLES.length];
+                  return (
+                    <Line
+                      key={habit.habitId}
+                      data={habit.data}
+                      dataKey="percentage"
+                      name={habit.habitName}
+                      stroke={INK}
+                      strokeOpacity={lineStyle.opacity}
+                      strokeDasharray={lineStyle.dash}
+                      dot={false}
+                      strokeWidth={2}
+                    />
+                  );
+                })}
               </LineChart>
             </ResponsiveContainer>
           )}
 
           {selectedHabits.length === 0 && (
             <p className={`text-sm text-center py-8 ${textMuted}`}>
-              Selecciona hasta 5 hábitos para comparar
+              Selecciona hasta {MAX_COMPARED_HABITS} hábitos para comparar
             </p>
           )}
         </div>

@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import { useHabitLevels } from '@/hooks/useHabitLevels';
 import type { EvolutionPeriod } from '@/hooks/useHabitLevels';
-import { TrendingUp, ChevronUp, ChevronDown, Award } from 'lucide-react';
+import { ChevronUp, ChevronDown } from 'lucide-react';
 import { logger } from '@/lib/logger';
 
 interface HabitEvolutionProps {
@@ -22,37 +22,27 @@ function PeriodBar({
   readonly period: EvolutionPeriod;
   readonly isCurrent: boolean;
 }): React.ReactElement {
-  const muted = 'text-ink/50';
-  const text = 'text-ink';
-  const barBg = 'bg-ink/10';
-
   return (
     <div className="flex items-center gap-3">
-      <div className={`flex-shrink-0 w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold ${
+      <div className={`flex-shrink-0 w-7 h-7 rounded-full flex items-center justify-center text-meta font-medium tabular-nums ${
         isCurrent
-          ? ('bg-ink text-canvas')
-          : ('bg-ink/15 text-ink')
+          ? 'bg-ink text-canvas'
+          : 'border border-ink/30 text-ink'
       }`}>
         {period.levelNumber}
       </div>
       <div className="flex-1 min-w-0">
         <div className="flex items-center justify-between mb-0.5">
-          <span className={`text-xs font-medium truncate ${text}`}>
+          <span className="text-meta font-medium truncate text-ink">
             {period.label ?? `Nivel ${period.levelNumber}`}
           </span>
-          <span className={`text-[10px] tabular-nums ${muted}`}>
+          <span className="text-meta tabular-nums text-ink/60">
             {period.completionRate}% · {period.daysInLevel}d
           </span>
         </div>
-        <div className={`h-1.5 rounded-full overflow-hidden ${barBg}`}>
+        <div className="h-1.5 rounded-full overflow-hidden bg-ink/10">
           <div
-            className={`h-full rounded-full transition-all duration-500 ${
-              period.completionRate >= 80
-                ? 'bg-success-solid'
-                : period.completionRate >= 50
-                  ? 'bg-accent'
-                  : 'bg-danger-solid'
-            }`}
+            className="h-full rounded-full bg-ink transition-[width] duration-200 motion-reduce:transition-none"
             style={{ width: `${period.completionRate}%` }}
           />
         </div>
@@ -124,28 +114,24 @@ export default function HabitEvolution({
     }
   };
 
-  const text = 'text-ink';
-  const muted = 'text-ink/50';
   const isMaxLevel = currentLevel >= maxLevel;
   const canDecrease = currentLevel > 1;
 
-  const suggestedAdvanceColor = 'bg-success/10 text-success hover:bg-success/20';
-  const defaultButtonColor = 'bg-ink/5 text-ink/60 hover:bg-ink/10 hover:text-ink/80';
-  const advanceButtonClass = shouldSuggestAdvance ? suggestedAdvanceColor : defaultButtonColor;
-
-  const confirmDecreaseColor = 'bg-danger/10 text-danger hover:bg-danger/20';
-  const decreaseButtonClass = showDecreaseConfirm ? confirmDecreaseColor : defaultButtonColor;
-
-  const maxLevelClass = 'bg-accent/10 text-accent';
+  const buttonBase = 'flex-1 flex items-center justify-center gap-2 py-2 px-3 rounded-lg border text-meta font-medium transition-opacity active:opacity-60 disabled:opacity-40 disabled:cursor-not-allowed';
+  const advanceButtonClass = shouldSuggestAdvance
+    ? 'border-ink bg-ink text-canvas'
+    : 'border-ink/20 text-ink/70';
+  const decreaseButtonClass = showDecreaseConfirm
+    ? 'border-ink bg-ink/10 text-ink'
+    : 'border-ink/20 text-ink/70';
 
   return (
     <div className="space-y-3">
-      <div className="flex items-center gap-2">
-        <TrendingUp className={`w-4 h-4 ${text}`} strokeWidth={2} />
-        <h3 className={`text-sm font-semibold ${text}`}>
+      <div className="flex items-baseline gap-2">
+        <h3 className="text-sm font-semibold text-ink">
           Evolución
         </h3>
-        <span className={`text-[10px] tabular-nums ${muted}`}>
+        <span className="text-meta tabular-nums text-ink/60">
           Nivel {currentLevel}/{maxLevel}
         </span>
       </div>
@@ -161,7 +147,7 @@ export default function HabitEvolution({
           ))}
         </div>
       ) : (
-        <p className={`text-xs ${muted}`}>Cargando evolución...</p>
+        <p className="text-meta text-ink/60">Cargando evolución...</p>
       )}
 
       <div className="flex gap-2">
@@ -169,11 +155,9 @@ export default function HabitEvolution({
           <button
             onClick={handleAdvance}
             disabled={advancing}
-            className={`flex-1 flex items-center justify-center gap-2 py-2 px-3 rounded-lg text-xs font-medium transition-all ${
-              advancing ? 'opacity-50 cursor-not-allowed' : 'active:scale-[0.98]'
-            } ${advanceButtonClass}`}
+            className={`${buttonBase} ${advanceButtonClass}`}
           >
-            <ChevronUp className="w-4 h-4" strokeWidth={2} />
+            <ChevronUp className="w-[18px] h-[18px]" strokeWidth={1.5} />
             {advancing ? 'Avanzando...' : 'Subir de nivel'}
           </button>
         )}
@@ -182,22 +166,17 @@ export default function HabitEvolution({
           <button
             onClick={handleDecrease}
             disabled={decreasing}
-            className={`flex-1 flex items-center justify-center gap-2 py-2 px-3 rounded-lg text-xs font-medium transition-all ${
-              decreasing ? 'opacity-50 cursor-not-allowed' : 'active:scale-[0.98]'
-            } ${decreaseButtonClass}`}
-            title={showDecreaseConfirm ? 'Click nuevamente para confirmar' : 'Bajar de nivel'}
+            className={`${buttonBase} ${decreaseButtonClass}`}
+            title={showDecreaseConfirm ? 'Pulsa de nuevo para confirmar' : 'Bajar de nivel'}
           >
-            <ChevronDown className="w-4 h-4" strokeWidth={2} />
+            <ChevronDown className="w-[18px] h-[18px]" strokeWidth={1.5} />
             {decreasing ? 'Bajando...' : showDecreaseConfirm ? 'Confirmar' : 'Bajar de nivel'}
           </button>
         )}
       </div>
 
       {isMaxLevel && (
-        <div className={`flex items-center gap-2 py-2 px-3 rounded-lg text-xs font-medium ${maxLevelClass}`}>
-          <Award className="w-4 h-4" strokeWidth={2} />
-          Nivel máximo alcanzado
-        </div>
+        <p className="text-meta font-medium text-ink">Nivel máximo alcanzado</p>
       )}
     </div>
   );

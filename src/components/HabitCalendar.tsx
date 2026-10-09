@@ -47,7 +47,7 @@ export default function HabitCalendar({ completionsByDate, totalHabits }: HabitC
 
   const getIntensityClass = (intensity: number, date: string) => {
     const isFuture = date > todayStr;
-    if (isFuture) return 'bg-ink/3';
+    if (isFuture) return 'bg-transparent';
     if (intensity === 0) return 'bg-ink/5';
     if (intensity <= 0.25) return 'bg-ink/15';
     if (intensity <= 0.5) return 'bg-ink/30';
@@ -58,8 +58,8 @@ export default function HabitCalendar({ completionsByDate, totalHabits }: HabitC
   const weekDays = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
 
   return (
-    <div className="rounded-xl p-4 bg-ink/5">
-      <h2 className="text-base font-bold mb-3 capitalize text-ink">
+    <div>
+      <h2 className="text-heading font-semibold mb-3 capitalize text-ink">
         {monthName}
       </h2>
 
@@ -67,7 +67,7 @@ export default function HabitCalendar({ completionsByDate, totalHabits }: HabitC
         {weekDays.map(day => (
           <div
             key={day}
-            className="text-center text-xs font-medium pb-1 text-ink/40"
+            className="text-center text-meta font-medium pb-1 text-ink/60"
           >
             {day}
           </div>
@@ -77,15 +77,15 @@ export default function HabitCalendar({ completionsByDate, totalHabits }: HabitC
           <div key={i} className="aspect-square flex items-center justify-center">
             {cell.day !== null ? (
               <div
-                className={`w-full h-full rounded-md flex items-center justify-center text-xs transition-colors ${
+                className={`w-full h-full rounded-md flex items-center justify-center text-meta tabular-nums transition-colors ${
                   getIntensityClass(cell.intensity, cell.date)
-                } ${cell.date === todayStr ? 'ring-1 ' + ('ring-ink/40') : ''}`}
+                } ${cell.date === todayStr ? 'ring-1 ring-ink' : ''}`}
                 title={`${cell.date}: ${Math.round(cell.intensity * 100)}%`}
               >
                 <span className={`${
-                  cell.intensity > 0.5
+                  cell.intensity > 0.75
                     ? 'text-canvas'
-                    : 'text-ink/70'
+                    : 'text-ink'
                 }`}>
                   {cell.day}
                 </span>
@@ -97,7 +97,7 @@ export default function HabitCalendar({ completionsByDate, totalHabits }: HabitC
         ))}
       </div>
 
-      <div className="flex items-center justify-end gap-1 mt-3 text-xs text-ink/50">
+      <div className="flex items-center justify-end gap-1 mt-3 text-meta text-ink/60">
         <span>Menos</span>
         {[0, 0.25, 0.5, 0.75, 1].map(intensity => (
           <div

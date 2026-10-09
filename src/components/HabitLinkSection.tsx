@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
-import { Users, X, Check, UserPlus, Loader2, ChevronDown, ChevronUp, Clock, Sparkles } from 'lucide-react';
+import { X, Check, UserPlus, Loader2, ChevronDown, ChevronUp } from 'lucide-react';
 import type { Habit } from '@/hooks/useHabits';
 import type { HabitLink } from '@/hooks/useHabitLinks';
 import Avatar from '@/components/Avatar';
@@ -94,78 +94,66 @@ export default function HabitLinkSection({
   };
 
   const text = 'text-ink';
-  const muted = 'text-ink/50';
-  const cardBg = 'bg-ink/5';
+  const muted = 'text-ink/60';
 
   if (loading) {
     return (
-      <div className={`p-4 rounded-xl ${cardBg} ${text}`}>
-        <div className="flex items-center gap-2 text-xs opacity-50">
-          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+      <div className={`border-t border-ink/10 pt-4 ${text}`}>
+        <div className={`flex items-center gap-2 text-meta ${muted}`}>
+          <Loader2 className="w-3.5 h-3.5 animate-spin" strokeWidth={1.5} />
           Cargando...
         </div>
       </div>
     );
   }
 
+  const partnerNames = linksForThisHabit
+    .map(l => {
+      const partner = l.requester_id === currentUserId ? l.responder : l.requester;
+      return partner.name || partner.alias;
+    })
+    .join(', ');
+
   return (
-    <div className={`rounded-xl ${cardBg} ${text} overflow-hidden`}>
+    <div className={`border-t border-ink/10 pt-2 ${text}`}>
       <button
         onClick={() => setExpanded(!expanded)}
-        className="w-full flex items-center justify-between p-4"
+        aria-expanded={expanded}
+        className="w-full flex items-center justify-between py-2 transition-opacity active:opacity-60"
       >
-        <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-lg flex items-center justify-center bg-ink/10">
-            <Users className="w-4 h-4" strokeWidth={2} />
-          </div>
-          <div className="text-left">
-            <h3 className="text-sm font-bold flex items-center gap-2">
-              Compañero de hábito
-              {hasActiveLinks && (
-                <span className="text-[10px] px-1.5 py-0.5 rounded-full font-medium bg-success/15 text-success">
-                  {linksForThisHabit.length} {linksForThisHabit.length === 1 ? 'activo' : 'activos'}
-                </span>
-              )}
-              {!hasActiveLinks && hasPending && (
-                <span className="text-[10px] px-1.5 py-0.5 rounded-full font-medium bg-accent/15 text-accent">
-                  Pendiente
-                </span>
-              )}
-            </h3>
-            {!expanded && (
-              <p className={`text-[11px] ${muted}`}>
-                {hasActiveLinks
-                  ? `${linksForThisHabit.map(l => {
-                      const isRequester = l.requester_id === currentUserId;
-                      const partner = isRequester ? l.responder : l.requester;
-                      return partner.name || partner.alias;
-                    }).join(', ')}`
-                  : 'Es más difícil abandonar si alguien cuenta contigo'
-                }
-              </p>
+        <div className="text-left">
+          <h3 className="text-sm font-semibold">
+            Compañero de hábito
+            {hasActiveLinks && (
+              <span className={`ml-2 text-meta font-normal ${muted}`}>
+                {linksForThisHabit.length} {linksForThisHabit.length === 1 ? 'activo' : 'activos'}
+              </span>
             )}
-          </div>
+            {!hasActiveLinks && hasPending && (
+              <span className={`ml-2 text-meta font-normal ${muted}`}>Pendiente</span>
+            )}
+          </h3>
+          {!expanded && (
+            <p className={`text-meta ${muted}`}>
+              {hasActiveLinks ? partnerNames : 'Es más difícil abandonar si alguien cuenta contigo'}
+            </p>
+          )}
         </div>
-        <div className="w-6 h-6 rounded-full flex items-center justify-center bg-ink/10">
-          {expanded
-            ? <ChevronUp className="w-3.5 h-3.5" strokeWidth={2.5} />
-            : <ChevronDown className="w-3.5 h-3.5" strokeWidth={2.5} />
-          }
-        </div>
+        {expanded
+          ? <ChevronUp className="w-[18px] h-[18px]" strokeWidth={1.5} />
+          : <ChevronDown className="w-[18px] h-[18px]" strokeWidth={1.5} />
+        }
       </button>
 
       {expanded && (
-        <div className="px-4 pb-4 space-y-4">
-          <div className="flex items-start gap-2 p-3 rounded-lg bg-ink/10">
-            <Sparkles className="w-4 h-4 flex-shrink-0 mt-0.5 text-ink/70" strokeWidth={2} />
-            <p className="text-[11px] leading-relaxed text-ink/80">
-Cuando alguien cuenta contigo, es más difícil abandonar. Invita a alguien y comprometeos con el mismo objetivo.
-            </p>
-          </div>
+        <div className="pt-2 pb-2 space-y-4">
+          <p className={`text-meta leading-relaxed ${muted}`}>
+            Cuando alguien cuenta contigo, es más difícil abandonar. Invita a alguien y comprometeos con el mismo objetivo.
+          </p>
 
           {linksForThisHabit.length > 0 && (
             <div className="space-y-2">
-              <p className={`text-[11px] font-medium ${muted}`}>Haciendo este hábito contigo</p>
+              <p className={`text-meta font-medium ${muted}`}>Haciendo este hábito contigo</p>
               {linksForThisHabit.map(link => {
                 const isRequester = link.requester_id === currentUserId;
                 const partner = isRequester ? link.responder : link.requester;
@@ -174,7 +162,7 @@ Cuando alguien cuenta contigo, es más difícil abandonar. Invita a alguien y co
                 return (
                   <div
                     key={link.id}
-                    className="flex items-center gap-3 p-3 rounded-xl border border-ink/10 bg-field/50"
+                    className="flex items-center gap-3 py-3 border-b border-ink/10"
                   >
                     <Avatar
                       src={partner.profile_photo_url}
@@ -185,14 +173,10 @@ Cuando alguien cuenta contigo, es más difícil abandonar. Invita a alguien y co
                       <span className="text-xs font-medium block truncate">
                         {partner.name || partner.alias}
                       </span>
-                      <span className={`text-[10px] flex items-center gap-1 ${
-                        partnerCompleted
-                          ? ('text-success')
-                          : muted
-                      }`}>
+                      <span className={`text-meta flex items-center gap-1 ${partnerCompleted ? 'text-ink' : muted}`}>
                         {partnerCompleted ? (
                           <>
-                            <Check className="w-3 h-3" strokeWidth={2.5} />
+                            <Check className="w-3.5 h-3.5" strokeWidth={1.5} />
                             Ha completado hoy
                           </>
                         ) : (
@@ -203,13 +187,14 @@ Cuando alguien cuenta contigo, es más difícil abandonar. Invita a alguien y co
                     <button
                       onClick={() => handleDeleteLink(link.id)}
                       disabled={deleting === link.id}
-                      className="p-2 rounded-lg transition-all text-ink/30 hover:bg-danger/10 hover:text-danger disabled:opacity-20"
+                      className="p-2 rounded-lg transition-opacity text-ink/60 active:opacity-60 disabled:opacity-40"
                       title="Desvincular"
+                      aria-label="Desvincular"
                     >
                       {deleting === link.id ? (
-                        <Loader2 className="w-4 h-4 animate-spin" />
+                        <Loader2 className="w-[18px] h-[18px] animate-spin" strokeWidth={1.5} />
                       ) : (
-                        <X className="w-4 h-4" strokeWidth={2} />
+                        <X className="w-[18px] h-[18px]" strokeWidth={1.5} />
                       )}
                     </button>
                   </div>
@@ -220,11 +205,11 @@ Cuando alguien cuenta contigo, es más difícil abandonar. Invita a alguien y co
 
           {pendingForThisHabit.length > 0 && (
             <div className="space-y-2">
-              <p className={`text-[11px] font-medium ${muted}`}>Esperando respuesta</p>
+              <p className={`text-meta font-medium ${muted}`}>Esperando respuesta</p>
               {pendingForThisHabit.map(link => (
                 <div
                   key={link.id}
-                  className="flex items-center gap-3 p-3 rounded-xl border opacity-70 border-ink/10 bg-field/30"
+                  className="flex items-center gap-3 py-3 border-b border-ink/10 opacity-70"
                 >
                   <Avatar
                     src={link.responder.profile_photo_url}
@@ -235,18 +220,15 @@ Cuando alguien cuenta contigo, es más difícil abandonar. Invita a alguien y co
                     <span className="text-xs font-medium block truncate">
                       {link.responder.name || link.responder.alias}
                     </span>
-                    <span className={`text-[10px] flex items-center gap-1 ${muted}`}>
-                      <Clock className="w-3 h-3" />
-                      Solicitud enviada
-                    </span>
+                    <span className={`text-meta ${muted}`}>Solicitud enviada</span>
                   </div>
                   <button
                     onClick={() => handleDeleteLink(link.id)}
                     disabled={deleting === link.id}
-                    className="text-[10px] px-2 py-1 rounded-md transition-all text-danger hover:bg-danger/10"
+                    className="text-meta px-2 py-1 rounded-lg transition-opacity text-ink/70 active:opacity-60"
                   >
                     {deleting === link.id ? (
-                      <Loader2 className="w-3 h-3 animate-spin" />
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" strokeWidth={1.5} />
                     ) : (
                       'Cancelar'
                     )}
@@ -258,9 +240,9 @@ Cuando alguien cuenta contigo, es más difícil abandonar. Invita a alguien y co
 
           <button
             onClick={() => setShowModal(true)}
-            className="w-full flex items-center justify-center gap-2 py-3 rounded-xl text-sm font-bold transition-all active:scale-[0.98] bg-ink text-canvas hover:bg-ink-hover"
+            className="w-full flex items-center justify-center gap-2 py-3 rounded-lg text-sm font-semibold transition-opacity active:opacity-60 bg-ink text-canvas hover:bg-ink-hover"
           >
-            <UserPlus className="w-4 h-4" strokeWidth={2} />
+            <UserPlus className="w-[18px] h-[18px]" strokeWidth={1.5} />
             Invitar a alguien
           </button>
         </div>

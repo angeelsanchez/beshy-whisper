@@ -8,8 +8,8 @@ import { ChevronLeft, ChevronRight, Plus } from 'lucide-react';
 import { getWeekCompletionCount } from '@/utils/habit-helpers';
 
 interface HabitTrackerTabProps {
-  readonly habits: Habit[];
-  readonly stats: HabitStatData[];
+  readonly habits: readonly Habit[];
+  readonly stats: readonly HabitStatData[];
   readonly isCompleted: (habitId: string, date: string) => boolean;
   readonly getValue: (habitId: string, date: string) => number;
   readonly toggling: boolean;
@@ -43,7 +43,6 @@ export default function HabitTrackerTab({
   onAdd,
 }: HabitTrackerTabProps): React.ReactElement {
   const [displayDate, setDisplayDate] = useState(today);
-  const [viewMode, setViewMode] = useState<'all' | 'today'>('all');
 
   const parseDate = (dateStr: string) => {
     const [year, month, day] = dateStr.split('-').map(Number);
@@ -74,126 +73,94 @@ export default function HabitTrackerTab({
   const dailyHabits = habits.filter((_) => _.frequency === 'daily');
   const weeklyHabits = habits.filter((_) => _.frequency === 'weekly');
 
-  const text = 'text-ink';
-  const textMuted = 'text-ink/60';
-  const bg = 'bg-ink/5';
-  const activeBgColor = 'bg-ink text-canvas';
+  const renderCard = (habit: Habit, weekCount?: number): React.ReactElement => (
+    <HabitCard
+      key={habit.id}
+      habit={habit}
+      stat={stats.find(s => s.habitId === habit.id)}
+      isCompleted={isCompleted(habit.id, displayDate)}
+      currentValue={getValue(habit.id, displayDate)}
+      toggling={toggling}
+      isTimerRunning={activeTimerHabitId === habit.id}
+      elapsedSeconds={elapsedSeconds}
+      weekCompletionCount={weekCount}
+      onToggle={() => onToggle(habit.id, displayDate)}
+      onIncrement={amount => onIncrement(habit.id, amount, displayDate)}
+      onTimerStart={() => onTimerStart(habit.id)}
+      onTimerStop={onTimerStop}
+      onEdit={() => onEdit(habit.id)}
+    />
+  );
+
+  const isAtToday = displayDate >= today;
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       <div className="flex items-center justify-between gap-2">
         <button
           onClick={handlePrevDay}
-          className="p-2 rounded-lg hover:bg-ink/10"
+          aria-label="Día anterior"
+          className="p-2 rounded-lg transition-opacity active:opacity-60"
         >
-          <ChevronLeft className="w-4 h-4" />
+          <ChevronLeft className="w-5 h-5" strokeWidth={1.5} />
         </button>
 
-        <div className="text-center flex-1">
-          <p className={`text-sm font-medium ${text}`}>
-            {new Date(displayDate).toLocaleDateString('es-ES', {
-              weekday: 'long',
-              year: 'numeric',
-              month: 'long',
-              day: 'numeric',
-            })}
-          </p>
-        </div>
+        <p className="flex-1 text-center text-sm font-medium text-ink first-letter:uppercase">
+          {parseDate(displayDate).toLocaleDateString('es-ES', {
+            weekday: 'long',
+            year: 'numeric',
+            month: 'long',
+            day: 'numeric',
+          })}
+        </p>
 
         <button
           onClick={handleNextDay}
-          disabled={displayDate >= today}
-          className={`p-2 rounded-lg ${displayDate >= today ? 'opacity-50 cursor-not-allowed' : 'hover:bg-ink/10'}`}
+          disabled={isAtToday}
+          aria-label="Día siguiente"
+          className="p-2 rounded-lg transition-opacity active:opacity-60 disabled:opacity-40"
         >
-          <ChevronRight className="w-4 h-4" />
-        </button>
-      </div>
-
-      <div className="flex gap-2">
-        <button
-          onClick={() => setViewMode('all')}
-          className={`flex-1 px-3 py-2 rounded-lg text-sm font-medium transition-all ${
-            viewMode === 'all' ? activeBgColor : bg
-          }`}
-        >
-          Todos
-        </button>
-        <button
-          onClick={() => setViewMode('today')}
-          className={`flex-1 px-3 py-2 rounded-lg text-sm font-medium transition-all ${
-            viewMode === 'today' ? activeBgColor : bg
-          }`}
-        >
-          Hoy
+          <ChevronRight className="w-5 h-5" strokeWidth={1.5} />
         </button>
       </div>
 
       {dailyHabits.length > 0 && (
-        <div className="space-y-2">
-          <h3 className={`text-sm font-semibold ${textMuted}`}>
+        <section>
+          <h3 className="text-meta font-medium text-ink/60 pb-1">
             Hábitos diarios
           </h3>
-          <div className="space-y-2">
-            {dailyHabits.map(habit => (
-              <HabitCard
-                key={habit.id}
-                habit={habit}
-                stat={stats.find(s => s.habitId === habit.id)}
-                isCompleted={isCompleted(habit.id, displayDate)}
-                currentValue={getValue(habit.id, displayDate)}
-                toggling={toggling}
-                isTimerRunning={activeTimerHabitId === habit.id}
-                elapsedSeconds={elapsedSeconds}
-                onToggle={() => onToggle(habit.id, displayDate)}
-                onIncrement={amount => onIncrement(habit.id, amount, displayDate)}
-                onTimerStart={() => onTimerStart(habit.id)}
-                onTimerStop={onTimerStop}
-                onEdit={() => onEdit(habit.id)}
-              />
-            ))}
+          <div className="divide-y divide-ink/10 border-y border-ink/10">
+            {dailyHabits.map(habit => renderCard(habit))}
           </div>
-        </div>
+        </section>
       )}
 
       {weeklyHabits.length > 0 && (
-        <div className="space-y-2">
-          <h3 className={`text-sm font-semibold ${textMuted}`}>
+        <section>
+          <h3 className="text-meta font-medium text-ink/60 pb-1">
             Hábitos semanales
           </h3>
-          <div className="space-y-2">
-            {weeklyHabits.map(habit => {
-              const weekCount = habit.frequency_mode === 'weekly_count'
+          <div className="divide-y divide-ink/10 border-y border-ink/10">
+            {weeklyHabits.map(habit => renderCard(
+              habit,
+              habit.frequency_mode === 'weekly_count'
                 ? getWeekCompletionCount(completedMap.get(habit.id) ?? new Set<string>())
-                : undefined;
-              return (
-                <HabitCard
-                  key={habit.id}
-                  habit={habit}
-                  stat={stats.find(s => s.habitId === habit.id)}
-                  isCompleted={isCompleted(habit.id, displayDate)}
-                  currentValue={getValue(habit.id, displayDate)}
-                  toggling={toggling}
-                  isTimerRunning={activeTimerHabitId === habit.id}
-                  elapsedSeconds={elapsedSeconds}
-                  weekCompletionCount={weekCount}
-                  onToggle={() => onToggle(habit.id, displayDate)}
-                  onIncrement={amount => onIncrement(habit.id, amount, displayDate)}
-                  onTimerStart={() => onTimerStart(habit.id)}
-                  onTimerStop={onTimerStop}
-                  onEdit={() => onEdit(habit.id)}
-                />
-              );
-            })}
+                : undefined,
+            ))}
           </div>
-        </div>
+        </section>
+      )}
+
+      {habits.length === 0 && (
+        <p className="text-sm text-ink/60">Aún no tienes hábitos.</p>
       )}
 
       <button
         onClick={onAdd}
-        className="w-full py-3 rounded-lg border-2 border-dashed flex items-center justify-center gap-2 transition-all border-ink/20 text-ink/50 hover:bg-ink/5 hover:text-ink/70"
+        className="inline-flex items-center gap-2 py-2 text-sm font-medium text-ink/70 transition-colors hover:text-ink active:opacity-60"
       >
-        <Plus className="w-4 h-4" />
-        <span className="text-sm font-medium">Nuevo hábito</span>
+        <Plus className="w-[18px] h-[18px]" strokeWidth={1.5} />
+        Nuevo hábito
       </button>
     </div>
   );

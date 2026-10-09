@@ -1,7 +1,9 @@
 import { CATEGORIES, ICON_OPTIONS, type TrackingType, type HabitCategory } from '@/lib/habit-templates';
 import AppIcon from '@/components/AppIcon';
+import HabitTabs from '@/components/HabitTabs';
+import ChoiceChip from './ChoiceChip';
+import FormError from './FormError';
 import {
-  PRESET_COLORS,
   DAY_LABELS,
   DAY_PRESETS,
   COMMON_UNITS,
@@ -11,7 +13,6 @@ import {
 } from './constants';
 import { arraysEqual } from './utils';
 import type { FormState, FieldUpdater, FrequencyMode } from './types';
-import { useTheme } from '@/context/ThemeContext';
 
 function TrackingTypeToggle({
   value,
@@ -31,22 +32,13 @@ function TrackingTypeToggle({
       <span className="block text-sm font-medium mb-1 text-ink">
         Tipo de seguimiento
       </span>
-      <div className="flex rounded-lg overflow-hidden border border-ink/20">
-        {options.map(opt => (
-          <button
-            key={opt.key}
-            type="button"
-            onClick={() => onChange(opt.key)}
-            className={`flex-1 py-2.5 text-sm font-medium transition-colors ${
-              value === opt.key
-                ? 'bg-ink text-canvas'
-                : 'text-ink/60'
-            }`}
-          >
-            {opt.label}
-          </button>
-        ))}
-      </div>
+      <HabitTabs
+        options={options.map(opt => ({ value: opt.key, label: opt.label }))}
+        value={value}
+        onChange={onChange}
+        ariaLabel="Tipo de seguimiento"
+        role="group"
+      />
     </div>
   );
 }
@@ -96,18 +88,9 @@ function QuantityFields({
       </div>
       <div className="flex flex-wrap gap-1.5">
         {COMMON_UNITS.map(u => (
-          <button
-            key={u}
-            type="button"
-            onClick={() => onUnitChange(u)}
-            className={`px-2.5 py-1 rounded-md text-xs transition-colors ${
-              unit === u
-                ? 'font-medium bg-ink/20 text-ink'
-                : 'bg-ink/5 text-ink/60'
-            }`}
-          >
+          <ChoiceChip key={u} selected={unit === u} onClick={() => onUnitChange(u)}>
             {u}
-          </button>
+          </ChoiceChip>
         ))}
       </div>
     </>
@@ -142,18 +125,13 @@ function TimerFields({
       </div>
       <div className="flex flex-wrap gap-1.5">
         {TIMER_PRESETS.map(mins => (
-          <button
+          <ChoiceChip
             key={mins}
-            type="button"
+            selected={targetValueStr === String(mins)}
             onClick={() => onTargetChange(String(mins))}
-            className={`px-2.5 py-1 rounded-md text-xs transition-colors ${
-              targetValueStr === String(mins)
-                ? 'font-medium bg-ink/20 text-ink'
-                : 'bg-ink/5 text-ink/60'
-            }`}
           >
             {mins} min
-          </button>
+          </ChoiceChip>
         ))}
       </div>
     </>
@@ -177,19 +155,10 @@ function CategorySelector({
           const cat = CATEGORIES[key];
           const isSelected = value === key;
           return (
-            <button
-              key={key}
-              type="button"
-              onClick={() => onChange(isSelected ? null : key)}
-              className={`flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors ${
-                isSelected
-                  ? 'bg-ink text-canvas'
-                  : 'bg-ink/5 text-ink/60'
-              }`}
-            >
+            <ChoiceChip key={key} selected={isSelected} onClick={() => onChange(isSelected ? null : key)}>
               <AppIcon identifier={cat.icon} type="category" className="w-3.5 h-3.5" />
               <span>{cat.label}</span>
-            </button>
+            </ChoiceChip>
           );
         })}
       </div>
@@ -215,35 +184,26 @@ function DaySelector({
         {DAY_LABELS.map((label, dayIndex) => {
           const isSelected = targetDays.includes(dayIndex);
           return (
-            <button
+            <ChoiceChip
               key={dayIndex}
-              type="button"
+              selected={isSelected}
               onClick={() => onToggle(dayIndex)}
-              className={`flex-1 py-2 rounded-lg text-xs font-semibold transition-all ${
-                isSelected
-                  ? 'bg-ink text-canvas'
-                  : 'bg-ink/10 text-ink/50'
-              }`}
+              className="flex-1 py-2"
             >
               {label}
-            </button>
+            </ChoiceChip>
           );
         })}
       </div>
       <div className="flex gap-2">
         {DAY_PRESETS.map(preset => (
-          <button
+          <ChoiceChip
             key={preset.label}
-            type="button"
+            selected={arraysEqual(targetDays, preset.days)}
             onClick={() => onPreset([...preset.days])}
-            className={`px-3 py-1 rounded-md text-xs font-medium transition-colors ${
-              arraysEqual(targetDays, preset.days)
-                ? 'bg-ink/20 text-ink'
-                : 'bg-ink/5 text-ink/60'
-            }`}
           >
             {preset.label}
-          </button>
+          </ChoiceChip>
         ))}
       </div>
     </div>
@@ -271,21 +231,14 @@ function FrequencySection({
       <span className="block text-sm font-medium mb-2 text-ink">
         Frecuencia
       </span>
-      <div className="flex gap-1.5 mb-3">
-        {modeOptions.map(opt => (
-          <button
-            key={opt.value}
-            type="button"
-            onClick={() => onChange('frequencyMode', opt.value)}
-            className={`flex-1 py-2 rounded-lg text-xs font-semibold transition-all ${
-              form.frequencyMode === opt.value
-                ? 'bg-ink text-canvas'
-                : 'bg-ink/10 text-ink/50'
-            }`}
-          >
-            {opt.label}
-          </button>
-        ))}
+      <div className="mb-3">
+        <HabitTabs
+          options={modeOptions}
+          value={form.frequencyMode}
+          onChange={mode => onChange('frequencyMode', mode)}
+          ariaLabel="Frecuencia"
+          role="group"
+        />
       </div>
 
       {form.frequencyMode === 'specific_days' ? (
@@ -296,59 +249,23 @@ function FrequencySection({
         />
       ) : (
         <div>
-          <span className="block text-xs mb-2 text-ink/60">
+          <span className="block text-meta mb-2 text-ink/60">
             Cumple cualquier día de la semana
           </span>
           <div className="flex gap-1.5">
             {WEEKLY_TARGET_OPTIONS.map(n => (
-              <button
+              <ChoiceChip
                 key={n}
-                type="button"
+                selected={form.weeklyTargetStr === n.toString()}
                 onClick={() => onChange('weeklyTargetStr', n.toString())}
-                className={`flex-1 py-2 rounded-lg text-xs font-semibold transition-all ${
-                  form.weeklyTargetStr === n.toString()
-                    ? 'bg-ink text-canvas'
-                    : 'bg-ink/10 text-ink/50'
-                }`}
+                className="flex-1 py-2"
               >
                 {n}
-              </button>
+              </ChoiceChip>
             ))}
           </div>
         </div>
       )}
-    </div>
-  );
-}
-
-function ColorPicker({
-  value,
-  onChange,
-}: {
-  readonly value: string;
-  readonly onChange: (val: string) => void;
-}): React.ReactElement {
-  return (
-    <div>
-      <span className="block text-sm font-medium mb-2 text-ink">
-        Color
-      </span>
-      <div className="flex flex-wrap gap-2">
-        {PRESET_COLORS.map(c => (
-          <button
-            key={c}
-            type="button"
-            onClick={() => onChange(c)}
-            className={`w-7 h-7 rounded-full transition-all ${value === c ? 'scale-110' : 'hover:scale-110'}`}
-            style={{
-              backgroundColor: c,
-              outline: value === c ? `2px solid ${c}` : 'none',
-              outlineOffset: '3px',
-            }}
-            aria-label={`Color ${c}`}
-          />
-        ))}
-      </div>
     </div>
   );
 }
@@ -367,18 +284,15 @@ function IconPicker({
       </span>
       <div className="flex flex-wrap gap-2">
         {ICON_OPTIONS.map(iconId => (
-          <button
+          <ChoiceChip
             key={iconId}
-            type="button"
+            selected={value === iconId}
             onClick={() => onChange(value === iconId ? '' : iconId)}
-            className={`w-9 h-9 rounded-lg flex items-center justify-center transition-all ${
-              value === iconId
-                ? 'scale-110 bg-ink/15'
-                : 'bg-ink/5 hover:bg-ink/10'
-            }`}
+            ariaLabel={iconId}
+            className="w-9 h-9 !p-0"
           >
             <AppIcon identifier={iconId} type="habit" className="w-5 h-5" />
-          </button>
+          </ChoiceChip>
         ))}
       </div>
     </div>
@@ -400,17 +314,12 @@ function ConfigureStep({
   readonly onDayPreset: (days: number[]) => void;
   readonly onNext: () => void;
 }): React.ReactElement {
-  const { isDay } = useTheme();
-  const inputCls = `w-full px-3 py-2 rounded-lg border text-sm border-ink/20 text-ink placeholder:text-ink/40 bg-field/60`;
+  const inputCls = `w-full px-3 py-2 rounded-lg border text-sm border-ink/20 text-ink placeholder:text-ink/60 bg-field`;
   const labelCls = `block text-sm font-medium mb-1 text-ink`;
 
   return (
     <div className="space-y-4">
-      {error && (
-        <div className="p-3 rounded-lg bg-danger/10">
-          <p className="text-sm text-danger font-medium">{error}</p>
-        </div>
-      )}
+      {error && <FormError message={error} />}
 
       <div>
         <label className={labelCls}>Nombre *</label>
@@ -437,8 +346,8 @@ function ConfigureStep({
         />
       </div>
 
-      <div className={`p-3 rounded-lg space-y-3 ${isDay ? 'bg-[#EFE7D3]' : 'bg-[#3A2A22]'}`}>
-        <p className="text-xs text-ink/70">
+      <div className="p-3 rounded-lg border border-ink/10 space-y-3">
+        <p className="text-meta text-ink/70">
           Los hábitos se quedan cuando sabes exactamente cuándo y qué vas a hacer.
         </p>
         <div>
@@ -502,11 +411,6 @@ function ConfigureStep({
         onDayPreset={onDayPreset}
       />
 
-      <ColorPicker
-        value={form.color}
-        onChange={val => onChange('color', val)}
-      />
-
       <IconPicker
         value={form.icon}
         onChange={val => onChange('icon', val)}
@@ -516,9 +420,7 @@ function ConfigureStep({
         type="button"
         onClick={onNext}
         disabled={!form.name.trim()}
-        className={`w-full py-3 rounded-lg text-sm font-semibold transition-all ${
-          !form.name.trim() ? 'opacity-50 cursor-not-allowed' : 'hover:opacity-90 active:scale-[0.98]'
-        } bg-ink text-canvas`}
+        className="w-full py-3 rounded-lg text-sm font-semibold transition-opacity bg-ink text-canvas active:opacity-60 disabled:opacity-40 disabled:cursor-not-allowed"
       >
         Siguiente
       </button>

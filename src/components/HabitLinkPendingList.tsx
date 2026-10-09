@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Check, X, Loader2, Bell, ChevronDown, ChevronUp } from 'lucide-react';
+import { Check, X, Loader2, ChevronDown, ChevronUp } from 'lucide-react';
 import type { HabitLink } from '@/hooks/useHabitLinks';
 import Avatar from '@/components/Avatar';
 import AppIcon from '@/components/AppIcon';
@@ -25,8 +25,7 @@ export default function HabitLinkPendingList({
   if (pendingReceived.length === 0 && pendingSent.length === 0) return null;
 
   const text = 'text-ink';
-  const muted = 'text-ink/50';
-  const cardBg = 'bg-ink/5';
+  const muted = 'text-ink/60';
 
   const handleAccept = async (linkId: string): Promise<void> => {
     setProcessingId(linkId);
@@ -47,47 +46,41 @@ export default function HabitLinkPendingList({
   };
 
   return (
-    <div className={`rounded-xl ${cardBg} ${text} overflow-hidden`}>
+    <div className={`border-t border-ink/10 pt-2 ${text}`}>
       <button
         onClick={() => setExpanded(!expanded)}
-        className="w-full flex items-center justify-between p-4"
+        aria-expanded={expanded}
+        className="w-full flex items-center justify-between py-2 transition-opacity active:opacity-60"
       >
-        <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-lg flex items-center justify-center relative bg-accent/15">
-            <Bell className="w-4 h-4 text-accent" strokeWidth={2} />
+        <div className="text-left">
+          <h3 className="text-sm font-semibold">
+            Invitaciones a hábitos
             {pendingReceived.length > 0 && (
-              <span className="absolute -top-1 -right-1 w-4 h-4 bg-danger-solid text-white text-[10px] font-bold rounded-full flex items-center justify-center">
+              <span className={`ml-2 text-meta font-normal tabular-nums ${muted}`}>
                 {pendingReceived.length}
               </span>
             )}
-          </div>
-          <div className="text-left">
-            <h3 className="text-sm font-bold">
-              Invitaciones a hábitos
-            </h3>
-            {!expanded && (
-              <p className={`text-[11px] ${muted}`}>
-                {pendingReceived.length > 0
-                  ? `${pendingReceived.length} invitación${pendingReceived.length > 1 ? 'es' : ''} pendiente${pendingReceived.length > 1 ? 's' : ''}`
-                  : `${pendingSent.length} enviada${pendingSent.length > 1 ? 's' : ''}`
-                }
-              </p>
-            )}
-          </div>
+          </h3>
+          {!expanded && (
+            <p className={`text-meta ${muted}`}>
+              {pendingReceived.length > 0
+                ? `${pendingReceived.length} invitación${pendingReceived.length > 1 ? 'es' : ''} pendiente${pendingReceived.length > 1 ? 's' : ''}`
+                : `${pendingSent.length} enviada${pendingSent.length > 1 ? 's' : ''}`
+              }
+            </p>
+          )}
         </div>
-        <div className="w-6 h-6 rounded-full flex items-center justify-center bg-ink/10">
-          {expanded
-            ? <ChevronUp className="w-3.5 h-3.5" strokeWidth={2.5} />
-            : <ChevronDown className="w-3.5 h-3.5" strokeWidth={2.5} />
-          }
-        </div>
+        {expanded
+          ? <ChevronUp className="w-[18px] h-[18px]" strokeWidth={1.5} />
+          : <ChevronDown className="w-[18px] h-[18px]" strokeWidth={1.5} />
+        }
       </button>
 
       {expanded && (
-        <div className="px-4 pb-4 space-y-4">
+        <div className="pt-2 pb-2 space-y-4">
           {pendingReceived.length > 0 && (
             <div className="space-y-3">
-              <p className={`text-[11px] font-medium ${muted}`}>Te invitan a unirte</p>
+              <p className={`text-meta font-medium ${muted}`}>Te invitan a unirte</p>
               {pendingReceived.map(link => {
                 const requesterName = link.requester.name || link.requester.alias;
                 const isProcessing = processingId === link.id;
@@ -96,7 +89,7 @@ export default function HabitLinkPendingList({
                 return (
                   <div
                     key={link.id}
-                    className="p-3 rounded-xl border border-ink/10 bg-field/50"
+                    className="py-3 border-b border-ink/10"
                   >
                     <div className="flex items-start gap-3 mb-3">
                       <Avatar
@@ -105,30 +98,25 @@ export default function HabitLinkPendingList({
                         size="sm"
                       />
                       <div className="flex-1 min-w-0">
-                        <p className="text-xs">
+                        <p className="text-sm">
                           <span className="font-medium">{requesterName}</span>
                           <span className={muted}> te invita a hacer juntos:</span>
                         </p>
                         {link.message && (
-                          <p className={`text-[11px] mt-1 italic ${muted}`}>
+                          <p className={`text-meta mt-1 italic ${muted}`}>
                             &ldquo;{link.message}&rdquo;
                           </p>
                         )}
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-3 p-3 mb-3 rounded-lg bg-ink/5">
-                      <div
-                        className="w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0"
-                        style={{ backgroundColor: habit.color }}
-                      >
-                        {habit.icon && (
-                          <AppIcon identifier={habit.icon} className="w-5 h-5 text-white" />
-                        )}
-                      </div>
+                    <div className="flex items-center gap-3 p-3 mb-3 rounded-lg border border-ink/10">
+                      {habit.icon && (
+                        <AppIcon identifier={habit.icon} className="w-5 h-5 flex-shrink-0 text-ink" />
+                      )}
                       <div className="flex-1 min-w-0">
-                        <p className="text-sm font-bold truncate">{habit.name}</p>
-                        <p className={`text-[10px] ${muted}`}>
+                        <p className="text-sm font-semibold truncate">{habit.name}</p>
+                        <p className={`text-meta ${muted}`}>
                           Se añadirá a tus hábitos si aceptas
                         </p>
                       </div>
@@ -138,27 +126,22 @@ export default function HabitLinkPendingList({
                       <button
                         onClick={() => handleAccept(link.id)}
                         disabled={isProcessing}
-                        className={`flex-1 flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-lg text-xs font-medium transition-all ${
-                          isProcessing
-                            ? 'opacity-40 cursor-not-allowed'
-                            : 'hover:opacity-90 active:scale-[0.98]'
-                        } text-white bg-success-solid`}
+                        className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-lg text-sm font-medium transition-opacity bg-ink text-canvas active:opacity-60 disabled:opacity-40 disabled:cursor-not-allowed"
                       >
                         {isProcessing ? (
-                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                          <Loader2 className="w-4 h-4 animate-spin" strokeWidth={1.5} />
                         ) : (
-                          <Check className="w-3.5 h-3.5" strokeWidth={2.5} />
+                          <Check className="w-4 h-4" strokeWidth={1.5} />
                         )}
                         Unirme
                       </button>
                       <button
                         onClick={() => handleDecline(link.id)}
                         disabled={isProcessing}
-                        className={`px-4 py-2.5 rounded-lg text-xs font-medium transition-all ${
-                          isProcessing ? 'opacity-40' : 'hover:opacity-90'
-                        } bg-ink/10 text-ink`}
+                        aria-label="Rechazar invitación"
+                        className="px-4 py-2.5 rounded-lg border border-ink/20 text-ink transition-opacity active:opacity-60 disabled:opacity-40"
                       >
-                        <X className="w-3.5 h-3.5" strokeWidth={2.5} />
+                        <X className="w-4 h-4" strokeWidth={1.5} />
                       </button>
                     </div>
                   </div>
@@ -169,14 +152,14 @@ export default function HabitLinkPendingList({
 
           {pendingSent.length > 0 && (
             <div className="space-y-2">
-              <p className={`text-[11px] font-medium ${muted}`}>Enviadas por ti</p>
+              <p className={`text-meta font-medium ${muted}`}>Enviadas por ti</p>
               {pendingSent.map(link => {
                 const responderName = link.responder.name || link.responder.alias;
                 const isProcessing = processingId === link.id;
                 return (
                   <div
                     key={link.id}
-                    className="flex items-center gap-3 p-3 rounded-xl border opacity-70 border-ink/10 bg-field/30"
+                    className="flex items-center gap-3 py-3 border-b border-ink/10 opacity-70"
                   >
                     <Avatar
                       src={link.responder.profile_photo_url}
@@ -184,19 +167,19 @@ export default function HabitLinkPendingList({
                       size="sm"
                     />
                     <div className="flex-1 min-w-0">
-                      <p className="text-xs">
+                      <p className="text-sm">
                         <span className="font-medium">{link.requester_habit.name}</span>
                         <span className={muted}> → </span>
                         <span className="font-medium">{responderName}</span>
                       </p>
-                      <span className={`text-[10px] ${muted}`}>Esperando respuesta...</span>
+                      <span className={`text-meta ${muted}`}>Esperando respuesta...</span>
                     </div>
                     <button
                       onClick={() => handleCancel(link.id)}
                       disabled={isProcessing}
-                      className="text-[10px] px-2 py-1.5 rounded-md font-medium transition-all text-danger hover:bg-danger/10"
+                      className="text-meta px-2 py-1.5 rounded-lg font-medium transition-opacity text-ink/70 active:opacity-60"
                     >
-                      {isProcessing ? <Loader2 className="w-3 h-3 animate-spin" /> : 'Cancelar'}
+                      {isProcessing ? <Loader2 className="w-3.5 h-3.5 animate-spin" strokeWidth={1.5} /> : 'Cancelar'}
                     </button>
                   </div>
                 );

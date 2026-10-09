@@ -9,6 +9,7 @@ import {
 } from '@/lib/habit-templates';
 import AppIcon from '@/components/AppIcon';
 import { CATEGORY_KEYS } from './constants';
+import ChoiceChip from './ChoiceChip';
 
 function TemplateCard({
   template,
@@ -20,13 +21,13 @@ function TemplateCard({
   return (
     <button
       onClick={onClick}
-      className="p-3 rounded-xl text-left transition-all active:scale-95 bg-ink/5 hover:bg-ink/10"
+      className="p-3 rounded-lg border border-ink/10 text-left transition-opacity active:opacity-60"
     >
-      <div className="mb-1"><AppIcon identifier={template.icon} type="habit" className="w-6 h-6" /></div>
+      <div className="mb-1 text-ink"><AppIcon identifier={template.icon} type="habit" className="w-6 h-6" /></div>
       <div className="text-sm font-medium truncate text-ink">
         {template.name}
       </div>
-      <div className="text-[10px] mt-0.5 text-ink/50">
+      <div className="text-meta mt-0.5 text-ink/60">
         {template.trackingType === 'binary'
           ? 'Sí/No'
           : `${template.targetValue} ${template.unit}/día`}
@@ -48,7 +49,7 @@ function TemplateStep({
   return (
     <div className="space-y-4">
       <p className="text-sm text-ink/70">
-        Elige un template o crea uno personalizado
+        Elige una plantilla o crea un hábito personalizado
       </p>
 
       <div className="flex gap-2 overflow-x-auto pb-2 -mx-1 px-1 scrollbar-none">
@@ -56,18 +57,10 @@ function TemplateStep({
           const cat = CATEGORIES[key];
           const isSelected = selectedCat === key;
           return (
-            <button
-              key={key}
-              onClick={() => setSelectedCat(key)}
-              className={`flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-colors flex-shrink-0 ${
-                isSelected
-                  ? 'bg-ink text-canvas'
-                  : 'bg-ink/10 text-ink/70'
-              }`}
-            >
+            <ChoiceChip key={key} selected={isSelected} onClick={() => setSelectedCat(key)} className="whitespace-nowrap flex-shrink-0">
               <AppIcon identifier={cat.icon} type="category" className="w-3.5 h-3.5" />
               <span>{cat.label}</span>
-            </button>
+            </ChoiceChip>
           );
         })}
       </div>
@@ -84,7 +77,7 @@ function TemplateStep({
 
       <button
         onClick={onCustom}
-        className="w-full py-3 rounded-xl text-sm font-medium border-2 border-dashed transition-colors border-ink/20 text-ink/70 hover:border-ink/40 hover:bg-ink/5"
+        className="w-full py-3 rounded-lg text-sm font-medium border border-ink text-ink transition-opacity active:opacity-60"
       >
         Crear personalizado
       </button>

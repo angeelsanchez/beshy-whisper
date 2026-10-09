@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { GoogleReCaptchaProvider, useGoogleReCaptcha } from 'react-google-recaptcha-v3';
-import { useTheme } from '@/context/ThemeContext';
+import { CircleAlert } from 'lucide-react';
 import { logger } from '@/lib/logger';
 
 function GuestForm() {
@@ -10,13 +10,12 @@ function GuestForm() {
   const [error, setError] = useState('');
   const [isNavigating, setIsNavigating] = useState(false);
   const { executeRecaptcha } = useGoogleReCaptcha();
-  const { colors } = useTheme();
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent): Promise<void> => {
     e.preventDefault();
 
     if (isNavigating) {
-      return; // Prevent multiple submissions
+      return;
     }
 
     if (!name.trim()) {
@@ -33,18 +32,14 @@ function GuestForm() {
 
     try {
       await executeRecaptcha('guest_mode');
-      
-      // Store guest name in session storage
+
       try {
         sessionStorage.setItem('guestName', name);
         sessionStorage.setItem('isGuest', 'true');
-        
-        // Usar window.location en lugar de router.push
-        // Este cambio es el único necesario para solucionar el error
+
         window.location.href = '/';
       } catch (storageErr) {
         logger.error('Error saving to sessionStorage', { error: String(storageErr) });
-        // Fall back to direct navigation if sessionStorage fails
         window.location.href = '/';
       }
     } catch (err: unknown) {
@@ -54,92 +49,58 @@ function GuestForm() {
   };
 
   return (
-    <div className="w-full max-w-md shadow-lg hover-lift transition-all duration-300" 
-         style={{ 
-           borderRadius: '8px', 
-           backgroundColor: colors.formBg,
-           overflow: 'hidden'
-         }}>
-      <div style={{ backgroundColor: colors.primary, color: colors.secondary }} className="py-4 px-6">
-        <h2 className="text-xl font-bold font-montserrat text-center">
-          Modo Invitado
-        </h2>
-      </div>
-      
-      <div className="p-8">
-        <p className="mb-6 text-center" style={{ color: colors.text }}>
+    <div className="w-full max-w-md">
+      <h2 className="border-b border-ink/10 pb-3 text-center text-heading font-semibold">
+        Modo invitado
+      </h2>
+
+      <div className="py-8">
+        <p className="mb-6 text-center text-ink/70">
           Puedes publicar un susurro sin crear una cuenta.
           <br />
-          <span className="text-sm" style={{ color: `${colors.text}99` }}>Límite: 1 susurro por sesión</span>
+          <span className="text-meta text-ink/60">Límite: 1 susurro por sesión</span>
         </p>
-        
+
         {error && (
-          <div className="mb-6 p-3 bg-danger/10 text-danger rounded-md">
-            {error}
+          <div role="alert" className="mb-6 flex items-start gap-2 font-medium">
+            <CircleAlert size={18} strokeWidth={1.5} className="mt-0.5 shrink-0" aria-hidden="true" />
+            <span>{error}</span>
           </div>
         )}
-        
+
         <form onSubmit={handleSubmit}>
           <div className="mb-6">
-            <label htmlFor="name" className="block text-sm font-medium mb-1" style={{ color: colors.text }}>
-              Tu Nombre
+            <label htmlFor="name" className="mb-1 block text-meta font-medium">
+              Tu nombre
             </label>
             <input
               id="name"
               type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className="w-full px-4 py-3 border focus:outline-none focus:ring-2 transition-colors duration-300"
-              style={{ 
-                backgroundColor: colors.inputBg, 
-                borderColor: colors.inputBorder, 
-                borderRadius: '6px',
-                color: colors.text
-              }}
+              className="w-full rounded-lg border border-ink/10 bg-field px-4 py-3 text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/40"
               required
               disabled={isNavigating}
             />
           </div>
-          
+
           <button
             type="submit"
-            className="w-full py-3 px-4 font-medium transition-all duration-300 hover:shadow-md"
-            style={{ 
-              backgroundColor: colors.primary, 
-              color: colors.secondary, 
-              borderRadius: '6px',
-              transform: 'translateY(0)',
-            }}
-            onMouseOver={(e) => {
-              e.currentTarget.style.backgroundColor = colors.buttonHover;
-              e.currentTarget.style.transform = 'translateY(-1px)';
-            }}
-            onFocus={(e) => {
-              e.currentTarget.style.backgroundColor = colors.buttonHover;
-              e.currentTarget.style.transform = 'translateY(-1px)';
-            }}
-            onMouseOut={(e) => {
-              e.currentTarget.style.backgroundColor = colors.primary;
-              e.currentTarget.style.transform = 'translateY(0)';
-            }}
-            onBlur={(e) => {
-              e.currentTarget.style.backgroundColor = colors.primary;
-              e.currentTarget.style.transform = 'translateY(0)';
-            }}
+            className="w-full rounded-full bg-ink px-4 py-3 font-medium text-canvas transition-colors hover:bg-ink-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/40 active:opacity-60 disabled:opacity-40"
             disabled={isNavigating}
           >
-            {isNavigating ? 'Procesando...' : 'Continuar como Invitado'}
+            {isNavigating ? 'Procesando...' : 'Continuar como invitado'}
           </button>
         </form>
-        
+
         <div className="mt-6 text-center">
           <button
+            type="button"
             onClick={() => window.location.href = '/login'}
-            className="text-sm hover:underline transition-colors duration-300"
-            style={{ color: colors.text }}
+            className="text-meta text-ink/70 underline underline-offset-4 transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/40 disabled:opacity-40"
             disabled={isNavigating}
           >
-            Volver a Inicio de Sesión
+            Volver a iniciar sesión
           </button>
         </div>
       </div>
@@ -148,51 +109,28 @@ function GuestForm() {
 }
 
 export default function GuestPage() {
-  const { colors } = useTheme();
-  
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center p-4 transition-colors duration-500" 
-         style={{ backgroundColor: colors.background }}>
+    <div className="flex min-h-screen flex-col items-center justify-center bg-canvas p-4 text-ink">
       <div className="mb-2 flex flex-col items-center justify-center gap-3">
-        {/* Speech bubble with logo-bw */}
-        <div className="relative">
-          <div className="rounded-full border-4 border-white p-4 transition-all duration-300 bg-canvas shadow-lift">
-            <img
-              src="/logo-bw.svg"
-              alt="BESHY"
-              width={120}
-              height={120}
-              className="h-16 w-auto relative z-10"
-              style={{
-                filter: 'var(--tint-ink)'
-              }}
-            />
-          </div>
-          {/* Three oval bubbles moved up 4px to look more like speech bubble */}
-          <div className="absolute top-full left-[5%] -translate-x-1/2 -mt-3.5 w-3 h-2 rounded-full border-2 border-white transition-all duration-300 bg-canvas"></div>
-          <div className="absolute top-full left-[-10%] -translate-x-1/2 -mt-2 w-2.5 h-1.5 rounded-full border-2 border-white transition-all duration-300 bg-canvas"></div>
-          <div className="absolute top-full left-[-20%] -translate-x-1/2 -mt-0.5 w-2 h-1 rounded-full border-2 border-white transition-all duration-300 bg-canvas"></div>
-        </div>
-        
-        {/* Whisper logo outside */}
-        <div>
-          <img
-            src="/Whisper.svg"
-            alt="Whisper"
-            width={300}
-            height={80}
-            className="h-12 w-auto"
-            style={{
-              filter: 'var(--tint-ink)'
-            }}
-          />
-        </div>
+        <img
+          src="/logo-bw.svg"
+          alt="BESHY"
+          width={120}
+          height={120}
+          className="h-16 w-auto"
+          style={{ filter: 'var(--tint-ink)' }}
+        />
+        <img
+          src="/Whisper.svg"
+          alt="Whisper"
+          width={300}
+          height={80}
+          className="h-12 w-auto"
+          style={{ filter: 'var(--tint-ink)' }}
+        />
       </div>
-      <p className="mb-10 text-lg transition-colors duration-300" 
-         style={{ color: colors.text }}>
-        Susurra tu progreso en silencio.
-      </p>
-      
+      <p className="mb-10 font-reading text-ink/70">Susurra tu progreso en silencio.</p>
+
       <GoogleReCaptchaProvider
         reCaptchaKey={process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY || ''}
         scriptProps={{
@@ -203,11 +141,10 @@ export default function GuestPage() {
       >
         <GuestForm />
       </GoogleReCaptchaProvider>
-      
-      <div className="mt-8 text-xs max-w-md text-center transition-colors duration-300" 
-           style={{ color: `${colors.text}BF` }}>
+
+      <p className="mt-8 max-w-md text-center text-meta text-ink/60">
         Usamos datos anónimos para hábitos, no compartimos con terceros.
-      </div>
+      </p>
     </div>
   );
-} 
+}

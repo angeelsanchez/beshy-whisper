@@ -4,7 +4,7 @@ export default function LandingLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <div className="min-h-screen bg-app-bg text-app-text">
+    <div className="min-h-screen bg-canvas text-ink">
       {children}
     </div>
   );

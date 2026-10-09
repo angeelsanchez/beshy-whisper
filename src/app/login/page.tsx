@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import { signIn } from 'next-auth/react';
 import { GoogleReCaptchaProvider, useGoogleReCaptcha } from 'react-google-recaptcha-v3';
-import { useTheme } from '@/context/ThemeContext';
+import { CircleAlert, Check, Eye, EyeOff } from 'lucide-react';
 import { passwordConfirmSchema } from '@/lib/schemas/password';
 import PasswordStrengthIndicator from '@/components/PasswordStrengthIndicator';
 import { callbackPathFromSearch } from '@/utils/safe-redirect';
@@ -15,6 +15,31 @@ const AUTH_ERROR_MESSAGES: Record<string, string> = {
   OAuthCallback: 'Error al iniciar sesión con Google',
   OAuthAccountNotLinked: 'Esta cuenta ya existe con otro método de inicio de sesión',
 };
+
+const FIELD_CLASS =
+  'w-full rounded-lg border border-ink/10 bg-field px-4 py-3 text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/40';
+const LABEL_CLASS = 'mb-1 block text-meta font-medium';
+const TOGGLE_CLASS =
+  'absolute right-3 top-1/2 -translate-y-1/2 rounded p-1 text-ink/60 transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/40';
+
+interface PasswordToggleProps {
+  readonly visible: boolean;
+  readonly onToggle: () => void;
+}
+
+function PasswordToggle({ visible, onToggle }: PasswordToggleProps) {
+  const Icon = visible ? EyeOff : Eye;
+  return (
+    <button
+      type="button"
+      onClick={onToggle}
+      aria-label={visible ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+      className={TOGGLE_CLASS}
+    >
+      <Icon size={20} strokeWidth={1.5} aria-hidden="true" />
+    </button>
+  );
+}
 
 function LoginForm() {
   const [email, setEmail] = useState('');
@@ -28,7 +53,6 @@ function LoginForm() {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const { executeRecaptcha } = useGoogleReCaptcha();
-  const { isDay, colors } = useTheme();
 
   useEffect(() => {
     if (!cooldownEnd) return;
@@ -53,7 +77,7 @@ function LoginForm() {
     setShowConfirmPassword(false);
   }, [isRegistering]);
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent): Promise<void> => {
     e.preventDefault();
 
     if (cooldownEnd) return;
@@ -77,7 +101,7 @@ function LoginForm() {
         const passwordValidation = passwordConfirmSchema.safeParse({ password, confirmPassword });
         if (!passwordValidation.success) {
           const fieldErrors = passwordValidation.error.flatten().fieldErrors;
-          const firstError = fieldErrors.password?.[0] ?? fieldErrors.confirmPassword?.[0] ?? 'Contrasena invalida';
+          const firstError = fieldErrors.password?.[0] ?? fieldErrors.confirmPassword?.[0] ?? 'Contraseña inválida';
           setError(firstError);
           return;
         }
@@ -147,26 +171,21 @@ function LoginForm() {
   };
 
   const activeTab = isRegistering ? 'register' : 'login';
+  const tabClass = (active: boolean): string =>
+    `flex-1 border-b-2 py-3 text-center font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/40 ${
+      active ? 'border-ink text-ink' : 'border-transparent text-ink/70 hover:text-ink'
+    }`;
 
   return (
-    <div className="w-full max-w-md shadow-lg hover-lift transition-all duration-300"
-         style={{
-           borderRadius: '8px',
-           backgroundColor: colors.formBg,
-           overflow: 'hidden'
-         }}>
-      <div role="tablist" aria-label="Método de acceso" className="flex">
+    <div className="w-full max-w-md">
+      <div role="tablist" aria-label="Método de acceso" className="flex border-b border-ink/10">
         <button
           role="tab"
           id="tab-login"
           aria-selected={activeTab === 'login'}
           aria-controls="panel-login"
           onClick={() => setIsRegistering(false)}
-          className="flex-1 py-4 text-center font-montserrat font-medium transition-colors duration-300"
-          style={{
-            backgroundColor: activeTab === 'login' ? colors.tabActive : colors.tabInactive,
-            color: activeTab === 'login' ? colors.secondary : colors.text
-          }}
+          className={tabClass(activeTab === 'login')}
         >
           Entrar
         </button>
@@ -176,11 +195,7 @@ function LoginForm() {
           aria-selected={activeTab === 'register'}
           aria-controls="panel-register"
           onClick={() => setIsRegistering(true)}
-          className="flex-1 py-4 text-center font-montserrat font-medium transition-colors duration-300"
-          style={{
-            backgroundColor: activeTab === 'register' ? colors.tabActive : colors.tabInactive,
-            color: activeTab === 'register' ? colors.secondary : colors.text
-          }}
+          className={tabClass(activeTab === 'register')}
         >
           Registrar
         </button>
@@ -189,8 +204,7 @@ function LoginForm() {
           id="tab-guest"
           aria-selected={false}
           onClick={handleGuestMode}
-          className="flex-1 py-4 text-center font-montserrat font-medium transition-colors duration-300"
-          style={{ backgroundColor: colors.tabInactive, color: colors.text }}
+          className={tabClass(false)}
         >
           Invitado
         </button>
@@ -200,73 +214,41 @@ function LoginForm() {
         role="tabpanel"
         id={activeTab === 'login' ? 'panel-login' : 'panel-register'}
         aria-labelledby={activeTab === 'login' ? 'tab-login' : 'tab-register'}
-        className="p-8"
+        className="py-8"
       >
         {error && (
-          <div id="form-error" role="alert" className="mb-6 p-3 bg-danger/10 text-danger rounded-md">
-            {error}
+          <div id="form-error" role="alert" className="mb-6 flex items-start gap-2 font-medium">
+            <CircleAlert size={18} strokeWidth={1.5} className="mt-0.5 shrink-0" aria-hidden="true" />
+            <span>{error}</span>
           </div>
         )}
 
         {message && (
-          <div role="status" className="mb-6 p-3 bg-success/10 text-success rounded-md">
-            {message}
+          <div role="status" className="mb-6 flex items-start gap-2 font-medium">
+            <Check size={18} strokeWidth={1.5} className="mt-0.5 shrink-0" aria-hidden="true" />
+            <span>{message}</span>
           </div>
         )}
 
         <button
+          type="button"
           onClick={handleGoogleSignIn}
-          className="w-full mb-6 flex items-center justify-center gap-2 border hover:shadow-md transition-all duration-300"
-          style={{
-            borderRadius: '6px',
-            padding: '12px 16px',
-            backgroundColor: isDay ? 'white' : '#382723',
-            borderColor: isDay ? 'rgba(0,0,0,0.1)' : 'rgba(255,255,255,0.1)',
-            color: isDay ? '#757575' : '#E0E0E0'
-          }}
+          className="mb-6 w-full rounded-full border border-ink px-4 py-3 font-medium text-ink transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/40 active:opacity-60"
         >
-          <div className="w-5 h-5 mr-2 relative flex-shrink-0">
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
-              <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
-              <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
-              <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
-              <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
-            </svg>
-          </div>
-          <span className="font-medium">Continuar con Google</span>
+          Continuar con Google
         </button>
 
-        <div className="relative my-6">
-          <div className="absolute inset-0 flex items-center">
-            <div className="w-full border-t" style={{ borderColor: colors.divider }} />
-          </div>
-          <div className="relative flex justify-center text-sm">
-            <span className="px-3" style={{
-              backgroundColor: colors.formBg,
-              color: `${colors.text}99`
-            }}>
-              o
-            </span>
-          </div>
-        </div>
+        <p className="mb-6 text-center text-meta text-ink/60">o</p>
 
         <form onSubmit={handleSubmit} noValidate>
           <div className="mb-4">
-            <label htmlFor="email" className="block text-sm font-medium mb-1" style={{ color: colors.text }}>
-              Email
-            </label>
+            <label htmlFor="email" className={LABEL_CLASS}>Email</label>
             <input
               id="email"
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="w-full px-4 py-3 border focus:outline-none focus:ring-2 transition-colors duration-300"
-              style={{
-                backgroundColor: colors.inputBg,
-                borderColor: colors.inputBorder,
-                borderRadius: '6px',
-                color: colors.text
-              }}
+              className={FIELD_CLASS}
               placeholder="tu@email.com"
               required
               aria-required="true"
@@ -276,48 +258,21 @@ function LoginForm() {
           </div>
 
           <div className="mb-4">
-            <label htmlFor="password" className="block text-sm font-medium mb-1" style={{ color: colors.text }}>
-              Contrasena
-            </label>
+            <label htmlFor="password" className={LABEL_CLASS}>Contraseña</label>
             <div className="relative">
               <input
                 id="password"
                 type={showPassword ? 'text' : 'password'}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="w-full px-4 py-3 pr-12 border focus:outline-none focus:ring-2 transition-colors duration-300"
-                style={{
-                  backgroundColor: colors.inputBg,
-                  borderColor: colors.inputBorder,
-                  borderRadius: '6px',
-                  color: colors.text
-                }}
-                placeholder={isRegistering ? 'Min. 8 caracteres' : 'Tu contraseña'}
+                className={`${FIELD_CLASS} pr-12`}
+                placeholder={isRegistering ? 'Mín. 8 caracteres' : 'Tu contraseña'}
                 required
                 aria-required="true"
                 aria-describedby={error ? 'form-error' : undefined}
                 autoComplete={isRegistering ? 'new-password' : 'current-password'}
               />
-              <button
-                type="button"
-                onClick={() => setShowPassword(!showPassword)}
-                aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
-                className="absolute right-3 top-1/2 -translate-y-1/2 p-1 opacity-60 hover:opacity-100 transition-opacity"
-                style={{ color: colors.text }}
-              >
-                {showPassword ? (
-                  <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true">
-                    <path d="M13.359 11.238C15.06 9.72 16 8 16 8s-3-5.5-8-5.5a7.028 7.028 0 0 0-2.79.588l.77.771A5.944 5.944 0 0 1 8 3.5c2.12 0 3.879 1.168 5.168 2.457A13.134 13.134 0 0 1 14.828 8c-.058.087-.122.183-.195.288-.335.48-.83 1.12-1.465 1.755-.165.165-.337.328-.517.486l.708.709z"/>
-                    <path d="M11.297 9.176a3.5 3.5 0 0 0-4.474-4.474l.823.823a2.5 2.5 0 0 1 2.829 2.829l.822.822zm-2.943 1.299.822.822a3.5 3.5 0 0 1-4.474-4.474l.823.823a2.5 2.5 0 0 0 2.829 2.829z"/>
-                    <path d="M3.35 5.47c-.18.16-.353.322-.518.487A13.134 13.134 0 0 0 1.172 8l.195.288c.335.48.83 1.12 1.465 1.755C4.121 11.332 5.881 12.5 8 12.5c.716 0 1.39-.133 2.02-.36l.77.772A7.029 7.029 0 0 1 8 13.5C3 13.5 0 8 0 8s.939-1.721 2.641-3.238l.708.709zm10.296 8.884-12-12 .708-.708 12 12-.708.708z"/>
-                  </svg>
-                ) : (
-                  <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true">
-                    <path d="M16 8s-3-5.5-8-5.5S0 8 0 8s3 5.5 8 5.5S16 8 16 8zM1.173 8a13.133 13.133 0 0 1 1.66-2.043C4.12 4.668 5.88 3.5 8 3.5c2.12 0 3.879 1.168 5.168 2.457A13.133 13.133 0 0 1 14.828 8c-.058.087-.122.183-.195.288-.335.48-.83 1.12-1.465 1.755C11.879 11.332 10.119 12.5 8 12.5c-2.12 0-3.879-1.168-5.168-2.457A13.134 13.134 0 0 1 1.172 8z"/>
-                    <path d="M8 5.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM4.5 8a3.5 3.5 0 1 1 7 0 3.5 3.5 0 0 1-7 0z"/>
-                  </svg>
-                )}
-              </button>
+              <PasswordToggle visible={showPassword} onToggle={() => setShowPassword(!showPassword)} />
             </div>
             {isRegistering && <PasswordStrengthIndicator password={password} />}
           </div>
@@ -325,73 +280,39 @@ function LoginForm() {
           {isRegistering && (
             <>
               <div className="mb-4">
-                <label htmlFor="confirmPassword" className="block text-sm font-medium mb-1" style={{ color: colors.text }}>
-                  Confirmar contraseña
-                </label>
+                <label htmlFor="confirmPassword" className={LABEL_CLASS}>Confirmar contraseña</label>
                 <div className="relative">
                   <input
                     id="confirmPassword"
                     type={showConfirmPassword ? 'text' : 'password'}
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
-                    className="w-full px-4 py-3 pr-12 border focus:outline-none focus:ring-2 transition-colors duration-300"
-                    style={{
-                      backgroundColor: colors.inputBg,
-                      borderColor: colors.inputBorder,
-                      borderRadius: '6px',
-                      color: colors.text
-                    }}
+                    className={`${FIELD_CLASS} pr-12`}
                     placeholder="Repite tu contraseña"
                     required
                     aria-required="true"
                     autoComplete="new-password"
                   />
-                  <button
-                    type="button"
-                    onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                    aria-label={showConfirmPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 p-1 opacity-60 hover:opacity-100 transition-opacity"
-                    style={{ color: colors.text }}
-                  >
-                    {showConfirmPassword ? (
-                      <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true">
-                        <path d="M13.359 11.238C15.06 9.72 16 8 16 8s-3-5.5-8-5.5a7.028 7.028 0 0 0-2.79.588l.77.771A5.944 5.944 0 0 1 8 3.5c2.12 0 3.879 1.168 5.168 2.457A13.134 13.134 0 0 1 14.828 8c-.058.087-.122.183-.195.288-.335.48-.83 1.12-1.465 1.755-.165.165-.337.328-.517.486l.708.709z"/>
-                        <path d="M11.297 9.176a3.5 3.5 0 0 0-4.474-4.474l.823.823a2.5 2.5 0 0 1 2.829 2.829l.822.822zm-2.943 1.299.822.822a3.5 3.5 0 0 1-4.474-4.474l.823.823a2.5 2.5 0 0 0 2.829 2.829z"/>
-                        <path d="M3.35 5.47c-.18.16-.353.322-.518.487A13.134 13.134 0 0 0 1.172 8l.195.288c.335.48.83 1.12 1.465 1.755C4.121 11.332 5.881 12.5 8 12.5c.716 0 1.39-.133 2.02-.36l.77.772A7.029 7.029 0 0 1 8 13.5C3 13.5 0 8 0 8s.939-1.721 2.641-3.238l.708.709zm10.296 8.884-12-12 .708-.708 12 12-.708.708z"/>
-                      </svg>
-                    ) : (
-                      <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true">
-                        <path d="M16 8s-3-5.5-8-5.5S0 8 0 8s3 5.5 8 5.5S16 8 16 8zM1.173 8a13.133 13.133 0 0 1 1.66-2.043C4.12 4.668 5.88 3.5 8 3.5c2.12 0 3.879 1.168 5.168 2.457A13.133 13.133 0 0 1 14.828 8c-.058.087-.122.183-.195.288-.335.48-.83 1.12-1.465 1.755C11.879 11.332 10.119 12.5 8 12.5c-2.12 0-3.879-1.168-5.168-2.457A13.134 13.134 0 0 1 1.172 8z"/>
-                        <path d="M8 5.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM4.5 8a3.5 3.5 0 1 1 7 0 3.5 3.5 0 0 1-7 0z"/>
-                      </svg>
-                    )}
-                  </button>
+                  <PasswordToggle
+                    visible={showConfirmPassword}
+                    onToggle={() => setShowConfirmPassword(!showConfirmPassword)}
+                  />
                 </div>
               </div>
 
               <div className="mb-6">
-                <label htmlFor="name" className="block text-sm font-medium mb-1" style={{ color: colors.text }}>
-                  Nombre (opcional)
-                </label>
+                <label htmlFor="name" className={LABEL_CLASS}>Nombre (opcional)</label>
                 <input
                   id="name"
                   type="text"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  className="w-full px-4 py-3 border focus:outline-none focus:ring-2 transition-colors duration-300"
-                  style={{
-                    backgroundColor: colors.inputBg,
-                    borderColor: colors.inputBorder,
-                    borderRadius: '6px',
-                    color: colors.text
-                  }}
+                  className={FIELD_CLASS}
                   placeholder="¿Cómo quieres que te llamemos?"
                   maxLength={50}
                   autoComplete="name"
                 />
-                <p className="text-xs mt-1" style={{ color: `${colors.text}80` }}>
-                  {name.length}/50 caracteres
-                </p>
+                <p className="mt-1 text-meta tabular-nums text-ink/60">{name.length}/50 caracteres</p>
               </div>
             </>
           )}
@@ -399,35 +320,7 @@ function LoginForm() {
           <button
             type="submit"
             disabled={cooldownEnd !== null}
-            className={`w-full py-3 px-4 font-medium transition-all duration-300 ${
-              cooldownEnd !== null ? 'opacity-50 cursor-not-allowed' : 'hover:shadow-md'
-            }`}
-            style={{
-              backgroundColor: colors.primary,
-              color: colors.secondary,
-              borderRadius: '6px',
-              transform: 'translateY(0)',
-            }}
-            onMouseOver={(e) => {
-              if (cooldownEnd === null) {
-                e.currentTarget.style.backgroundColor = colors.buttonHover;
-                e.currentTarget.style.transform = 'translateY(-1px)';
-              }
-            }}
-            onFocus={(e) => {
-              if (cooldownEnd === null) {
-                e.currentTarget.style.backgroundColor = colors.buttonHover;
-                e.currentTarget.style.transform = 'translateY(-1px)';
-              }
-            }}
-            onMouseOut={(e) => {
-              e.currentTarget.style.backgroundColor = colors.primary;
-              e.currentTarget.style.transform = 'translateY(0)';
-            }}
-            onBlur={(e) => {
-              e.currentTarget.style.backgroundColor = colors.primary;
-              e.currentTarget.style.transform = 'translateY(0)';
-            }}
+            className="w-full rounded-full bg-ink px-4 py-3 font-medium text-canvas transition-colors hover:bg-ink-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/40 active:opacity-60 disabled:cursor-not-allowed disabled:opacity-40"
           >
             {isRegistering ? 'Registrar' : 'Entrar'}
           </button>
@@ -438,47 +331,27 @@ function LoginForm() {
 }
 
 export default function LoginPage() {
-  const { colors } = useTheme();
-
   return (
-    <main className="min-h-screen flex flex-col items-center justify-center p-4 transition-colors duration-500"
-         style={{ backgroundColor: colors.background }}>
+    <main className="flex min-h-screen flex-col items-center justify-center bg-canvas p-4 text-ink">
       <div className="mb-2 flex flex-col items-center justify-center gap-3">
-        <div className="relative">
-          <div className="rounded-full border-4 border-white p-4 transition-all duration-300 bg-canvas shadow-lift">
-            <img
-              src="/logo-bw.svg"
-              alt="BESHY"
-              width={120}
-              height={120}
-              className="h-16 w-auto relative z-10"
-              style={{
-                filter: 'var(--tint-ink)'
-              }}
-            />
-          </div>
-          <div className="absolute top-full left-[5%] -translate-x-1/2 -mt-3.5 w-3 h-2 rounded-full border-2 border-white transition-all duration-300 bg-canvas" />
-          <div className="absolute top-full left-[-10%] -translate-x-1/2 -mt-2 w-2.5 h-1.5 rounded-full border-2 border-white transition-all duration-300 bg-canvas" />
-          <div className="absolute top-full left-[-20%] -translate-x-1/2 -mt-0.5 w-2 h-1 rounded-full border-2 border-white transition-all duration-300 bg-canvas" />
-        </div>
-
-        <div>
-          <img
-            src="/Whisper.svg"
-            alt="Whisper"
-            width={300}
-            height={80}
-            className="h-12 w-auto"
-            style={{
-              filter: 'var(--tint-ink)'
-            }}
-          />
-        </div>
+        <img
+          src="/logo-bw.svg"
+          alt="BESHY"
+          width={120}
+          height={120}
+          className="h-16 w-auto"
+          style={{ filter: 'var(--tint-ink)' }}
+        />
+        <img
+          src="/Whisper.svg"
+          alt="Whisper"
+          width={300}
+          height={80}
+          className="h-12 w-auto"
+          style={{ filter: 'var(--tint-ink)' }}
+        />
       </div>
-      <p className="mb-10 text-lg transition-colors duration-300"
-         style={{ color: colors.text }}>
-        Susurra tu progreso en silencio.
-      </p>
+      <p className="mb-10 font-reading text-ink/70">Susurra tu progreso en silencio.</p>
 
       <GoogleReCaptchaProvider
         reCaptchaKey={process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY || ''}
@@ -491,10 +364,9 @@ export default function LoginPage() {
         <LoginForm />
       </GoogleReCaptchaProvider>
 
-      <div className="mt-8 text-xs max-w-md text-center transition-colors duration-300"
-           style={{ color: `${colors.text}BF` }}>
+      <p className="mt-8 max-w-md text-center text-meta text-ink/60">
         Usamos datos anónimos para hábitos, no compartimos con terceros.
-      </div>
+      </p>
     </main>
   );
 }

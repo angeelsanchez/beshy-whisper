@@ -14,13 +14,13 @@ export const metadata: Metadata = {
 
 export default function PricingPage() {
   return (
-    <div className="min-h-screen bg-app-bg text-app-text py-20">
+    <div className="min-h-screen bg-canvas text-ink py-16">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="text-center mb-6">
-          <h1 className="text-4xl md:text-5xl font-bold mb-4">
+          <h1 className="text-title font-semibold tracking-tight mb-4">
             Una red social productiva, no una máquina de dopamina
           </h1>
-          <p className="text-lg opacity-70 max-w-2xl mx-auto">
+          <p className="font-reading text-ink/70 max-w-[65ch] mx-auto">
             El journaling, la comunidad y tu racha son gratis siempre. Pagas solo si quieres ir
             más profundo: hábitos ilimitados, analítica completa y crear comunidad alrededor de
             tus retos.

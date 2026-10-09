@@ -7,7 +7,6 @@ import { useSession } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 import { usePostContext, EntryWithUser } from '@/context/PostContext';
-import PromptSuggestions from './PromptSuggestions';
 import MoodSelector from './MoodSelector';
 import ChallengeToggle from './ChallengeToggle';
 import WhisperHabitSelector from './WhisperHabitSelector';
@@ -343,14 +342,6 @@ export default function WhisperForm() {
     }
   }, [session]);
 
-  const getCurrentTime = () => {
-    return new Date().toLocaleTimeString('en-US', {
-      hour: '2-digit',
-      minute: '2-digit',
-      hour12: true
-    });
-  };
-
   const getWeekBounds = (now: Date): { start: Date; end: Date } => {
     const daysToStartOfWeek = now.getDay() === 0 ? 6 : now.getDay() - 1;
     const start = new Date(now);
@@ -679,12 +670,9 @@ export default function WhisperForm() {
         <PeakEndMemory key={memoryShownAt} onClose={() => setMemoryShownAt(null)} />
       )}
 
-      <div className="mb-2 flex items-center justify-between">
-        <h2 className="text-heading font-semibold">
-          {isWeekly ? 'Reflexión semanal' : (isDay ? 'Establece tus objetivos diarios' : 'Reflexiona y agradece')}
-        </h2>
-        <span className="text-meta tabular-nums text-ink/60">{getCurrentTime()}</span>
-      </div>
+      <h2 className="mb-2 text-heading font-semibold">
+        {isWeekly ? 'Reflexión semanal' : (dayFranja === 'DIA' ? 'Whisper de la mañana' : 'Whisper de la noche')}
+      </h2>
 
       <div className="mb-4 flex items-end justify-between border-b border-ink/10">
         <div className="flex gap-6">
@@ -711,10 +699,6 @@ export default function WhisperForm() {
         ) : (
           <>
             <label htmlFor="whisper-textarea" className="sr-only">Escribe tu whisper aquí</label>
-
-            {message.length === 0 && (
-              <PromptSuggestions franja={dayFranja} onSelect={(text) => setMessage(text)} />
-            )}
 
             <textarea
               id="whisper-textarea"

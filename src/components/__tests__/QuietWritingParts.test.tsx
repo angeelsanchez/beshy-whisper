@@ -1,25 +1,12 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import PromptSuggestions from '../PromptSuggestions';
 import DailyQuote from '../DailyQuote';
 import MoodSelector from '../MoodSelector';
 import ChallengeToggle from '../ChallengeToggle';
-import { getPromptsForFranja } from '@/data/writing-prompts';
 import { getQuoteOfTheDay } from '@/data/quotes';
 import { MOOD_OPTIONS } from '@/types/mood';
 import type { Challenge } from '@/types/challenge';
-
-describe('PromptSuggestions', () => {
-  it('renders the prompts of the day as quiet chips and reports the selected one', async () => {
-    const onSelect = vi.fn();
-    render(<PromptSuggestions franja="NOCHE" onSelect={onSelect} />);
-    const [first] = getPromptsForFranja('NOCHE');
-    await userEvent.click(screen.getByRole('button', { name: first.text }));
-    expect(onSelect).toHaveBeenCalledWith(first.text);
-    expect(screen.getAllByRole('button')).toHaveLength(3);
-  });
-});
 
 describe('DailyQuote', () => {
   beforeEach(() => sessionStorage.clear());

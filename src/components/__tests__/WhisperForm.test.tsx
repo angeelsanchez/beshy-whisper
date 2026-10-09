@@ -43,14 +43,6 @@ vi.mock('@/lib/supabase', () => ({
   },
 }));
 
-vi.mock('../PromptSuggestions', () => ({
-  default: ({ onSelect }: { onSelect: (text: string) => void }) => (
-    <button type="button" onClick={() => onSelect('Prompt text')}>
-      Suggestion
-    </button>
-  ),
-}));
-
 vi.mock('../MoodSelector', () => ({
   default: ({ onChange }: { onChange: (mood: string) => void }) => (
     <button type="button" onClick={() => onChange('happy')}>
@@ -215,20 +207,20 @@ describe('WhisperForm', () => {
 
     it('shows daytime heading when it is 10am', () => {
       render(<WhisperForm />);
-      expect(screen.getByText(/establece tus objetivos diarios/i)).toBeInTheDocument();
+      expect(screen.getByText(/whisper de la mañana/i)).toBeInTheDocument();
     });
 
     it('shows nighttime heading when system time is night', () => {
       vi.setSystemTime(NIGHT_TIMESTAMP);
       render(<WhisperForm />);
-      expect(screen.getByText(/reflexiona y agradece/i)).toBeInTheDocument();
+      expect(screen.getByText(/whisper de la noche/i)).toBeInTheDocument();
     });
   });
 
   describe('tab switching', () => {
     it('defaults to Diaria mode at daytime', () => {
       render(<WhisperForm />);
-      expect(screen.getByText(/establece tus objetivos diarios/i)).toBeInTheDocument();
+      expect(screen.getByText(/whisper de la mañana/i)).toBeInTheDocument();
     });
 
     it('switches to Semanal mode when clicking Semanal tab', () => {
@@ -241,7 +233,7 @@ describe('WhisperForm', () => {
       render(<WhisperForm />);
       fireEvent.click(screen.getByRole('button', { name: 'Semanal' }));
       fireEvent.click(screen.getByRole('button', { name: 'Diaria' }));
-      expect(screen.getByText(/establece tus objetivos diarios/i)).toBeInTheDocument();
+      expect(screen.getByText(/whisper de la mañana/i)).toBeInTheDocument();
     });
   });
 
@@ -258,22 +250,10 @@ describe('WhisperForm', () => {
       expect(screen.getByText('150/300')).toBeInTheDocument();
     });
 
-    it('hides prompt suggestions when textarea has content', () => {
+    it('offers the prompt of the day as the only writing cue', () => {
       render(<WhisperForm />);
-      expect(screen.getByRole('button', { name: 'Suggestion' })).toBeInTheDocument();
-      typeInTextarea(screen.getByRole('textbox'), 'Hello');
-      expect(screen.queryByRole('button', { name: 'Suggestion' })).not.toBeInTheDocument();
-    });
-
-    it('shows prompt suggestions when textarea is empty', () => {
-      render(<WhisperForm />);
-      expect(screen.getByRole('button', { name: 'Suggestion' })).toBeInTheDocument();
-    });
-
-    it('fills textarea when a prompt suggestion is selected', () => {
-      render(<WhisperForm />);
-      fireEvent.click(screen.getByRole('button', { name: 'Suggestion' }));
-      expect(screen.getByRole('textbox')).toHaveValue('Prompt text');
+      expect(screen.getByRole('textbox').getAttribute('placeholder')).toMatch(/\.\.\.$/);
+      expect(screen.queryByText('Prueba con una de estas ideas')).not.toBeInTheDocument();
     });
 
     it('disables submit button when textarea is empty', () => {

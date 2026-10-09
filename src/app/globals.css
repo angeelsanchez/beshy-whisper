@@ -44,7 +44,8 @@ h3 {
 }
 
 /* No-dopamine: interface imagery is greyscale; opt out with data-color for content opened full size. */
-img:not([data-color]) {
+img:not([data-color]),
+.grecaptcha-badge {
   filter: grayscale(1);
 }
 

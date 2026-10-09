@@ -1,36 +1,41 @@
 'use client';
 
+type FeedFilterValue = 'all' | 'following';
+
 interface FeedFilterProps {
-  filter: 'all' | 'following';
-  onFilterChange: (filter: 'all' | 'following') => void;
+  filter: FeedFilterValue;
+  onFilterChange: (filter: FeedFilterValue) => void;
   isAuthenticated: boolean;
 }
+
+const OPTIONS: ReadonlyArray<{ readonly value: FeedFilterValue; readonly label: string }> = [
+  { value: 'all', label: 'Todos' },
+  { value: 'following', label: 'Siguiendo' },
+];
 
 export default function FeedFilter({ filter, onFilterChange, isAuthenticated }: FeedFilterProps) {
   if (!isAuthenticated) return null;
 
   return (
-    <div className="flex gap-2 mb-6 p-1 rounded-lg bg-ink/5">
-      <button
-        onClick={() => onFilterChange('all')}
-        className={`flex-1 py-2 px-4 rounded-md text-sm font-medium transition-all duration-200 ${
-          filter === 'all'
-            ? 'shadow-sm bg-ink text-canvas'
-            : 'text-ink hover:bg-ink/10'
-        }`}
-      >
-        Todos
-      </button>
-      <button
-        onClick={() => onFilterChange('following')}
-        className={`flex-1 py-2 px-4 rounded-md text-sm font-medium transition-all duration-200 ${
-          filter === 'following'
-            ? 'shadow-sm bg-ink text-canvas'
-            : 'text-ink hover:bg-ink/10'
-        }`}
-      >
-        Siguiendo
-      </button>
+    <div role="group" aria-label="Filtrar whispers" className="flex gap-5 border-b border-ink/10">
+      {OPTIONS.map(({ value, label }) => {
+        const isActive = filter === value;
+        return (
+          <button
+            key={value}
+            type="button"
+            onClick={() => onFilterChange(value)}
+            aria-pressed={isActive}
+            className={`-mb-px min-h-11 border-b-2 text-meta transition-colors duration-150 active:opacity-60 ${
+              isActive
+                ? 'border-ink font-medium text-ink'
+                : 'border-transparent text-ink/60 hover:text-ink'
+            }`}
+          >
+            {label}
+          </button>
+        );
+      })}
     </div>
   );
 }

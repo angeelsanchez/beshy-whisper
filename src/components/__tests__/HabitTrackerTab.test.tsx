@@ -15,40 +15,44 @@ import type { Habit } from '@/hooks/useHabits';
 
 const today = '2026-02-20';
 
-const dailyHabit: Habit = {
-  id: 'h-daily',
-  name: 'Meditar',
+const baseHabit: Habit = {
+  id: 'h-base',
+  user_id: 'u1',
+  name: 'Base',
   description: null,
-  color: '#4A2E1B',
   frequency: 'daily',
   frequency_mode: 'specific_days',
+  target_days_per_week: 7,
   target_days: [0, 1, 2, 3, 4, 5, 6],
   weekly_target: null,
+  color: '#4A2E1B',
   tracking_type: 'binary',
   target_value: null,
   unit: null,
   icon: null,
-  has_levels: false,
+  category: null,
+  reminder_time: null,
+  has_progression: false,
+  current_level: null,
+  level_started_at: null,
+  is_shareable: false,
   is_active: true,
+  sort_order: 0,
   created_at: '2026-01-01',
+  updated_at: '2026-01-01',
 };
 
+const dailyHabit: Habit = { ...baseHabit, id: 'h-daily', name: 'Meditar' };
+
 const weeklyHabit: Habit = {
+  ...baseHabit,
   id: 'h-weekly',
   name: 'Correr',
-  description: null,
-  color: '#8B5A2B',
   frequency: 'weekly',
   frequency_mode: 'weekly_count',
   target_days: [],
   weekly_target: 3,
-  tracking_type: 'binary',
-  target_value: null,
-  unit: null,
-  icon: null,
-  has_levels: false,
-  is_active: true,
-  created_at: '2026-01-01',
+  color: '#8B5A2B',
 };
 
 const mockOnToggle = vi.fn();
@@ -70,7 +74,7 @@ const defaultProps = {
   onTimerStop: vi.fn(),
   onEdit: vi.fn(),
   onAdd: vi.fn(),
-} as const;
+};
 
 describe('HabitTrackerTab', () => {
   beforeEach(() => {
@@ -100,21 +104,16 @@ describe('HabitTrackerTab', () => {
     const user = userEvent.setup();
     render(<HabitTrackerTab {...defaultProps} />);
 
-    const habitCards = screen.getAllByRole('button');
-    const toggleButton = habitCards.find(b => b.getAttribute('aria-label')?.includes('Completar') || b.getAttribute('aria-label')?.includes('completar'));
-
-    if (toggleButton) {
-      await user.click(toggleButton);
-      expect(mockOnToggle).toHaveBeenCalledWith('h-daily', today);
-    }
+    const [toggleButton] = screen.getAllByRole('button', { name: 'Completar hábito' });
+    await user.click(toggleButton);
+    expect(mockOnToggle).toHaveBeenCalledWith('h-daily', today);
   });
 
   it('navigates to previous day on chevron click', async () => {
     const user = userEvent.setup();
     render(<HabitTrackerTab {...defaultProps} />);
 
-    const prevButton = screen.getAllByRole('button')[0];
-    await user.click(prevButton);
+    await user.click(screen.getByRole('button', { name: 'Día anterior' }));
 
     expect(screen.getByText(/19/)).toBeDefined();
   });
@@ -122,5 +121,26 @@ describe('HabitTrackerTab', () => {
   it('shows empty state when no habits', () => {
     render(<HabitTrackerTab {...defaultProps} habits={[]} />);
     expect(screen.getByText('Nuevo hábito')).toBeDefined();
+    expect(screen.getByText('Aún no tienes hábitos.')).toBeDefined();
+  });
+
+  it('disables the next-day button while viewing today', () => {
+    render(<HabitTrackerTab {...defaultProps} />);
+    expect(screen.getByRole('button', { name: 'Día siguiente' })).toHaveProperty('disabled', true);
+  });
+
+  it('exposes completion state through aria-pressed', () => {
+    const isCompleted = vi.fn((habitId: string) => habitId === 'h-daily');
+    render(<HabitTrackerTab {...defaultProps} isCompleted={isCompleted} />);
+
+    expect(screen.getByRole('button', { name: 'Desmarcar hábito' }).getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByRole('button', { name: 'Completar hábito' }).getAttribute('aria-pressed')).toBe('false');
+  });
+
+  it('renders no per-habit colour and no dashed borders', () => {
+    const { container } = render(<HabitTrackerTab {...defaultProps} />);
+    expect(container.innerHTML).not.toMatch(/#[0-9a-fA-F]{6}|rgb\(\s*\d/);
+    expect(container.innerHTML).not.toContain('dashed');
+    expect(container.querySelector('[style*="background"]')).toBeNull();
   });
 });

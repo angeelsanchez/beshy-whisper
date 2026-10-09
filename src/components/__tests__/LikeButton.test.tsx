@@ -93,13 +93,50 @@ describe('LikeButton', () => {
     });
   });
 
+  describe('count visibility', () => {
+    it('hides the count when showCount is false but keeps the button working', async () => {
+      const user = userEvent.setup();
+      mockUseAuthSession.mockReturnValue({ isAuthenticated: true });
+      mockFetch
+        .mockResolvedValueOnce(makeFetchResponse({ liked: false, count: 42 }))
+        .mockResolvedValueOnce(makeFetchResponse({ liked: true, count: 43 }));
+
+      render(<LikeButton entryId="entry-abc" initialLikeCount={42} showCount={false} />);
+      await waitFor(() => expect(mockFetch).toHaveBeenCalledTimes(1));
+      expect(screen.queryByText('42')).toBeNull();
+
+      await user.click(screen.getByRole('button', { name: /dar me gusta/i }));
+
+      await waitFor(() => {
+        expect(screen.getByRole('button', { name: /quitar me gusta/i })).toBeInTheDocument();
+      });
+      expect(screen.queryByText('43')).toBeNull();
+    });
+
+    it('shows the count by default', () => {
+      mockUseAuthSession.mockReturnValue({ isAuthenticated: false });
+      render(<LikeButton entryId="entry-123" initialLikeCount={9} />);
+      expect(screen.getByText('9')).toBeInTheDocument();
+    });
+  });
+
+  describe('pressed state', () => {
+    it('exposes aria-pressed according to the liked state', () => {
+      mockUseAuthSession.mockReturnValue({ isAuthenticated: false });
+      const { rerender } = render(<LikeButton entryId="entry-123" initialLiked={false} />);
+      expect(screen.getByRole('button')).toHaveAttribute('aria-pressed', 'false');
+      rerender(<LikeButton entryId="entry-123" initialLiked={true} />);
+      expect(screen.getByRole('button')).toHaveAttribute('aria-pressed', 'true');
+    });
+  });
+
   describe('unauthenticated interaction', () => {
     it('button is disabled so no API call happens when not authenticated', () => {
       mockUseAuthSession.mockReturnValue({ isAuthenticated: false });
       mockFetch.mockClear();
       render(<LikeButton entryId="entry-123" />);
       expect(screen.getByRole('button')).toBeDisabled();
-      const likeCalls = mockFetch.mock.calls.filter(([url]: [string]) => url === '/api/likes');
+      const likeCalls = mockFetch.mock.calls.filter(([url]: unknown[]) => url === '/api/likes');
       expect(likeCalls).toHaveLength(0);
     });
 
@@ -307,8 +344,8 @@ describe('LikeButton', () => {
 
       render(<LikeButton entryId="entry-no-fetch" />);
 
-      const statusCalls = mockFetch.mock.calls.filter(([url]: [string]) =>
-        url?.includes('/api/likes/status')
+      const statusCalls = mockFetch.mock.calls.filter(([url]: unknown[]) =>
+        String(url).includes('/api/likes/status')
       );
       expect(statusCalls).toHaveLength(0);
     });

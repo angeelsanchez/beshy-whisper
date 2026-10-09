@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Moon } from 'lucide-react';
 import { useAuthSession } from '@/hooks/useAuthSession';
 import { useDailyPostStatus } from '@/hooks/useDailyPostStatus';
 import { NIGHT_FRANJA_START_HOUR } from '@/lib/constants';
@@ -33,15 +32,15 @@ export default function NightReflectionCard() {
     <Link
       href="/create"
       data-testid="night-reflection-card"
-      className="mb-6 flex items-start gap-3 rounded-lg border px-4 py-3 transition-colors border-ink/15 bg-ink/5 hover:bg-ink/10"
+      className="flex items-center justify-between gap-4 border-b border-ink/10 py-3 transition-opacity duration-150 active:opacity-60"
     >
-      <Moon className="w-5 h-5 mt-0.5 shrink-0" strokeWidth={2} />
       <span>
-        <span className="block text-sm font-semibold">Tu reflexión de hoy sigue abierta</span>
-        <span className="block text-xs opacity-70">
+        <span className="block text-sm font-medium">Tu reflexión de hoy sigue abierta</span>
+        <span className="block text-meta text-ink/60">
           Vacía lo que pesa antes de dormir. Dos líneas bastan.
         </span>
       </span>
+      <span className="shrink-0 text-meta font-medium underline underline-offset-2">Escribir</span>
     </Link>
   );
 }

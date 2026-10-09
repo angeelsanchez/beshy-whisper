@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Repeat2 } from 'lucide-react';
+import { CircleAlert, Repeat2 } from 'lucide-react';
 import { formatLikeCount } from '@/utils/format-utils';
 import { useAuthSession } from '@/hooks/useAuthSession';
 
@@ -9,14 +9,15 @@ interface RepostButtonProps {
   readonly initialReposted?: boolean;
   readonly isDay?: boolean;
   readonly className?: string;
+  readonly showCount?: boolean;
 }
 
 export default function RepostButton({
   entryId,
   initialRepostCount = 0,
   initialReposted = false,
-  isDay = true,
   className = '',
+  showCount = true,
 }: RepostButtonProps) {
   const { isAuthenticated } = useAuthSession();
   const [isReposted, setIsReposted] = useState(initialReposted);
@@ -99,33 +100,37 @@ export default function RepostButton({
     }
   };
 
-  const ACTIVE_COLOR = '#16a34a';
-  const INACTIVE_COLOR = isDay ? '#7D6E5D' : '#B8B0A5';
+  const label = isReposted ? 'Quitar repost' : 'Repostear';
 
   return (
     <div className={`flex flex-col ${className}`}>
       <button
         onClick={handleToggleRepost}
         disabled={isLoading || !isAuthenticated}
-        className={`flex items-center gap-1 transition-all duration-200 ${
-          isAuthenticated ? 'cursor-pointer hover:opacity-80' : 'cursor-not-allowed opacity-60'
-        }`}
-        aria-label={isReposted ? 'Quitar repost' : 'Repostear'}
-        title={isAuthenticated ? (isReposted ? 'Quitar repost' : 'Repostear') : 'Inicia sesión para repostear'}
+        className={`flex items-center gap-1.5 py-2 transition-opacity duration-150 active:opacity-60 ${
+          isReposted ? 'text-ink' : 'text-ink/60'
+        } ${isAuthenticated ? 'cursor-pointer' : 'cursor-not-allowed opacity-60'}`}
+        aria-label={label}
+        aria-pressed={isReposted}
+        title={isAuthenticated ? label : 'Inicia sesión para repostear'}
       >
         <Repeat2
-          size={16}
-          color={isReposted ? ACTIVE_COLOR : INACTIVE_COLOR}
-          strokeWidth={2}
-          className={`transition-transform duration-200 ${isReposted ? 'scale-110' : 'scale-100'}`}
+          size={18}
+          strokeWidth={isReposted ? 2 : 1.5}
+          aria-hidden="true"
         />
-        <span className="text-xs tabular-nums">
-          {formatLikeCount(repostCount)}
-        </span>
+        {showCount && (
+          <span className="text-meta tabular-nums">
+            {formatLikeCount(repostCount)}
+          </span>
+        )}
       </button>
 
       {error && (
-        <span className="text-xs text-danger mt-1">{error}</span>
+        <span role="alert" className="mt-1 flex items-center gap-1 text-meta font-medium text-ink">
+          <CircleAlert size={14} strokeWidth={1.5} aria-hidden="true" />
+          {error}
+        </span>
       )}
     </div>
   );

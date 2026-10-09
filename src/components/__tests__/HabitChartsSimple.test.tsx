@@ -36,7 +36,9 @@ vi.mock('recharts', () => ({
   Tooltip: () => <div />,
   Legend: () => <div />,
   LineChart: ({ children }: { children: React.ReactNode }) => <div data-testid="line-chart">{children}</div>,
-  Line: () => <div />,
+  Line: (props: { stroke: string; strokeOpacity: number; strokeDasharray?: string; name: string }) => (
+    <div data-testid="line" data-stroke={props.stroke} data-opacity={props.strokeOpacity} data-dash={props.strokeDasharray ?? ''} data-name={props.name} />
+  ),
 }));
 
 import HabitChartsSimple from '../HabitChartsSimple';
@@ -123,5 +125,43 @@ describe('HabitChartsSimple', () => {
     expect(global.fetch).toHaveBeenCalledWith(
       expect.stringContaining('view=month'),
     );
+  });
+
+  it('draws compared habits in ink only, distinguished by opacity and dash', async () => {
+    const habitSeries = ['A', 'B', 'C'].map((name, i) => ({
+      habitId: `h${i}`,
+      habitName: name,
+      data: [{ label: 'L', percentage: 50 }],
+    }));
+    (global.fetch as ReturnType<typeof vi.fn>).mockResolvedValue({
+      ok: true,
+      json: () => Promise.resolve({ ...mockChartData, habits: habitSeries }),
+    });
+
+    render(<HabitChartsSimple />);
+    const lines = await screen.findAllByTestId('line');
+
+    expect(lines).toHaveLength(3);
+    for (const line of lines) {
+      expect(line.getAttribute('data-stroke')).toBe('rgb(var(--ink-rgb))');
+    }
+    const styles = lines.map(l => `${l.getAttribute('data-opacity')}|${l.getAttribute('data-dash')}`);
+    expect(new Set(styles).size).toBe(3);
+  });
+
+  it('marks selected comparison habits with aria-pressed', async () => {
+    const user = userEvent.setup();
+    render(<HabitChartsSimple />);
+    const chip = await screen.findByRole('button', { name: 'Meditar' });
+    expect(chip.getAttribute('aria-pressed')).toBe('false');
+    await user.click(chip);
+    expect(screen.getByRole('button', { name: 'Meditar' }).getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('shows the active period as an underlined text tab', async () => {
+    render(<HabitChartsSimple />);
+    const week = await screen.findByRole('button', { name: 'Semana' });
+    expect(week.getAttribute('aria-pressed')).toBe('true');
+    expect(week.className).toContain('border-ink');
   });
 });

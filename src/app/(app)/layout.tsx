@@ -2,9 +2,7 @@ import dynamic from 'next/dynamic';
 
 const AdaptiveNavigation = dynamic(() => import('@/components/AdaptiveNavigation'));
 const FloatingTimer = dynamic(() => import('@/components/FloatingTimer'));
-const InstallPrompt = dynamic(() => import('@/components/InstallPrompt'));
-const NotificationBanner = dynamic(() => import('@/components/NotificationBanner'));
-const OfflineBanner = dynamic(() => import('@/components/OfflineBanner'));
+const NoticeSlot = dynamic(() => import('@/components/NoticeSlot'));
 
 export default function AppLayout({
   children,
@@ -13,14 +11,12 @@ export default function AppLayout({
 }>) {
   return (
     <>
-      <main className="lg:pl-20 pb-16 lg:pb-0 safe-area-top overflow-x-hidden">
+      <main className="lg:pl-20 pb-[calc(4rem+env(safe-area-inset-bottom,0px))] lg:pb-0 safe-area-top overflow-x-hidden">
         {children}
       </main>
-      <OfflineBanner />
       <FloatingTimer />
       <AdaptiveNavigation />
-      <NotificationBanner />
-      <InstallPrompt />
+      <NoticeSlot />
     </>
   );
 }

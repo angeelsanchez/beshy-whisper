@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { supabase } from '@/lib/supabase';
-import { Target, ChevronDown, ChevronUp, Check, X } from 'lucide-react';
+import { ChevronDown, ChevronUp, Check } from 'lucide-react';
 import AppIcon from '@/components/AppIcon';
 
 interface HabitSnapshot {
@@ -67,59 +67,49 @@ export default function EntryHabitsDisplay({ entryId }: EntryHabitsDisplayProps)
 
   const completedCount = snapshots.filter(s => s.is_completed).length;
 
+  const ChevronIcon = expanded ? ChevronUp : ChevronDown;
+
   return (
-    <div className="mb-3">
+    <div className="mt-3">
       <button
         onClick={() => setExpanded(prev => !prev)}
-        className="flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium transition-all bg-ink/8 text-ink/70 hover:bg-ink/12"
+        aria-expanded={expanded}
+        className="flex min-h-11 items-center gap-1.5 text-meta text-ink/70 transition-opacity duration-150 active:opacity-60"
       >
-        <Target className="w-3.5 h-3.5" strokeWidth={2} />
-        <span>{completedCount}/{snapshots.length} hábitos</span>
-        {expanded
-          ? <ChevronUp className="w-3 h-3" strokeWidth={2} />
-          : <ChevronDown className="w-3 h-3" strokeWidth={2} />
-        }
+        <span className="tabular-nums">{completedCount}/{snapshots.length} hábitos</span>
+        <ChevronIcon size={16} strokeWidth={1.5} aria-hidden="true" />
       </button>
 
       {expanded && (
-        <div className="mt-2 rounded-lg p-2.5 space-y-1.5 bg-ink/5">
+        <ul className="border-t border-ink/10">
           {snapshots.map(snap => (
-            <div
+            <li
               key={snap.id}
-              className="flex items-center gap-2.5 px-2 py-1.5 rounded-md text-xs text-ink"
+              className="flex items-center gap-2.5 border-b border-ink/10 py-2 text-sm text-ink"
             >
-              <span
-                className="w-5 h-5 rounded flex items-center justify-center flex-shrink-0"
-                style={{ backgroundColor: snap.habit_color + '20' }}
-              >
-                {snap.habit_icon ? (
-                  <AppIcon identifier={snap.habit_icon} type="habit" className="w-3.5 h-3.5" />
-                ) : snap.is_completed ? (
-                  <Check className="w-3 h-3" style={{ color: snap.habit_color }} strokeWidth={2.5} />
-                ) : (
-                  <X className="w-3 h-3 opacity-40" strokeWidth={2.5} />
-                )}
-              </span>
+              {snap.habit_icon && (
+                <AppIcon identifier={snap.habit_icon} type="habit" className="h-4 w-4 shrink-0" />
+              )}
 
-              <span className={`flex-1 min-w-0 truncate ${!snap.is_completed ? 'opacity-50 line-through' : ''}`}>
+              <span className={`min-w-0 flex-1 truncate ${snap.is_completed ? '' : 'text-ink/60'}`}>
                 {snap.habit_name}
               </span>
 
               {snap.tracking_type !== 'binary' && snap.completed_value !== null && snap.completed_value > 0 && (
-                <span className="tabular-nums flex-shrink-0 text-ink/50">
+                <span className="shrink-0 text-meta tabular-nums text-ink/60">
                   {formatSnapshotValue(snap.completed_value, snap.unit)}
                   {snap.target_value ? `/${formatSnapshotValue(snap.target_value, null)}` : ''}
                 </span>
               )}
 
               {snap.is_completed ? (
-                <Check className="w-3.5 h-3.5 flex-shrink-0 text-success" strokeWidth={2.5} />
+                <Check size={16} strokeWidth={1.5} className="shrink-0" aria-label="Completado" />
               ) : (
-                <X className="w-3.5 h-3.5 flex-shrink-0 opacity-30" strokeWidth={2.5} />
+                <span className="shrink-0 text-meta text-ink/60">Pendiente</span>
               )}
-            </div>
+            </li>
           ))}
-        </div>
+        </ul>
       )}
     </div>
   );

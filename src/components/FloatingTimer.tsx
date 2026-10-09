@@ -93,21 +93,18 @@ export default function FloatingTimer(): React.ReactElement | null {
 
   return (
     <div
-      style={{ top: 'calc(env(safe-area-inset-top, 0px) + 0.75rem)' }}
-      className={`fixed right-3 z-[45] flex items-center gap-1 rounded-full shadow-lg transition-all duration-300 ${
-        show ? 'opacity-100 translate-y-0' : 'opacity-0 -translate-y-2'
-      } bg-ink text-canvas`}
+      style={{ top: 'calc(env(safe-area-inset-top, 0px) + 0.5rem)' }}
+      className={`fixed left-1/2 z-[45] flex -translate-x-1/2 items-center gap-1 rounded-full bg-ink text-canvas transition-[opacity,transform] duration-200 ${
+        show ? 'translate-y-0 opacity-100' : '-translate-y-2 opacity-0'
+      }`}
     >
       <button
         onClick={handleNavigate}
         aria-label={`Timer activo: ${formatElapsed(elapsedSeconds)}. Pulsa para ${isInitiative ? 'ir a la iniciativa' : 'ir a hábitos'}`}
-        className="flex items-center gap-2 pl-3 pr-2 py-2 cursor-pointer active:scale-95 transition-transform"
+        className="flex cursor-pointer items-center gap-2 py-2 pl-3 pr-2 transition-opacity duration-150 active:opacity-60"
       >
-        <span className="relative flex h-2.5 w-2.5">
-          <span className="animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 bg-success-solid" />
-          <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-success-solid" />
-        </span>
-        <span className="text-sm font-mono font-semibold tabular-nums">
+        <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-canvas" />
+        <span className="text-sm font-medium tabular-nums">
           {formatElapsed(elapsedSeconds)}
         </span>
       </button>
@@ -115,16 +112,11 @@ export default function FloatingTimer(): React.ReactElement | null {
         onClick={handleStop}
         disabled={saving}
         aria-label="Detener y guardar timer"
-        className={`p-2 mr-1 rounded-full transition-all ${
-          saving
-            ? 'opacity-50 cursor-not-allowed'
-            : 'active:scale-90 hover:bg-danger/20'
+        className={`mr-1 rounded-full p-2 transition-opacity duration-150 ${
+          saving ? 'cursor-not-allowed opacity-50' : 'active:opacity-60'
         }`}
       >
-        <Square
-          className={`w-4 h-4 ${saving ? 'animate-pulse' : ''}`}
-          fill="currentColor"
-        />
+        <Square size={18} strokeWidth={1.5} fill="currentColor" aria-hidden="true" />
       </button>
     </div>
   );

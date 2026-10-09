@@ -75,4 +75,21 @@ describe('RepostButton', () => {
 
     expect(screen.getByText('Este post aún se está guardando, espera un momento')).toBeDefined();
   });
+
+  it('hides the count when showCount is false but keeps the accessible button', () => {
+    render(
+      <RepostButton entryId="550e8400-e29b-41d4-a716-446655440000" initialRepostCount={5} showCount={false} />
+    );
+    expect(screen.queryByText('5')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Repostear' })).toBeDefined();
+  });
+
+  it('exposes aria-pressed according to the reposted state', () => {
+    const { rerender } = render(
+      <RepostButton entryId="550e8400-e29b-41d4-a716-446655440000" initialReposted={false} />
+    );
+    expect(screen.getByRole('button').getAttribute('aria-pressed')).toBe('false');
+    rerender(<RepostButton entryId="550e8400-e29b-41d4-a716-446655440000" initialReposted={true} />);
+    expect(screen.getByRole('button').getAttribute('aria-pressed')).toBe('true');
+  });
 });

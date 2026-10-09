@@ -13,3 +13,12 @@ export const NIGHT_REMINDER_START = 1290;
 export const NIGHT_REMINDER_END = 1320;
 
 export const NIGHT_FRANJA_START_HOUR = 18;
+
+// Hides like/repost counts on other people's whispers (anti-dopamine); set to true to revert.
+export const SHOW_PUBLIC_COUNTS = false;
+
+export const INSTALL_PROMPT_MIN_VISITS = 3;
+export const APP_VISIT_COUNT_KEY = 'appVisitCount';
+export const APP_VISIT_COUNTED_KEY = 'appVisitCounted';
+
+export const MAX_WHISPER_LENGTH = 300;

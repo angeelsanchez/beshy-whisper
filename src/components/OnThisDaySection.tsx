@@ -2,9 +2,8 @@
 
 import { useState } from 'react';
 import { useOnThisDay, type MemoryGroup } from '@/hooks/useOnThisDay';
-import { isMood, getMoodColor } from '@/types/mood';
-import { Sun, Moon, Calendar } from 'lucide-react';
-import AppIcon from '@/components/AppIcon';
+import { isMood, getMoodLabel } from '@/types/mood';
+import { ChevronDown } from 'lucide-react';
 
 interface OnThisDaySectionProps {
   readonly userId: string | null | undefined;
@@ -19,6 +18,12 @@ function formatMemoryDate(fecha: string): string {
   });
 }
 
+function formatMemoryMeta(memory: MemoryGroup['memories'][number]): string {
+  const parts = [formatMemoryDate(memory.fecha), memory.franja === 'DIA' ? 'Día' : 'Noche'];
+  if (memory.mood && isMood(memory.mood)) parts.push(getMoodLabel(memory.mood));
+  return parts.join(' · ');
+}
+
 function MemoryGroupCard({
   group,
   expanded,
@@ -29,46 +34,31 @@ function MemoryGroupCard({
   readonly onToggle: () => void;
 }) {
   return (
-    <div className="rounded-lg border transition-all duration-200 border-ink/10">
+    <div className="border-b border-ink/10">
       <button
         type="button"
         onClick={onToggle}
-        className="w-full flex items-center justify-between p-3 text-left min-h-[44px] hover:bg-ink/5 rounded-lg transition-colors"
+        className="flex min-h-11 w-full items-center justify-between py-3 text-left transition-opacity duration-150 active:opacity-60"
         aria-expanded={expanded}
       >
         <span className="text-sm font-medium">{group.label}</span>
-        <svg
-          xmlns="http://www.w3.org/2000/svg"
-          width="16"
-          height="16"
-          fill="currentColor"
-          viewBox="0 0 16 16"
+        <ChevronDown
+          size={18}
+          strokeWidth={1.5}
+          aria-hidden="true"
           className={`transition-transform duration-200 ${expanded ? 'rotate-180' : ''}`}
-        >
-          <path fillRule="evenodd" d="M1.646 4.646a.5.5 0 0 1 .708 0L8 10.293l5.646-5.647a.5.5 0 0 1 .708.708l-6 6a.5.5 0 0 1-.708 0l-6-6a.5.5 0 0 1 0-.708z"/>
-        </svg>
+        />
       </button>
 
       {expanded && (
-        <div className="px-3 pb-3 space-y-2">
+        <div className="space-y-5 pb-5">
           {group.memories.map((memory) => (
-            <div
-              key={memory.id}
-              className="p-3 rounded-md text-sm bg-ink/5"
-            >
-              <div className="flex items-center gap-2 mb-1 opacity-60 text-xs">
-                <span className="flex items-center">
-                  {memory.franja === 'DIA'
-                    ? <Sun className="w-3.5 h-3.5 text-accent" strokeWidth={2} />
-                    : <Moon className="w-3.5 h-3.5 text-ink/60" strokeWidth={2} />}
-                </span>
-                {memory.mood && isMood(memory.mood) && (
-                  <AppIcon identifier={memory.mood} type="mood" className="w-3.5 h-3.5" color={getMoodColor(memory.mood)} />
-                )}
-                <span>{formatMemoryDate(memory.fecha)}</span>
-              </div>
-              <p className="text-reading font-reading break-words whitespace-pre-wrap">{memory.mensaje}</p>
-            </div>
+            <blockquote key={memory.id}>
+              <p className="max-w-[65ch] whitespace-pre-wrap break-words font-reading text-reading">
+                {memory.mensaje}
+              </p>
+              <footer className="mt-1 text-meta text-ink/60">{formatMemoryMeta(memory)}</footer>
+            </blockquote>
           ))}
         </div>
       )}
@@ -96,11 +86,8 @@ export default function OnThisDaySection({ userId }: OnThisDaySectionProps) {
 
   return (
     <div className="mb-6">
-      <h3 className="text-sm font-semibold mb-3 flex items-center gap-2 text-ink">
-        <Calendar className="w-4 h-4" strokeWidth={2} />
-        En este día...
-      </h3>
-      <div className="space-y-2">
+      <h3 className="mb-1 text-heading font-semibold text-ink">En este día</h3>
+      <div className="border-t border-ink/10">
         {groups.map((group) => (
           <MemoryGroupCard
             key={group.monthsAgo}

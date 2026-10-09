@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useAuthSession } from '@/hooks/useAuthSession';
 import { logger } from '@/lib/logger';
+import { X } from 'lucide-react';
 
 // Interfaz para los objetivos
 interface Objective {
@@ -15,6 +16,8 @@ interface Objective {
   created_at: string;
   updated_at: string;
 }
+
+const INITIAL_VISIBLE_OBJECTIVES = 5;
 
 interface ObjectivesListProps {
   entryId: string;
@@ -279,39 +282,27 @@ export default function ObjectivesList({ entryId, authorId, isEditing = false }:
     return null;
   }
 
-  // No limitar el número de objetivos - mostrar todos los disponibles
-  const limitedObjectives = objectives;
-  
-  // Determinar cuántos objetivos mostrar inicialmente (mantener 5 para el "Ver más")
-  const initialDisplayCount = 5;
-  const visibleObjectives = showAllObjectives ? limitedObjectives : limitedObjectives.slice(0, initialDisplayCount);
-  const hasMoreObjectives = limitedObjectives.length > initialDisplayCount;
-  
+  const visibleObjectives = showAllObjectives ? objectives : objectives.slice(0, INITIAL_VISIBLE_OBJECTIVES);
+  const hasMoreObjectives = objectives.length > INITIAL_VISIBLE_OBJECTIVES;
+
   return (
-    <div className="mt-3 pt-2">
-      <h4 className="text-sm font-medium mb-2">Objetivos:</h4>
-      <ul className="space-y-2">
+    <div className="mt-3">
+      <h4 className="mb-1 text-meta font-medium text-ink/70">Objetivos</h4>
+      <ul className="border-t border-ink/10">
         {visibleObjectives.map((objective) => (
           <li
             key={objective.id}
-            className={`flex items-center gap-2 p-2 rounded-md transition-opacity duration-200 bg-ink/5 ${objective.done ? 'opacity-70' : ''}`}
-            style={{
-              minHeight: '40px',
-              wordWrap: 'break-word'
-            }}
+            className="flex min-h-11 items-center gap-3 border-b border-ink/10 py-1"
           >
-            {/* Checkbox - solo interactivo para el autor */}
-            <div className="flex-shrink-0">
-              <input
-                type="checkbox"
-                checked={objective.done}
-                onChange={() => isAuthor && toggleObjectiveStatus(objective.id, objective.done)}
-                disabled={!isAuthor || (isAuthor && isEditing && editingObjectiveId === objective.id)}
-                className={`w-4 h-4 cursor-${isAuthor ? 'pointer' : 'not-allowed'}`}
-              />
-            </div>
+            <input
+              type="checkbox"
+              checked={objective.done}
+              onChange={() => isAuthor && toggleObjectiveStatus(objective.id, objective.done)}
+              disabled={!isAuthor || (isAuthor && isEditing && editingObjectiveId === objective.id)}
+              aria-label={objective.text}
+              className={`h-5 w-5 shrink-0 accent-ink ${isAuthor ? 'cursor-pointer' : 'cursor-not-allowed'}`}
+            />
 
-            {/* Texto del objetivo - editable en modo edición */}
             {isAuthor && isEditing && editingObjectiveId === objective.id ? (
               <input
                 type="text"
@@ -337,89 +328,71 @@ export default function ObjectivesList({ entryId, authorId, isEditing = false }:
                   }
                 }}
                 autoFocus
-                className="flex-grow p-2 text-sm rounded-md bg-field border-ink/20 focus:border-ink border focus:outline-none"
+                className="flex-grow rounded-lg border border-ink/20 bg-field p-2 text-sm focus:border-ink focus:outline-none"
               />
             ) : (
               <button
                 type="button"
-                className={`flex-grow text-sm text-left ${objective.done ? 'line-through' : ''} ${isAuthor && isEditing ? 'cursor-pointer hover:opacity-80' : ''}`}
+                className={`flex-grow break-words py-2 text-left text-sm ${objective.done ? 'text-ink/60 line-through' : ''} ${isAuthor && isEditing ? 'cursor-pointer' : ''}`}
                 onClick={() => isAuthor && isEditing && setEditingObjectiveId(objective.id)}
                 disabled={!isAuthor || !isEditing}
-                style={{
-                  wordBreak: 'break-word',
-                  hyphens: 'auto',
-                  lineHeight: '1.4',
-                  padding: '0.5rem',
-                  background: 'transparent',
-                  border: 'none',
-                }}
-                title={isAuthor && isEditing ? 'Click para editar' : undefined}
+                title={isAuthor && isEditing ? 'Pulsa para editar' : undefined}
               >
                 {objective.text}
               </button>
             )}
 
-            {/* Botón de eliminar - solo visible para el autor en modo edición */}
             {isAuthor && isEditing && editingObjectiveId !== objective.id && (
               <button
                 onClick={() => deleteObjective(objective.id)}
-                className="p-1 rounded-full hover:bg-danger/10 text-danger"
+                className="rounded-full p-2 text-ink/60 transition-opacity duration-150 hover:text-ink active:opacity-60"
                 aria-label="Eliminar objetivo"
               >
-                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" viewBox="0 0 16 16">
-                  <path d="M4.646 4.646a.5.5 0 0 1 .708 0L8 7.293l2.646-2.647a.5.5 0 0 1 .708.708L8.707 8l2.647 2.646a.5.5 0 0 1-.708.708L8 8.707l-2.646 2.647a.5.5 0 0 1-.708-.708L7.293 8 4.646 5.354a.5.5 0 0 1 0-.708z"/>
-                </svg>
+                <X size={16} strokeWidth={1.5} aria-hidden="true" />
               </button>
             )}
           </li>
         ))}
       </ul>
-      
-      {/* Botón "Ver más" si hay más de 5 objetivos */}
+
       {hasMoreObjectives && (
         <button
           type="button"
           onClick={() => setShowAllObjectives(!showAllObjectives)}
-          className="mt-2 text-sm font-medium text-ink hover:text-ink/80"
+          className="mt-2 min-h-11 text-meta font-medium underline underline-offset-2 transition-opacity duration-150 active:opacity-60"
         >
           {showAllObjectives ? 'Ver menos' : 'Ver más'}
         </button>
       )}
-      
-      {/* Formulario para añadir nuevos objetivos - solo visible en modo edición */}
+
       {isAuthor && isEditing && (
-        <div className="mt-3">
-          <div className="flex gap-2">
-            <input
-              type="text"
-              value={newObjectiveText}
-              onChange={(e) => setNewObjectiveText(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' && newObjectiveText.trim()) {
-                  addNewObjective();
-                }
-                if (e.key === 'Escape') {
-                  setNewObjectiveText('');
-                }
-              }}
-              placeholder="Nuevo objetivo..."
-              className="flex-grow p-2 text-sm rounded-md bg-field border-ink/20 focus:border-ink border focus:outline-none"
-            />
-            <button
-              type="button"
-              onClick={addNewObjective}
-              disabled={!newObjectiveText.trim()}
-              className={`px-3 py-1 rounded-md text-sm ${
-                newObjectiveText.trim() 
-                  ? 'hover:opacity-90 bg-ink text-canvas'
-                  : 'opacity-50 cursor-not-allowed'
-              }`}
-            >
-              Añadir
-            </button>
-          </div>
+        <div className="mt-3 flex gap-2">
+          <input
+            type="text"
+            value={newObjectiveText}
+            onChange={(e) => setNewObjectiveText(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && newObjectiveText.trim()) {
+                addNewObjective();
+              }
+              if (e.key === 'Escape') {
+                setNewObjectiveText('');
+              }
+            }}
+            placeholder="Nuevo objetivo…"
+            aria-label="Nuevo objetivo"
+            className="flex-grow rounded-lg border border-ink/20 bg-field p-2 text-sm focus:border-ink focus:outline-none"
+          />
+          <button
+            type="button"
+            onClick={addNewObjective}
+            disabled={!newObjectiveText.trim()}
+            className="rounded-lg bg-ink px-3 py-2 text-sm font-medium text-canvas transition-opacity duration-150 active:opacity-60 disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            Añadir
+          </button>
         </div>
       )}
     </div>
   );
-} 
+}

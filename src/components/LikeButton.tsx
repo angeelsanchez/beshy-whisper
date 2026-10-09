@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { CircleAlert, Heart } from 'lucide-react';
 import { formatLikeCount } from '@/utils/format-utils';
 import { useAuthSession } from '@/hooks/useAuthSession';
 import { logger } from '@/lib/logger';
@@ -9,14 +10,15 @@ interface LikeButtonProps {
   initialLiked?: boolean;
   isDay?: boolean;
   className?: string;
+  showCount?: boolean;
 }
 
 export default function LikeButton({
   entryId,
   initialLikeCount = 0,
   initialLiked = false,
-  isDay = true,
-  className = ''
+  className = '',
+  showCount = true
 }: LikeButtonProps) {
   const { isAuthenticated } = useAuthSession();
   const [isLiked, setIsLiked] = useState(initialLiked);
@@ -116,35 +118,39 @@ export default function LikeButton({
     }
   };
 
+  const label = isLiked ? 'Quitar me gusta' : 'Dar me gusta';
+
   return (
     <div className={`flex flex-col ${className}`}>
       <button
         onClick={handleToggleLike}
         disabled={isLoading || !isAuthenticated}
-        className={`flex items-center gap-1 transition-all duration-200 ${
-          isAuthenticated ? 'cursor-pointer hover:opacity-80' : 'cursor-not-allowed opacity-60'
-        }`}
-        aria-label={isLiked ? "Quitar me gusta" : "Dar me gusta"}
-        title={isAuthenticated ? (isLiked ? "Quitar me gusta" : "Dar me gusta") : "Inicia sesión para dar me gusta"}
+        className={`flex items-center gap-1.5 py-2 transition-opacity duration-150 active:opacity-60 ${
+          isLiked ? 'text-ink' : 'text-ink/60'
+        } ${isAuthenticated ? 'cursor-pointer' : 'cursor-not-allowed opacity-60'}`}
+        aria-label={label}
+        aria-pressed={isLiked}
+        title={isAuthenticated ? label : 'Inicia sesión para dar me gusta'}
       >
-        <svg 
-          xmlns="http://www.w3.org/2000/svg" 
-          width="16" 
-          height="16" 
-          fill={isLiked ? "#e53935" : (isDay ? "#7D6E5D" : "#B8B0A5")} 
-          viewBox="0 0 16 16"
-          className={`transition-transform duration-200 ${isLiked ? 'scale-110' : 'scale-100'}`}
-        >
-          <path fillRule="evenodd" d="M8 1.314C12.438-3.248 23.534 4.735 8 15-7.534 4.736 3.562-3.248 8 1.314z"/>
-        </svg>
-        <span className="text-xs tabular-nums">
-          {formatLikeCount(likeCount)}
-        </span>
+        <Heart
+          size={18}
+          strokeWidth={1.5}
+          fill={isLiked ? 'currentColor' : 'none'}
+          aria-hidden="true"
+        />
+        {showCount && (
+          <span className="text-meta tabular-nums">
+            {formatLikeCount(likeCount)}
+          </span>
+        )}
       </button>
-      
+
       {error && (
-        <span className="text-xs text-danger mt-1">{error}</span>
+        <span role="alert" className="mt-1 flex items-center gap-1 text-meta font-medium text-ink">
+          <CircleAlert size={14} strokeWidth={1.5} aria-hidden="true" />
+          {error}
+        </span>
       )}
     </div>
   );
-} 
+}

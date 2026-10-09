@@ -94,6 +94,19 @@ describe('HabitLevelRow', () => {
   it('applies suggested advance styling when shouldSuggestAdvance is true', () => {
     render(<HabitLevelRow {...defaultProps} shouldSuggestAdvance />);
     const upBtn = screen.getByTitle('Subir de nivel');
-    expect(upBtn.className).toContain('success');
+    expect(upBtn.className).toContain('bg-ink');
+    expect(upBtn.className).not.toContain('success');
+  });
+
+  it('keeps the advance arrow outlined when no advance is suggested', () => {
+    render(<HabitLevelRow {...defaultProps} />);
+    const upBtn = screen.getByTitle('Subir de nivel');
+    expect(upBtn.className).not.toContain('bg-ink');
+    expect(upBtn.className).toContain('border-ink/20');
+  });
+
+  it('uses no colour classes', () => {
+    const { container } = render(<HabitLevelRow {...defaultProps} shouldSuggestAdvance currentLevel={5} maxLevel={5} />);
+    expect(container.innerHTML).not.toMatch(/success|danger|accent/);
   });
 });

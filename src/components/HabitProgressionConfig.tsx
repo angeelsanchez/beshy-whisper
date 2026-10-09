@@ -18,7 +18,6 @@ const LEVEL_SUGGESTIONS = [
 
 interface HabitProgressionConfigProps {
   readonly habit: Habit;
-  readonly isDay: boolean;
   readonly onSaved?: () => void;
 }
 
@@ -41,7 +40,6 @@ function createEmptyLevel(levelNumber: number): LevelFormData {
 
 export default function HabitProgressionConfig({
   habit,
-  isDay,
   onSaved,
 }: HabitProgressionConfigProps): React.ReactElement {
   const { levels, loading, saveLevels } = useHabitLevels(habit.id);
@@ -172,9 +170,7 @@ export default function HabitProgressionConfig({
             <h3 className="text-sm font-bold flex items-center gap-2">
               Progresión
               {hasProgression && (
-                <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-medium ${
-                  isDay ? 'bg-green-600/15 text-green-700' : 'bg-green-400/15 text-green-400'
-                }`}>
+                <span className="text-[10px] px-1.5 py-0.5 rounded-full font-medium bg-success/15 text-success">
                   Activo
                 </span>
               )}
@@ -199,15 +195,9 @@ export default function HabitProgressionConfig({
 
       {expanded && (
         <div className="px-4 pb-4 space-y-4">
-          <div className={`flex items-start gap-2 p-3 rounded-lg ${
-            isDay ? 'bg-amber-500/10' : 'bg-amber-400/10'
-          }`}>
-            <Sparkles className={`w-4 h-4 flex-shrink-0 mt-0.5 ${
-              isDay ? 'text-amber-600' : 'text-amber-400'
-            }`} strokeWidth={2} />
-            <p className={`text-[11px] leading-relaxed ${
-              isDay ? 'text-amber-800' : 'text-amber-300'
-            }`}>
+          <div className="flex items-start gap-2 p-3 rounded-lg bg-accent/10">
+            <Sparkles className="w-4 h-4 flex-shrink-0 mt-0.5 text-accent" strokeWidth={2} />
+            <p className="text-[11px] leading-relaxed text-accent">
               El truco está en empezar ridículamente fácil. Un hábito debe establecerse antes de poder mejorarse.
             </p>
           </div>
@@ -218,7 +208,7 @@ export default function HabitProgressionConfig({
               return (
                 <div
                   key={idx}
-                  className={`relative rounded-xl border border-ink/10 ${isDay ? 'bg-white/50' : 'bg-[#3A2723]/30'}`}
+                  className="relative rounded-xl border border-ink/10 bg-field/50"
                 >
                   <div className="flex items-center gap-3 p-3 pb-2">
                     <div
@@ -237,7 +227,7 @@ export default function HabitProgressionConfig({
                     {formLevels.length > MIN_LEVELS && (
                       <button
                         onClick={() => removeLevel(idx)}
-                        className={`w-6 h-6 rounded-full flex items-center justify-center transition-all text-ink/40 ${isDay ? 'hover:bg-red-500/10 hover:text-red-600' : 'hover:bg-red-400/10 hover:text-red-400'}`}
+                        className="w-6 h-6 rounded-full flex items-center justify-center transition-all text-ink/40 hover:bg-danger/10 hover:text-danger"
                         title="Eliminar nivel"
                       >
                         <X className="w-3.5 h-3.5" strokeWidth={2} />
@@ -304,13 +294,11 @@ export default function HabitProgressionConfig({
           )}
 
           {error && (
-            <p className="text-xs text-red-500 text-center">{error}</p>
+            <p className="text-xs text-danger text-center">{error}</p>
           )}
 
           {success && (
-            <div className={`flex items-center justify-center gap-1.5 py-2 rounded-lg text-xs font-medium ${
-              isDay ? 'bg-green-600/10 text-green-700' : 'bg-green-400/10 text-green-400'
-            }`}>
+            <div className="flex items-center justify-center gap-1.5 py-2 rounded-lg text-xs font-medium bg-success/10 text-success">
               <Check className="w-3.5 h-3.5" strokeWidth={2.5} />
               Guardado
             </div>

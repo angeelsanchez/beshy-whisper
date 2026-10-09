@@ -94,6 +94,6 @@ describe('HabitLevelRow', () => {
   it('applies suggested advance styling when shouldSuggestAdvance is true', () => {
     render(<HabitLevelRow {...defaultProps} shouldSuggestAdvance />);
     const upBtn = screen.getByTitle('Subir de nivel');
-    expect(upBtn.className).toContain('green');
+    expect(upBtn.className).toContain('success');
   });
 });

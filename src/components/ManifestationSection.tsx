@@ -190,7 +190,6 @@ export default function ManifestationSection({
             <ManifestationCard
               key={m.id}
               manifestation={m}
-              isDay={isDay}
               isSelected={selectedIds.has(m.id)}
               onToggle={() => toggleManifestation(m.id)}
               onFulfill={() => handleFulfill(m.id)}
@@ -212,7 +211,7 @@ export default function ManifestationSection({
                 placeholder="Escribe lo que quieres manifestar..."
                 maxLength={200}
                 rows={2}
-                className={`w-full px-3 py-2 text-xs rounded-lg border resize-none border-ink/20 text-ink placeholder-ink/40 ${isDay ? 'bg-white' : 'bg-[#2D1E1A]'}`}
+                className="w-full px-3 py-2 text-xs rounded-lg border resize-none border-ink/20 text-ink placeholder-ink/40 bg-field"
                 autoFocus
               />
               <div className="flex items-center gap-2 mt-2">

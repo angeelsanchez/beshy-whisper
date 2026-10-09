@@ -86,7 +86,7 @@ export default function InitiativeChat({
   return (
     <div className="flex flex-col flex-1 min-h-0">
       {error && (
-        <div className="px-4 py-2 text-xs text-red-500 text-center">{error}</div>
+        <div className="px-4 py-2 text-xs text-danger text-center">{error}</div>
       )}
 
       <div

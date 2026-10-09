@@ -145,7 +145,6 @@ function InitiativeDetails({
           </h2>
           <InitiativeParticipantList
             participants={participants}
-            isDay={isDay}
           />
         </section>
       )}
@@ -184,7 +183,7 @@ function InitiativeDetails({
         <button
           onClick={onLeave}
           disabled={leaving}
-          className={`w-full py-2.5 rounded-xl text-xs font-medium text-red-500/70 transition-all ${
+          className={`w-full py-2.5 rounded-xl text-xs font-medium text-danger/70 transition-all ${
             leaving ? 'opacity-50 cursor-not-allowed' : 'active:scale-[0.98]'
           } ${sectionBg}`}
         >

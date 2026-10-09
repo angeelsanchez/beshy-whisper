@@ -41,7 +41,7 @@ export default function StatsSection({ userId, isDay, isOwnProfile = false }: St
 
   if (isLoading) {
     return (
-      <div className={`mb-8 p-4 rounded-lg ${isDay ? 'bg-white/10' : 'bg-white/5'}`}>
+      <div className="mb-8 p-4 rounded-lg bg-ink/5">
         <div className="animate-pulse space-y-3">
           <div className="h-5 w-32 rounded bg-ink/20" />
           <div className="h-[200px] rounded bg-ink/10" />
@@ -95,7 +95,7 @@ export default function StatsSection({ userId, isDay, isOwnProfile = false }: St
         )}
 
         {resolvedTab === 'calendar' && (
-          <ActivityCalendar userId={userId} isDay={isDay} showStreakGuidance={isOwnProfile} />
+          <ActivityCalendar userId={userId} showStreakGuidance={isOwnProfile} />
         )}
 
         {resolvedTab === 'mood' && hasMoodData && (

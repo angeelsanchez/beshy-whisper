@@ -78,7 +78,7 @@ export default function NotificationPreferencesPanel() {
   return (
     <div className="w-full space-y-4">
       {error && (
-        <p className="text-sm text-red-500 text-center">{error}</p>
+        <p className="text-sm text-danger text-center">{error}</p>
       )}
 
       <ReminderSlotSelector />

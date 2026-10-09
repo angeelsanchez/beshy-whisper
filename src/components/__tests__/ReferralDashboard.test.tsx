@@ -28,13 +28,13 @@ describe('ReferralDashboard', () => {
 
   it('shows a loader while loading', () => {
     setup({ loading: true, data: null });
-    render(<ReferralDashboard isDay />);
+    render(<ReferralDashboard />);
     expect(screen.getByRole('status')).toBeInTheDocument();
   });
 
   it('shows the invite link, stats and active reward', () => {
     setup();
-    render(<ReferralDashboard isDay />);
+    render(<ReferralDashboard />);
     expect(screen.getByText(DATA.inviteUrl)).toBeInTheDocument();
     expect(screen.getByText('2/6')).toBeInTheDocument();
     expect(screen.getByText(/Tienes Plus por invitaciones hasta/)).toBeInTheDocument();
@@ -45,7 +45,7 @@ describe('ReferralDashboard', () => {
     setup();
     const writeText = vi.fn().mockResolvedValue(undefined);
     Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
-    render(<ReferralDashboard isDay={false} />);
+    render(<ReferralDashboard />);
     await userEvent.click(screen.getByRole('button', { name: /Copiar/ }));
     expect(writeText).toHaveBeenCalledWith(DATA.inviteUrl);
     expect(screen.getByRole('button', { name: /Copiado/ })).toBeInTheDocument();
@@ -56,14 +56,14 @@ describe('ReferralDashboard', () => {
 
   it('offers to create a link when there is none', async () => {
     const create = setup({ data: { ...DATA, inviteCode: null, inviteUrl: null, rewardActiveUntil: null } });
-    render(<ReferralDashboard isDay />);
+    render(<ReferralDashboard />);
     await userEvent.click(screen.getByRole('button', { name: 'Crear mi enlace' }));
     expect(create).toHaveBeenCalled();
   });
 
   it('shows creating state and errors', () => {
     setup({ data: { ...DATA, inviteUrl: null }, creating: true, error: 'No se pudo crear tu enlace' });
-    render(<ReferralDashboard isDay />);
+    render(<ReferralDashboard />);
     expect(screen.getByRole('button', { name: 'Creando…' })).toBeDisabled();
     expect(screen.getByRole('alert')).toHaveTextContent('No se pudo crear tu enlace');
   });
@@ -78,7 +78,7 @@ describe('ReferralDashboard', () => {
         },
       },
     });
-    render(<ReferralDashboard isDay />);
+    render(<ReferralDashboard />);
     expect(screen.getByText('Panel de afiliado')).toBeInTheDocument();
     expect(screen.getByText('30')).toBeInTheDocument();
     expect(screen.getByText(/7,00/)).toBeInTheDocument();
@@ -88,7 +88,7 @@ describe('ReferralDashboard', () => {
     setup({
       data: { ...DATA, affiliate: { name: 'L', commissionPct: 10, codes: [], clicks: 0, activations: 0, conversions: 0, commissions: [] } },
     });
-    render(<ReferralDashboard isDay={false} />);
+    render(<ReferralDashboard />);
     expect(screen.getByText('Aún no hay comisiones.')).toBeInTheDocument();
   });
 });

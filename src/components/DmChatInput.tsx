@@ -72,7 +72,7 @@ export default function DmChatInput({
           <span
             className={`absolute right-2 bottom-1 text-[10px] ${
               value.length > DANGER_THRESHOLD
-                ? 'text-red-500'
+                ? 'text-danger'
                 : 'text-ink/40'
             }`}
           >

@@ -28,6 +28,16 @@ module.exports = {
         ink: 'rgb(var(--ink-rgb) / <alpha-value>)',
         'ink-hover': 'rgb(var(--ink-hover-rgb) / <alpha-value>)',
         field: 'rgb(var(--field-rgb) / <alpha-value>)',
+        danger: 'rgb(var(--danger-rgb) / <alpha-value>)',
+        'danger-solid': 'rgb(var(--danger-solid-rgb) / <alpha-value>)',
+        success: 'rgb(var(--success-rgb) / <alpha-value>)',
+        'success-solid': 'rgb(var(--success-solid-rgb) / <alpha-value>)',
+        accent: 'rgb(var(--accent-rgb) / <alpha-value>)',
+      },
+      boxShadow: {
+        soft: 'var(--shadow-soft)',
+        lift: 'var(--shadow-lift)',
+        sheet: 'var(--shadow-sheet)',
       },
       animation: {
         'fade-in': 'fadeIn 0.5s ease-in-out',

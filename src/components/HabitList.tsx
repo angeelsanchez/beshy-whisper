@@ -212,12 +212,9 @@ function OtherDaysSection({
 }
 
 function CompletedBanner(): React.ReactElement {
-  const { isDay } = useTheme();
   return (
-    <div className={`text-center mt-3 py-2 px-3 rounded-lg ${
-      isDay ? 'bg-green-600/10' : 'bg-green-400/10'
-    }`}>
-      <p className={`text-sm font-medium ${isDay ? 'text-green-700' : 'text-green-400'}`}>
+    <div className="text-center mt-3 py-2 px-3 rounded-lg bg-success/10">
+      <p className="text-sm font-medium text-success">
         Día completado
       </p>
     </div>

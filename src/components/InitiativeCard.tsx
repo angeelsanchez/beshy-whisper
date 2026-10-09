@@ -36,7 +36,7 @@ export default function InitiativeCard({
               {initiative.name}
             </span>
             {initiative.today_completed && (
-              <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" fill="currentColor" viewBox="0 0 16 16" className="text-green-500 flex-shrink-0">
+              <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" fill="currentColor" viewBox="0 0 16 16" className="text-success flex-shrink-0">
                 <path d="M13.854 3.646a.5.5 0 0 1 0 .708l-7 7a.5.5 0 0 1-.708 0l-3.5-3.5a.5.5 0 1 1 .708-.708L6.5 10.293l6.646-6.647a.5.5 0 0 1 .708 0z"/>
               </svg>
             )}
@@ -61,7 +61,7 @@ export default function InitiativeCard({
         <div className={`flex flex-col items-end gap-0.5 flex-shrink-0 ${subtextColor}`}>
           {initiative.community_streak > 0 && (
             <span className="flex items-center gap-0.5 text-[11px] tabular-nums">
-              <Flame className="w-3.5 h-3.5 text-orange-400" strokeWidth={2} />
+              <Flame className="w-3.5 h-3.5 text-accent" strokeWidth={2} />
               {initiative.community_streak}
             </span>
           )}

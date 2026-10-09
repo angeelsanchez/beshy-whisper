@@ -6,7 +6,6 @@ import type { Manifestation } from '@/hooks/useManifestations';
 
 interface ManifestationCardProps {
   readonly manifestation: Manifestation;
-  readonly isDay: boolean;
   readonly isSelected: boolean;
   readonly onToggle: () => void;
   readonly onFulfill: () => void;
@@ -15,7 +14,6 @@ interface ManifestationCardProps {
 
 export default function ManifestationCard({
   manifestation,
-  isDay,
   isSelected,
   onToggle,
   onFulfill,
@@ -76,7 +74,7 @@ export default function ManifestationCard({
       </span>
 
       {manifestation.reaffirmedToday && (
-        <span className="text-green-500 text-[10px] font-medium flex-shrink-0">Hoy</span>
+        <span className="text-success text-[10px] font-medium flex-shrink-0">Hoy</span>
       )}
 
       <div className="relative" ref={menuRef}>
@@ -94,9 +92,7 @@ export default function ManifestationCard({
 
         {menuOpen && (
           <div
-            className={`absolute right-0 top-full mt-1 z-50 rounded-lg shadow-lg py-1 min-w-[140px] ${
-              isDay ? 'bg-white' : 'bg-[#3D2E2A]'
-            }`}
+            className="absolute right-0 top-full mt-1 z-50 rounded-lg shadow-lg py-1 min-w-[140px] bg-field"
           >
             <button
               type="button"
@@ -106,7 +102,7 @@ export default function ManifestationCard({
               }}
               className={`flex items-center gap-2 w-full px-3 py-2 text-xs hover:bg-black/5 ${textColor}`}
             >
-              <Trophy className="w-3.5 h-3.5 text-yellow-500" strokeWidth={2} />
+              <Trophy className="w-3.5 h-3.5 text-accent" strokeWidth={2} />
               <span>¡Se cumplió!</span>
             </button>
             <button
@@ -115,7 +111,7 @@ export default function ManifestationCard({
                 setMenuOpen(false);
                 onDelete();
               }}
-              className="flex items-center gap-2 w-full px-3 py-2 text-xs hover:bg-black/5 text-red-500"
+              className="flex items-center gap-2 w-full px-3 py-2 text-xs hover:bg-black/5 text-danger"
             >
               <Trash2 className="w-3.5 h-3.5" strokeWidth={2} />
               <span>Eliminar</span>

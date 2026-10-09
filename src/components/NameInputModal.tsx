@@ -160,7 +160,7 @@ export default function NameInputModal({ onClose }: Readonly<NameInputModalProps
           </div>
 
           {error && (
-            <div id="name-modal-error" role="alert" className="mb-4 p-3 bg-red-100 text-red-700 rounded-lg">
+            <div id="name-modal-error" role="alert" className="mb-4 p-3 bg-danger/10 text-danger rounded-lg">
               {error}
             </div>
           )}

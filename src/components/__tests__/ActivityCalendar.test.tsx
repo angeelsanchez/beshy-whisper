@@ -23,34 +23,34 @@ describe('ActivityCalendar', () => {
 
   it('shows the streak count', () => {
     setup();
-    render(<ActivityCalendar userId="u" isDay />);
+    render(<ActivityCalendar userId="u" />);
     expect(screen.getByText('Racha: 4 días')).toBeInTheDocument();
   });
 
   it('uses the singular for one day', () => {
     setup({ streak: 1 });
-    render(<ActivityCalendar userId="u" isDay={false} />);
+    render(<ActivityCalendar userId="u" />);
     expect(screen.getByText('Racha: 1 día')).toBeInTheDocument();
   });
 
   it('shows gentle guidance only on the own profile', () => {
     setup({ streakStatus: 'grace_used' });
-    const { rerender } = render(<ActivityCalendar userId="u" isDay />);
+    const { rerender } = render(<ActivityCalendar userId="u" />);
     expect(screen.queryByTestId('streak-guidance')).toBeNull();
 
-    rerender(<ActivityCalendar userId="u" isDay showStreakGuidance />);
+    rerender(<ActivityCalendar userId="u" showStreakGuidance />);
     expect(screen.getByTestId('streak-guidance')).toHaveTextContent('día de descanso');
   });
 
   it('shows no guidance for an active streak', () => {
     setup();
-    render(<ActivityCalendar userId="u" isDay showStreakGuidance />);
+    render(<ActivityCalendar userId="u" showStreakGuidance />);
     expect(screen.queryByTestId('streak-guidance')).toBeNull();
   });
 
   it('renders a loading skeleton', () => {
     setup({ loading: true });
-    const { container } = render(<ActivityCalendar userId="u" isDay />);
+    const { container } = render(<ActivityCalendar userId="u" />);
     expect(container.querySelector('.animate-pulse')).not.toBeNull();
   });
 });

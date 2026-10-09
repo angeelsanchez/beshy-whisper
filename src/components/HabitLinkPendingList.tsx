@@ -9,7 +9,6 @@ import AppIcon from '@/components/AppIcon';
 interface HabitLinkPendingListProps {
   readonly pendingReceived: HabitLink[];
   readonly pendingSent: HabitLink[];
-  readonly isDay: boolean;
   readonly onRespond: (linkId: string, action: 'accept' | 'decline') => Promise<boolean>;
   readonly onCancel: (linkId: string) => Promise<boolean>;
 }
@@ -17,7 +16,6 @@ interface HabitLinkPendingListProps {
 export default function HabitLinkPendingList({
   pendingReceived,
   pendingSent,
-  isDay,
   onRespond,
   onCancel,
 }: HabitLinkPendingListProps): React.ReactElement | null {
@@ -55,12 +53,10 @@ export default function HabitLinkPendingList({
         className="w-full flex items-center justify-between p-4"
       >
         <div className="flex items-center gap-3">
-          <div className={`w-8 h-8 rounded-lg flex items-center justify-center relative ${
-            isDay ? 'bg-amber-500/15' : 'bg-amber-400/15'
-          }`}>
-            <Bell className={`w-4 h-4 ${isDay ? 'text-amber-600' : 'text-amber-400'}`} strokeWidth={2} />
+          <div className="w-8 h-8 rounded-lg flex items-center justify-center relative bg-accent/15">
+            <Bell className="w-4 h-4 text-accent" strokeWidth={2} />
             {pendingReceived.length > 0 && (
-              <span className="absolute -top-1 -right-1 w-4 h-4 bg-red-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center">
+              <span className="absolute -top-1 -right-1 w-4 h-4 bg-danger-solid text-white text-[10px] font-bold rounded-full flex items-center justify-center">
                 {pendingReceived.length}
               </span>
             )}
@@ -100,7 +96,7 @@ export default function HabitLinkPendingList({
                 return (
                   <div
                     key={link.id}
-                    className={`p-3 rounded-xl border border-ink/10 ${isDay ? 'bg-white/50' : 'bg-[#3A2723]/30'}`}
+                    className="p-3 rounded-xl border border-ink/10 bg-field/50"
                   >
                     <div className="flex items-start gap-3 mb-3">
                       <Avatar
@@ -146,7 +142,7 @@ export default function HabitLinkPendingList({
                           isProcessing
                             ? 'opacity-40 cursor-not-allowed'
                             : 'hover:opacity-90 active:scale-[0.98]'
-                        } ${isDay ? 'bg-green-600 text-white' : 'bg-green-500 text-white'}`}
+                        } text-white bg-success-solid`}
                       >
                         {isProcessing ? (
                           <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -180,7 +176,7 @@ export default function HabitLinkPendingList({
                 return (
                   <div
                     key={link.id}
-                    className={`flex items-center gap-3 p-3 rounded-xl border opacity-70 border-ink/10 ${isDay ? 'bg-white/30' : 'bg-[#3A2723]/20'}`}
+                    className="flex items-center gap-3 p-3 rounded-xl border opacity-70 border-ink/10 bg-field/30"
                   >
                     <Avatar
                       src={link.responder.profile_photo_url}
@@ -198,9 +194,7 @@ export default function HabitLinkPendingList({
                     <button
                       onClick={() => handleCancel(link.id)}
                       disabled={isProcessing}
-                      className={`text-[10px] px-2 py-1.5 rounded-md font-medium transition-all ${
-                        isDay ? 'text-red-600 hover:bg-red-50' : 'text-red-400 hover:bg-red-900/20'
-                      }`}
+                      className="text-[10px] px-2 py-1.5 rounded-md font-medium transition-all text-danger hover:bg-danger/10"
                     >
                       {isProcessing ? <Loader2 className="w-3 h-3 animate-spin" /> : 'Cancelar'}
                     </button>

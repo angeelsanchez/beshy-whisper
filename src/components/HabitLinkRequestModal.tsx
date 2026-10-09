@@ -242,7 +242,7 @@ export default function HabitLinkRequestModal({
             </div>
 
             {error && (
-              <p className="text-xs text-red-500">{error}</p>
+              <p className="text-xs text-danger">{error}</p>
             )}
 
             <button

@@ -46,37 +46,37 @@ export default function AdminSubscriptionsPanel(): React.JSX.Element {
   }, []);
 
   if (loading) {
-    return <p className="text-sm text-gray-500">Cargando suscripciones...</p>;
+    return <p className="text-sm text-ink/60">Cargando suscripciones...</p>;
   }
 
   return (
     <div className="space-y-3">
-      {error && <div className="p-3 bg-red-100 text-red-700 rounded text-sm">{error}</div>}
+      {error && <div className="p-3 bg-danger/10 text-danger rounded text-sm">{error}</div>}
       <div className="flex gap-3 flex-wrap">
-        <div className="p-3 bg-gray-50 rounded-lg text-sm text-gray-600">
-          Fundadores: <span className="font-semibold text-gray-900">{foundersClaimed}</span>
+        <div className="p-3 bg-ink/5 rounded-lg text-sm text-ink/70">
+          Fundadores: <span className="font-semibold text-ink">{foundersClaimed}</span>
         </div>
         {Object.entries(tierMix).map(([tier, count]) => (
-          <div key={tier} className="p-3 bg-gray-50 rounded-lg text-sm text-gray-600">
-            {tier}: <span className="font-semibold text-gray-900">{count}</span>
+          <div key={tier} className="p-3 bg-ink/5 rounded-lg text-sm text-ink/70">
+            {tier}: <span className="font-semibold text-ink">{count}</span>
           </div>
         ))}
       </div>
       {subscriptions.length === 0 ? (
-        <p className="text-sm text-gray-400">Todavía no hay ninguna suscripción registrada.</p>
+        <p className="text-sm text-ink/50">Todavía no hay ninguna suscripción registrada.</p>
       ) : (
-        <div className="divide-y divide-gray-100 border border-gray-200 rounded-lg">
+        <div className="divide-y divide-ink/10 border border-ink/15 rounded-lg">
           {subscriptions.map(sub => (
             <div key={sub.user_id} className="flex items-center justify-between p-3 text-sm">
               <div>
-                <p className="font-medium text-gray-900">{sub.users?.alias ?? sub.user_id}</p>
-                <p className="text-xs text-gray-400">
+                <p className="font-medium text-ink">{sub.users?.alias ?? sub.user_id}</p>
+                <p className="text-xs text-ink/50">
                   {sub.plan_code} · {STATUS_LABELS[sub.status] ?? sub.status}
                   {sub.trial_end ? ` · prueba hasta ${new Date(sub.trial_end).toLocaleDateString('es-ES')}` : ''}
                 </p>
               </div>
               {sub.cancel_at_period_end && (
-                <span className="text-xs text-amber-600 bg-amber-50 px-2 py-1 rounded">Cancela al final del periodo</span>
+                <span className="text-xs text-accent bg-accent/10 px-2 py-1 rounded">Cancela al final del periodo</span>
               )}
             </div>
           ))}

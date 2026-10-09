@@ -54,7 +54,7 @@ const getNavItems = (session: { user?: Record<string, unknown> } | null, unreadC
         id: 'create',
         label: 'Crear',
         href: '/create',
-        icon: (isDay: boolean) => (
+        icon: () => (
           <Image
             src="/w.svg"
             alt="Crear Post"
@@ -62,9 +62,7 @@ const getNavItems = (session: { user?: Record<string, unknown> } | null, unreadC
             height={24}
             className="w-6 h-6"
             style={{
-              filter: isDay
-                ? 'brightness(0) saturate(100%) invert(96%) sepia(8%) saturate(349%) hue-rotate(17deg) brightness(101%) contrast(94%)'
-                : 'brightness(0) saturate(100%) invert(29%) sepia(17%) saturate(1290%) hue-rotate(359deg) brightness(96%) contrast(86%)'
+              filter: 'var(--tint-canvas)'
             }}
           />
         ),
@@ -95,7 +93,7 @@ const getNavItems = (session: { user?: Record<string, unknown> } | null, unreadC
         id: 'create',
         label: 'Crear',
         href: '/create',
-        icon: (isDay: boolean) => (
+        icon: () => (
           <Image
             src="/w.svg"
             alt="Crear Post"
@@ -103,9 +101,7 @@ const getNavItems = (session: { user?: Record<string, unknown> } | null, unreadC
             height={24}
             className="w-6 h-6"
             style={{
-              filter: isDay
-                ? 'brightness(0) saturate(100%) invert(96%) sepia(8%) saturate(349%) hue-rotate(17deg) brightness(101%) contrast(94%)'
-                : 'brightness(0) saturate(100%) invert(29%) sepia(17%) saturate(1290%) hue-rotate(359deg) brightness(96%) contrast(86%)'
+              filter: 'var(--tint-canvas)'
             }}
           />
         ),
@@ -190,7 +186,7 @@ export default function AdaptiveNavigation() {
                     {typeof item.icon === 'function' ? item.icon(isDay) : item.icon}
                     {item.isPostButton && session && !isGuest && contextualMissingCount > 0 && !statusLoading && (
                       <output
-                        className="absolute -top-1 -right-1 w-4 h-4 bg-red-500 text-white text-xs font-bold rounded-full flex items-center justify-center"
+                        className="absolute -top-1 -right-1 w-4 h-4 bg-danger-solid text-white text-xs font-bold rounded-full flex items-center justify-center"
                         aria-label={`${contextualMissingCount} whispers pendientes`}
                       >
                         {contextualMissingCount}
@@ -198,7 +194,7 @@ export default function AdaptiveNavigation() {
                     )}
                     {item.badge && item.badge > 0 && (
                       <output
-                        className="absolute -top-1 -right-1 w-4 h-4 bg-red-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center"
+                        className="absolute -top-1 -right-1 w-4 h-4 bg-danger-solid text-white text-[10px] font-bold rounded-full flex items-center justify-center"
                         aria-label={`${item.badge} mensajes sin leer`}
                       >
                         {item.badge > 9 ? '9+' : item.badge}
@@ -237,7 +233,7 @@ export default function AdaptiveNavigation() {
                     {typeof item.icon === 'function' ? item.icon(isDay) : item.icon}
                     {item.isPostButton && session && !isGuest && contextualMissingCount > 0 && !statusLoading && (
                       <output
-                        className="absolute -top-1 -right-1 w-4 h-4 bg-red-500 text-white text-xs font-bold rounded-full flex items-center justify-center"
+                        className="absolute -top-1 -right-1 w-4 h-4 bg-danger-solid text-white text-xs font-bold rounded-full flex items-center justify-center"
                         aria-label={`${contextualMissingCount} whispers pendientes`}
                       >
                         {contextualMissingCount}
@@ -245,7 +241,7 @@ export default function AdaptiveNavigation() {
                     )}
                     {item.badge && item.badge > 0 && (
                       <output
-                        className="absolute -top-1 -right-1 w-4 h-4 bg-red-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center"
+                        className="absolute -top-1 -right-1 w-4 h-4 bg-danger-solid text-white text-[10px] font-bold rounded-full flex items-center justify-center"
                         aria-label={`${item.badge} mensajes sin leer`}
                       >
                         {item.badge > 9 ? '9+' : item.badge}

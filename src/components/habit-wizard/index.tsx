@@ -2,7 +2,6 @@
 
 import { useState, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
-import { useTheme } from '@/context/ThemeContext';
 import type { HabitTemplate } from '@/lib/habit-templates';
 import StepIndicator from './StepIndicator';
 import TemplateStep from './TemplateStep';
@@ -15,7 +14,6 @@ export type { HabitWizardData, FrequencyMode, HabitWizardProps, FormState, Initi
 
 export default function HabitWizard({ mode, initialData, onSubmit, onDelete, additionalContent }: HabitWizardProps): React.ReactElement {
   const router = useRouter();
-  const { isDay } = useTheme();
 
   const [step, setStep] = useState(mode === 'edit' ? 2 : 1);
   const [form, setForm] = useState<FormState>(() => getInitialForm(initialData));
@@ -220,7 +218,7 @@ export default function HabitWizard({ mode, initialData, onSubmit, onDelete, add
               disabled={deleting}
               className={`p-2 -mr-2 rounded-lg transition-colors ${
                 deleting ? 'opacity-50 cursor-not-allowed' : ''
-              } text-red-500 hover:bg-red-500/10`}
+              } text-danger hover:bg-danger/10`}
               aria-label="Eliminar hábito"
             >
               <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="currentColor" viewBox="0 0 16 16">
@@ -232,8 +230,8 @@ export default function HabitWizard({ mode, initialData, onSubmit, onDelete, add
         </div>
 
         {showConfirmDelete && (
-          <div className={`mb-4 p-3 rounded-xl ${isDay ? 'bg-red-50 border border-red-200' : 'bg-red-500/10 border border-red-500/20'}`}>
-            <p className={`text-xs text-center mb-2 ${isDay ? 'text-red-700' : 'text-red-400'}`}>
+          <div className="mb-4 p-3 rounded-xl border bg-danger/10 border-danger/20">
+            <p className="text-xs text-center mb-2 text-danger">
               Se desactivará el hábito y sus registros
             </p>
             <div className="flex gap-2">
@@ -249,7 +247,7 @@ export default function HabitWizard({ mode, initialData, onSubmit, onDelete, add
                 type="button"
                 onClick={handleDelete}
                 disabled={deleting}
-                className={`flex-1 py-2 rounded-lg text-sm font-medium bg-red-500 text-white ${
+                className={`flex-1 py-2 rounded-lg text-sm font-medium bg-danger-solid text-white ${
                   deleting ? 'opacity-50 cursor-not-allowed' : ''
                 }`}
               >

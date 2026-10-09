@@ -91,7 +91,7 @@ export default function DmInbox({
                 size="md"
               />
               {hasUnread && (
-                <span className="absolute -top-0.5 -right-0.5 w-4 h-4 bg-red-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center">
+                <span className="absolute -top-0.5 -right-0.5 w-4 h-4 bg-danger-solid text-white text-[10px] font-bold rounded-full flex items-center justify-center">
                   {conv.unreadCount > 9 ? '9+' : conv.unreadCount}
                 </span>
               )}

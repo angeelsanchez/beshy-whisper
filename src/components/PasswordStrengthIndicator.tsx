@@ -7,9 +7,9 @@ interface PasswordStrengthIndicatorProps {
 }
 
 const STRENGTH_CONFIG: Record<Exclude<PasswordStrength, 'empty'>, { label: string; color: string; width: string }> = {
-  weak: { label: 'Débil', color: 'bg-red-500', width: 'w-1/3' },
-  medium: { label: 'Media', color: 'bg-amber-500', width: 'w-2/3' },
-  strong: { label: 'Fuerte', color: 'bg-green-500', width: 'w-full' },
+  weak: { label: 'Débil', color: 'bg-danger-solid', width: 'w-1/3' },
+  medium: { label: 'Media', color: 'bg-accent', width: 'w-2/3' },
+  strong: { label: 'Fuerte', color: 'bg-success-solid', width: 'w-full' },
 };
 
 export default function PasswordStrengthIndicator({ password }: PasswordStrengthIndicatorProps) {
@@ -22,7 +22,7 @@ export default function PasswordStrengthIndicator({ password }: PasswordStrength
   return (
     <div aria-live="polite" className="mt-2 space-y-2">
       <div className="flex items-center gap-2">
-        <div className="flex-1 h-1.5 bg-gray-200 rounded-full overflow-hidden">
+        <div className="flex-1 h-1.5 bg-ink/10 rounded-full overflow-hidden">
           <div
             className={`h-full rounded-full transition-all duration-300 ${config.color} ${config.width}`}
             role="progressbar"
@@ -40,7 +40,7 @@ export default function PasswordStrengthIndicator({ password }: PasswordStrength
           const passes = rule.regex.test(password);
           return (
             <li key={rule.label} className="flex items-center gap-1.5 text-xs">
-              <span className={passes ? 'text-green-600' : 'text-red-500'} aria-hidden="true">
+              <span className={passes ? 'text-success' : 'text-danger'} aria-hidden="true">
                 {passes ? '\u2713' : '\u2717'}
               </span>
               <span className={passes ? 'opacity-70' : 'opacity-100'}>

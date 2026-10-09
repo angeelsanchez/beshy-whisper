@@ -48,7 +48,7 @@ export default function ReminderSlotSelector() {
           );
         })}
       </div>
-      {error && <p className="text-xs text-red-500 mt-2">{error}</p>}
+      {error && <p className="text-xs text-danger mt-2">{error}</p>}
     </div>
   );
 }

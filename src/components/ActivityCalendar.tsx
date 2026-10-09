@@ -13,7 +13,6 @@ interface ActivityDay {
 
 interface ActivityCalendarProps {
   readonly userId: string | null;
-  readonly isDay: boolean;
   readonly showStreakGuidance?: boolean;
 }
 
@@ -24,15 +23,13 @@ const FireIcon = () => (
   </svg>
 );
 
-export default function ActivityCalendar({ userId, isDay, showStreakGuidance = false }: ActivityCalendarProps) {
+export default function ActivityCalendar({ userId, showStreakGuidance = false }: ActivityCalendarProps) {
   const { days, streak, streakStatus, loading, streakStartDate } = useActivityData(userId);
   const [hoveredDay, setHoveredDay] = useState<string | null>(null);
 
   if (loading) {
     return (
-      <div className={`p-4 rounded-lg transition-all duration-300 ${
-        isDay ? 'bg-white/60' : 'bg-[#2D1E1A]/60'
-      }`}>
+      <div className="p-4 rounded-lg transition-all duration-300 bg-field/60">
         <div className="animate-pulse">
           <div className="h-4 w-32 bg-ink/20 rounded mb-3"></div>
           <div className="overflow-hidden">
@@ -145,7 +142,7 @@ export default function ActivityCalendar({ userId, isDay, showStreakGuidance = f
   
   
   return (
-    <div className={`p-4 rounded-lg transition-all duration-300 border border-ink/10 ${isDay ? 'bg-white/60' : 'bg-[#2D1E1A]/60'}`}>
+    <div className="p-4 rounded-lg transition-all duration-300 border border-ink/10 bg-field/60">
       {/* Header */}
       <div className="flex justify-between items-center mb-3">
         <h3 className="text-sm font-medium">Actividad del año</h3>

@@ -669,7 +669,7 @@ export default function Profile() {
     return (
       <div className="w-full max-w-[600px] mx-auto px-4 py-8 font-montserrat text-ink"
            style={{ backgroundColor: 'rgb(var(--canvas-rgb))' }}>
-        <div className="p-4 bg-red-100 text-red-700 rounded-lg">
+        <div className="p-4 bg-danger/10 text-danger rounded-lg">
           <p className="font-bold mb-1">Error</p>
           <p>{error}</p>
         </div>
@@ -688,11 +688,7 @@ export default function Profile() {
       <header className="flex flex-col items-center mb-4">
         <div className="mb-2 flex flex-col items-center justify-center gap-3">
           <div className="relative">
-            <div className={`rounded-full border-4 border-white transition-all duration-300 ${
-              isDay
-                ? 'shadow-[0_4px_12px_rgba(74,46,27,0.15)]'
-                : 'shadow-[0_4px_12px_rgba(0,0,0,0.4)]'
-            }`}>
+            <div className="rounded-full border-4 border-white transition-all duration-300 shadow-lift">
               <Avatar
                 src={userProfile?.profile_photo_url}
                 name={userProfile?.name || (isOwnProfile ? session?.user?.name : 'Usuario')}
@@ -809,19 +805,19 @@ export default function Profile() {
                   <>
                     <button type="button" aria-label="Cerrar" className="fixed inset-0 bg-black/50 z-40 cursor-default" onClick={() => setShowLogoutConfirmation(false)} />
                     <div className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 p-4 rounded-lg shadow-lg z-50 w-[85vw] max-w-sm bg-white">
-                      <p className="text-sm text-gray-800 mb-3 font-medium">
+                      <p className="text-sm text-ink mb-3 font-medium">
                         ¿Estás seguro de que quieres cerrar sesión?
                       </p>
                       <div className="flex justify-end gap-3">
                         <button
                           onClick={() => setShowLogoutConfirmation(false)}
-                          className="px-3 py-2 bg-gray-200 text-gray-800 text-sm rounded-md hover:bg-gray-300 transition-colors"
+                          className="px-3 py-2 bg-ink/10 text-ink text-sm rounded-md hover:bg-ink/20 transition-colors"
                         >
                           Cancelar
                         </button>
                         <button
                           onClick={() => signOut({ callbackUrl: '/login' })}
-                          className="px-3 py-2 bg-red-600 text-white text-sm rounded-md hover:bg-red-700 transition-colors"
+                          className="px-3 py-2 bg-danger-solid text-white text-sm rounded-md hover:bg-danger-solid transition-colors"
                         >
                           Cerrar sesión
                         </button>
@@ -857,7 +853,7 @@ export default function Profile() {
       </header>
 
       {deleteSuccess && (
-        <div className="mb-4 p-3 bg-green-100 text-green-700 rounded-lg">
+        <div className="mb-4 p-3 bg-success/10 text-success rounded-lg">
           <p>{deleteSuccess}</p>
         </div>
       )}
@@ -877,7 +873,7 @@ export default function Profile() {
       )}
       
       {isOwnProfile && isEditFormExpanded && (
-        <div className={`mb-6 p-4 rounded-lg ${isDay ? 'bg-white/10' : 'bg-white/5'}`}>
+        <div className="mb-6 p-4 rounded-lg bg-ink/5">
           <ProfileEditForm
             currentPhotoUrl={userProfile?.profile_photo_url}
             currentBio={userProfile?.bio}
@@ -898,13 +894,13 @@ export default function Profile() {
       )}
 
       {isOwnProfile && isNotificationsExpanded && (
-        <div className={`mb-6 p-4 rounded-lg ${isDay ? 'bg-white/10' : 'bg-white/5'}`}>
+        <div className="mb-6 p-4 rounded-lg bg-ink/5">
           <NotificationPreferencesPanel />
         </div>
       )}
 
       {isOwnProfile && isPrivacyExpanded && (
-        <div className={`mb-6 p-4 rounded-lg ${isDay ? 'bg-white/10' : 'bg-white/5'}`}>
+        <div className="mb-6 p-4 rounded-lg bg-ink/5">
           <PrivacyPreferencesPanel />
         </div>
       )}
@@ -1027,11 +1023,7 @@ export default function Profile() {
                     <div className="flex gap-2">
                       <button
                         onClick={cancelEditingPost}
-                        className={`px-3 py-1 rounded-md text-sm ${
-                          isDay 
-                            ? 'bg-gray-200 text-gray-700 hover:bg-gray-300' 
-                            : 'bg-gray-700 text-gray-200 hover:bg-gray-600'
-                        }`}
+                        className="px-3 py-1 rounded-md text-sm bg-ink/10 text-ink/80 hover:bg-ink/20"
                       >
                         Cancelar
                       </button>
@@ -1115,7 +1107,7 @@ export default function Profile() {
                             {/* Opción de eliminar */}
                             <button
                               onClick={() => setDeleteConfirmation(entry.id)}
-                              className="flex items-center gap-2 w-full px-4 py-3 text-left text-sm text-red-500 hover:bg-ink/10 transition-colors"
+                              className="flex items-center gap-2 w-full px-4 py-3 text-left text-sm text-danger hover:bg-ink/10 transition-colors"
                             >
                               <DeleteIcon /> Eliminar
                             </button>
@@ -1128,20 +1120,20 @@ export default function Profile() {
                         <>
                           <button type="button" aria-label="Cerrar" className="modal-overlay cursor-default" onClick={() => setDeleteConfirmation(null)} />
                           <div className="fixed sm:absolute bottom-auto sm:bottom-full left-1/2 sm:left-0 -translate-x-1/2 sm:translate-x-0 top-1/2 sm:top-auto -translate-y-1/2 sm:translate-y-0 sm:mb-2 p-3 rounded-lg shadow-lg z-50 w-[90vw] max-w-xs sm:w-64 bg-white">
-                            <p className="text-xs text-gray-800 mb-2">
+                            <p className="text-xs text-ink mb-2">
                               ¿Estás seguro de que quieres eliminar este post? Esta acción no se puede deshacer.
                             </p>
                             <div className="flex justify-between gap-2">
                               <button
                                 onClick={() => handleDeletePost(entry.id)}
                                 disabled={deleteLoading}
-                                className={`px-2 py-1 bg-red-600 text-white text-xs rounded-md ${deleteLoading ? 'opacity-50 cursor-not-allowed' : 'hover:bg-red-700'}`}
+                                className={`px-2 py-1 bg-danger-solid text-white text-xs rounded-md ${deleteLoading ? 'opacity-50 cursor-not-allowed' : 'hover:bg-danger-solid'}`}
                               >
                                 {deleteLoading ? 'Eliminando...' : 'Eliminar'}
                               </button>
                               <button
                                 onClick={() => setDeleteConfirmation(null)}
-                                className="px-2 py-1 bg-gray-300 text-gray-800 text-xs rounded-md hover:bg-gray-400"
+                                className="px-2 py-1 bg-ink/20 text-ink text-xs rounded-md hover:bg-ink/30"
                               >
                                 Cancelar
                               </button>

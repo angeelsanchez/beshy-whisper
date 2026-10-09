@@ -29,13 +29,11 @@ export interface HabitSnapshotPayload {
 }
 
 interface WhisperHabitSelectorProps {
-  readonly isDay: boolean;
   readonly userId: string;
   readonly onSelectionChange: (snapshots: HabitSnapshotPayload[]) => void;
 }
 
 export default function WhisperHabitSelector({
-  isDay,
   userId,
   onSelectionChange,
 }: WhisperHabitSelectorProps): React.ReactElement | null {
@@ -159,7 +157,7 @@ export default function WhisperHabitSelector({
         <span className="flex-1 text-left">
           Incluir mis hábitos
           {selectedCount > 0 && (
-            <span className={`ml-1.5 text-xs ${isDay ? 'opacity-60' : 'opacity-60'}`}>
+            <span className="ml-1.5 text-xs opacity-60">
               ({selectedCount} seleccionados)
             </span>
           )}
@@ -204,7 +202,7 @@ export default function WhisperHabitSelector({
                 <span className="flex-1 min-w-0 truncate">{habit.name}</span>
 
                 {habit.is_completed ? (
-                  <span className="text-green-500 text-[10px] font-medium flex-shrink-0">Hecho</span>
+                  <span className="text-success text-[10px] font-medium flex-shrink-0">Hecho</span>
                 ) : (
                   <span className="text-[10px] flex-shrink-0 text-ink/40">
                     Pendiente

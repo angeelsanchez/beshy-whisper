@@ -401,14 +401,14 @@ function ConfigureStep({
   readonly onNext: () => void;
 }): React.ReactElement {
   const { isDay } = useTheme();
-  const inputCls = `w-full px-3 py-2 rounded-lg border text-sm border-ink/20 text-ink placeholder:text-ink/40 ${isDay ? 'bg-white/60' : 'bg-white/5'}`;
+  const inputCls = `w-full px-3 py-2 rounded-lg border text-sm border-ink/20 text-ink placeholder:text-ink/40 bg-field/60`;
   const labelCls = `block text-sm font-medium mb-1 text-ink`;
 
   return (
     <div className="space-y-4">
       {error && (
-        <div className="p-3 rounded-lg bg-red-500/10">
-          <p className="text-sm text-red-500 font-medium">{error}</p>
+        <div className="p-3 rounded-lg bg-danger/10">
+          <p className="text-sm text-danger font-medium">{error}</p>
         </div>
       )}
 

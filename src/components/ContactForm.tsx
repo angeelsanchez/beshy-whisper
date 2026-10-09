@@ -89,7 +89,7 @@ export default function ContactForm({ isOpen, onClose }: ContactFormProps) {
               required
               value={formData.name}
               onChange={handleInputChange}
-              className="w-full px-4 py-3 rounded-xl transition-all duration-300 focus:ring-2 focus:ring-amber-400"
+              className="w-full px-4 py-3 rounded-xl transition-all duration-300 focus:ring-2 focus:ring-accent/40"
               style={{
                 backgroundColor: colors.inputBg,
                 border: `1px solid ${colors.inputBorder}`,
@@ -111,7 +111,7 @@ export default function ContactForm({ isOpen, onClose }: ContactFormProps) {
               required
               value={formData.email}
               onChange={handleInputChange}
-              className="w-full px-4 py-3 rounded-xl transition-all duration-300 focus:ring-2 focus:ring-amber-400"
+              className="w-full px-4 py-3 rounded-xl transition-all duration-300 focus:ring-2 focus:ring-accent/40"
               style={{
                 backgroundColor: colors.inputBg,
                 border: `1px solid ${colors.inputBorder}`,
@@ -132,7 +132,7 @@ export default function ContactForm({ isOpen, onClose }: ContactFormProps) {
               name="subject"
               value={formData.subject}
               onChange={handleInputChange}
-              className="w-full px-4 py-3 rounded-xl transition-all duration-300 focus:ring-2 focus:ring-amber-400"
+              className="w-full px-4 py-3 rounded-xl transition-all duration-300 focus:ring-2 focus:ring-accent/40"
               style={{
                 backgroundColor: colors.inputBg,
                 border: `1px solid ${colors.inputBorder}`,
@@ -154,7 +154,7 @@ export default function ContactForm({ isOpen, onClose }: ContactFormProps) {
               rows={4}
               value={formData.message}
               onChange={handleInputChange}
-              className="w-full px-4 py-3 rounded-xl resize-none transition-all duration-300 focus:ring-2 focus:ring-amber-400"
+              className="w-full px-4 py-3 rounded-xl resize-none transition-all duration-300 focus:ring-2 focus:ring-accent/40"
               style={{
                 backgroundColor: colors.inputBg,
                 border: `1px solid ${colors.inputBorder}`,
@@ -168,7 +168,7 @@ export default function ContactForm({ isOpen, onClose }: ContactFormProps) {
           <button
             type="submit"
             disabled={isSubmitting}
-            className="w-full py-3 px-6 bg-gradient-to-r from-amber-400 to-orange-500 text-white font-semibold rounded-xl hover:shadow-lg transform hover:scale-105 transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed btn-landing gradient-button"
+            className="w-full py-3 px-6 bg-gradient-to-r from-accent to-accent text-white font-semibold rounded-xl hover:shadow-lg transform hover:scale-105 transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed btn-landing gradient-button"
           >
             {isSubmitting ? 'Enviando...' : 'Enviar Mensaje'}
           </button>
@@ -177,25 +177,25 @@ export default function ContactForm({ isOpen, onClose }: ContactFormProps) {
         {/* Success/Error Messages */}
         {submitStatus === 'success' && (
           <div className="p-6 text-center">
-            <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
-              <svg className="w-8 h-8 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <div className="w-16 h-16 bg-success/10 rounded-full flex items-center justify-center mx-auto mb-4">
+              <svg className="w-8 h-8 text-success" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
               </svg>
             </div>
-            <h3 className="text-xl font-semibold text-green-600 mb-2">¡Mensaje Enviado!</h3>
-            <p className="text-green-600">Te responderemos en las próximas 24 horas.</p>
+            <h3 className="text-xl font-semibold text-success mb-2">¡Mensaje Enviado!</h3>
+            <p className="text-success">Te responderemos en las próximas 24 horas.</p>
           </div>
         )}
 
         {submitStatus === 'error' && (
           <div className="p-6 text-center">
-            <div className="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
-              <svg className="w-8 h-8 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <div className="w-16 h-16 bg-danger/10 rounded-full flex items-center justify-center mx-auto mb-4">
+              <svg className="w-8 h-8 text-danger" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
               </svg>
             </div>
-            <h3 className="text-xl font-semibold text-red-600 mb-2">Error al Enviar</h3>
-            <p className="text-red-600">Por favor, inténtalo de nuevo o contacta directamente a your@email.com</p>
+            <h3 className="text-xl font-semibold text-danger mb-2">Error al Enviar</h3>
+            <p className="text-danger">Por favor, inténtalo de nuevo o contacta directamente a your@email.com</p>
           </div>
         )}
 
@@ -206,7 +206,7 @@ export default function ContactForm({ isOpen, onClose }: ContactFormProps) {
           </p>
           <a
             href="mailto:your@email.com"
-            className="text-amber-500 hover:text-amber-600 font-medium transition-colors duration-200"
+            className="text-accent hover:text-accent font-medium transition-colors duration-200"
           >
             your@email.com
           </a>

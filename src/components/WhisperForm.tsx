@@ -701,7 +701,7 @@ export default function WhisperForm() {
                     <button 
                       type="button"
                       onClick={() => handleRemoveObjective(objective.id)}
-                      className="p-2 rounded-full hover:bg-red-100 text-red-500"
+                      className="p-2 rounded-full hover:bg-danger/10 text-danger"
                       aria-label="Eliminar objetivo"
                     >
                       <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
@@ -733,7 +733,7 @@ export default function WhisperForm() {
                       key={objective.id}
                       className={`flex items-center gap-3 p-3 rounded-lg cursor-pointer transition-all ${
                         objective.done
-                          ? 'bg-green-500/20 border border-green-500/40'
+                          ? 'bg-success/20 border border-success/40'
                           : 'border bg-ink/10 border-ink/20'
                       }`}
                     >
@@ -773,7 +773,7 @@ export default function WhisperForm() {
                       key={objective.id}
                       className={`flex items-center gap-3 p-3 rounded-lg cursor-pointer transition-all ${
                         objective.done
-                          ? 'bg-green-500/20 border border-green-500/40'
+                          ? 'bg-success/20 border border-success/40'
                           : 'bg-[#F5F0E1]/10 border border-[#F5F0E1]/20'
                       }`}
                     >
@@ -801,7 +801,6 @@ export default function WhisperForm() {
 
           {!isDay && session?.user?.id && (
             <WhisperHabitSelector
-              isDay={isDay}
               userId={session.user.id}
               onSelectionChange={handleHabitSelectionChange}
             />
@@ -827,7 +826,7 @@ export default function WhisperForm() {
           )}
 
           {error && (
-            <div role="alert" className="mb-4 p-3 bg-red-100 text-red-700 rounded-lg">
+            <div role="alert" className="mb-4 p-3 bg-danger/10 text-danger rounded-lg">
               {error}
             </div>
           )}

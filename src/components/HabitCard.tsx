@@ -209,7 +209,7 @@ function TimerControls({
           onClick={isRunning ? onStop : onStart}
           className={`w-7 h-7 rounded-lg flex items-center justify-center text-sm transition-all active:scale-90 ${
             isRunning
-              ? 'bg-red-500/20 text-red-500'
+              ? 'bg-danger/20 text-danger'
               : 'bg-ink/10 text-ink'
           }`}
           aria-label={isRunning ? 'Detener temporizador' : 'Iniciar temporizador'}
@@ -233,7 +233,7 @@ function StatsDisplay({
       <span>{completionRate}%</span>
       {currentStreak > 0 && (
         <span className="flex items-center gap-0.5">
-          <Flame className="w-3.5 h-3.5 text-orange-400" strokeWidth={2} />
+          <Flame className="w-3.5 h-3.5 text-accent" strokeWidth={2} />
           {currentStreak}
         </span>
       )}
@@ -282,7 +282,7 @@ export default function HabitCard({
 
   const iconFallback = isTimer ? 'timer' : 'activity';
   const milestoneRing = milestone === '66_reps'
-    ? (isDay ? 'ring-1 ring-amber-500/40' : 'ring-1 ring-amber-400/30')
+    ? ('ring-1 ring-accent/40')
     : '';
 
   return (
@@ -317,14 +317,12 @@ export default function HabitCard({
               {habit.name}
             </span>
             {milestoneIcon && (
-              <span className={`text-xs flex-shrink-0 ${milestone === '66_reps' ? 'text-amber-500' : 'text-blue-500'}`}>
+              <span className={`text-xs flex-shrink-0 ${milestone === '66_reps' ? 'text-accent' : 'text-ink/70'}`}>
                 {milestoneIcon}
               </span>
             )}
             {stat?.hasProgression && stat.currentLevel !== null && stat.maxLevel !== null && (
-              <span className={`text-[10px] tabular-nums px-1 py-0.5 rounded flex-shrink-0 ${
-                isDay ? 'bg-blue-500/10 text-blue-700' : 'bg-blue-400/10 text-blue-400'
-              }`}>
+              <span className="text-[10px] tabular-nums px-1 py-0.5 rounded flex-shrink-0 bg-ink/10 text-ink/80">
                 Lv{stat.currentLevel}/{stat.maxLevel}
               </span>
             )}

@@ -16,10 +16,10 @@ function getDayLabel(dateStr: string): string {
 }
 
 function getCircleColor(rate: number): string {
-  if (rate >= 100) return 'bg-amber-400';
-  if (rate >= 80) return 'bg-green-500/60';
-  if (rate >= 50) return 'bg-amber-500/50';
-  if (rate > 0) return 'bg-red-500/30';
+  if (rate >= 100) return 'bg-accent';
+  if (rate >= 80) return 'bg-success/60';
+  if (rate >= 50) return 'bg-accent/50';
+  if (rate > 0) return 'bg-danger/30';
   return '';
 }
 

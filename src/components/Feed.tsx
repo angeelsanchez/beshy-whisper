@@ -27,7 +27,7 @@ const SocialShareModal = dynamic(() => import('./SocialShareModal'), {
 });
 
 // WhisperLogo component with dynamic coloring
-const WhisperLogo = ({ className = "h-6 w-auto", isDay }: { className?: string; isDay: boolean }) => (
+const WhisperLogo = ({ className = "h-6 w-auto" }: { className?: string; }) => (
   <Image
     src="/Whisper.svg"
     alt="Whisper"
@@ -35,9 +35,7 @@ const WhisperLogo = ({ className = "h-6 w-auto", isDay }: { className?: string; 
     height={28}
     className={className}
     style={{
-      filter: isDay 
-        ? 'brightness(0) saturate(100%) invert(29%) sepia(17%) saturate(1290%) hue-rotate(359deg) brightness(96%) contrast(86%)' // Color #4A2E1B para día
-        : 'brightness(0) saturate(100%) invert(96%) sepia(8%) saturate(349%) hue-rotate(17deg) brightness(101%) contrast(94%)' // Color #F5F0E1 para noche
+      filter: 'var(--tint-ink)'
     }}
   />
 );
@@ -440,16 +438,16 @@ export default function Feed() {
     return (
       <div className="w-full max-w-[600px] mx-auto px-4 py-8 text-center font-montserrat text-ink">
         <div className="animate-pulse flex justify-center">
-          <div className="h-6 w-24 bg-neutral-400 rounded"></div>
+          <div className="h-6 w-24 bg-ink/30 rounded"></div>
         </div>
         <p className="mt-2 opacity-80 flex items-center justify-center gap-2">
-          Cargando <WhisperLogo className="h-5 w-auto" isDay={isDay} />...
+          Cargando <WhisperLogo className="h-5 w-auto" />...
         </p>
         
         {showLoadingError && (
-          <div className="mt-4 p-4 bg-red-100 text-red-700 rounded-lg">
+          <div className="mt-4 p-4 bg-danger/10 text-danger rounded-lg">
             <p className="flex items-center justify-center gap-2">
-              Error al cargar <WhisperLogo className="h-4 w-auto" isDay={isDay} />, intenta de nuevo
+              Error al cargar <WhisperLogo className="h-4 w-auto" />, intenta de nuevo
             </p>
           </div>
         )}
@@ -460,7 +458,7 @@ export default function Feed() {
   return (
     <div className="w-full max-w-[600px] mx-auto px-4 py-8 font-montserrat text-ink">
       <h2 className="text-xl mb-6 text-center flex items-center justify-center gap-1">
-        <span className="font-bold"><WhisperLogo className="h-6 w-auto" isDay={isDay} /></span> de la comunidad
+        <span className="font-bold"><WhisperLogo className="h-6 w-auto" /></span> de la comunidad
       </h2>
 
       <NightReflectionCard />
@@ -473,13 +471,13 @@ export default function Feed() {
 
       {/* Show error message if there's an error */}
       {error && (
-        <div role="alert" className="mb-4 p-3 bg-red-100 text-red-700 rounded-lg">
+        <div role="alert" className="mb-4 p-3 bg-danger/10 text-danger rounded-lg">
           <p>{error}</p>
         </div>
       )}
 
       {deleteSuccess && (
-        <div role="status" className="mb-4 p-3 bg-green-100 text-green-700 rounded-lg">
+        <div role="status" className="mb-4 p-3 bg-success/10 text-success rounded-lg">
           <p>{deleteSuccess}</p>
         </div>
       )}
@@ -493,7 +491,7 @@ export default function Feed() {
           <p className="flex items-center justify-center gap-2">
             {feedFilter === 'following'
               ? 'No hay whispers de quienes sigues. Sigue a alguien para ver sus publicaciones aqui.'
-              : <>No hay <WhisperLogo className="h-4 w-auto" isDay={isDay} /> aun. ¡Se el primero en compartir!</>
+              : <>No hay <WhisperLogo className="h-4 w-auto" /> aun. ¡Se el primero en compartir!</>
             }
           </p>
         </div>
@@ -519,16 +517,12 @@ export default function Feed() {
               )}
             <article
               aria-label={`Whisper de ${entry.display_name}`}
-              className={`relative overflow-hidden bg-canvas ${isDay ? 'shadow-[0_4px_12px_rgba(74,46,27,0.1)]' : 'shadow-[0_4px_12px_rgba(0,0,0,0.3)]'} p-6 rounded-lg transition-all duration-300 hover:shadow-lg`}
+              className="relative overflow-hidden bg-canvas shadow-lift p-6 rounded-lg transition-all duration-300 hover:shadow-lg"
             >
               {challengeEntryIds.has(entry.id) && (
                 <>
-                  <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-amber-600/40 via-yellow-400/70 to-amber-600/40" />
-                  <div className={`absolute top-2.5 right-2.5 flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full backdrop-blur-sm ${
-                    isDay
-                      ? 'bg-amber-500/15 text-amber-700 ring-1 ring-amber-500/20'
-                      : 'bg-amber-400/10 text-amber-400 ring-1 ring-amber-400/20'
-                  }`}>
+                  <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-accent/40 via-accent/70 to-accent/40" />
+                  <div className="absolute top-2.5 right-2.5 flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full backdrop-blur-sm ring-1 bg-accent/15 text-accent ring-accent/20">
                     <span className="text-xs">🏆</span>
                     Reto
                   </div>
@@ -579,11 +573,7 @@ export default function Feed() {
                     <div className="flex gap-2">
                       <button
                         onClick={cancelEditingPost}
-                        className={`px-3 py-1 rounded-md text-sm ${
-                          isDay 
-                            ? 'bg-gray-200 text-gray-700 hover:bg-gray-300' 
-                            : 'bg-gray-700 text-gray-200 hover:bg-gray-600'
-                        }`}
+                        className="px-3 py-1 rounded-md text-sm bg-ink/10 text-ink/80 hover:bg-ink/20"
                       >
                         Cancelar
                       </button>
@@ -684,7 +674,7 @@ export default function Feed() {
                             <button
                               role="menuitem"
                               onClick={() => setDeleteConfirmation(entry.id)}
-                              className="flex items-center gap-2 w-full px-4 py-3 text-left text-sm text-red-500 hover:bg-ink/10 transition-colors"
+                              className="flex items-center gap-2 w-full px-4 py-3 text-left text-sm text-danger hover:bg-ink/10 transition-colors"
                             >
                               <DeleteIcon /> Eliminar
                             </button>
@@ -718,9 +708,7 @@ export default function Feed() {
                                 className={`px-3 py-2 text-xs rounded-md transition-colors ${
                                   deleteLoading 
                                     ? 'opacity-50 cursor-not-allowed' 
-                                    : isDay
-                                      ? 'bg-red-600 text-white hover:bg-red-700'
-                                      : 'bg-red-500 text-white hover:bg-red-600'
+                                    : 'text-white bg-danger-solid hover:bg-danger-solid'
                                 }`}
                               >
                                 {deleteLoading ? 'Eliminando...' : 'Eliminar'}

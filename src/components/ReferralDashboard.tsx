@@ -7,10 +7,6 @@ import { useReferralDashboard, type AffiliateDashboardData } from '@/hooks/useRe
 const COPIED_FEEDBACK_MS = 2000;
 const CENTS_PER_EURO = 100;
 
-interface ThemeProps {
-  readonly isDay: boolean;
-}
-
 function euros(cents: number): string {
   return (cents / CENTS_PER_EURO).toLocaleString('es-ES', { style: 'currency', currency: 'EUR' });
 }
@@ -19,8 +15,8 @@ function formatDate(iso: string): string {
   return new Date(iso).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' });
 }
 
-function cardClasses(isDay: boolean): string {
-  return `rounded-lg p-4 space-y-3 border border-ink/10 ${isDay ? 'bg-white/60' : 'bg-[#2D1E1A]/60'}`;
+function cardClasses(): string {
+  return `rounded-lg p-4 space-y-3 border border-ink/10 bg-field/60`;
 }
 
 function Stat({ label, value }: { readonly label: string; readonly value: string | number }) {
@@ -32,9 +28,9 @@ function Stat({ label, value }: { readonly label: string; readonly value: string
   );
 }
 
-function AffiliateSection({ affiliate, isDay }: { readonly affiliate: AffiliateDashboardData } & ThemeProps) {
+function AffiliateSection({ affiliate }: { readonly affiliate: AffiliateDashboardData }) {
   return (
-    <section className={cardClasses(isDay)} aria-labelledby="affiliate-heading">
+    <section className={cardClasses()} aria-labelledby="affiliate-heading">
       <h2 id="affiliate-heading" className="flex items-center gap-2 font-semibold">
         <Megaphone className="w-5 h-5" strokeWidth={2} /> Panel de afiliado
       </h2>
@@ -77,7 +73,7 @@ function AffiliateSection({ affiliate, isDay }: { readonly affiliate: AffiliateD
   );
 }
 
-export default function ReferralDashboard({ isDay }: ThemeProps) {
+export default function ReferralDashboard() {
   const { data, loading, creating, error, createInviteLink } = useReferralDashboard();
   const [copied, setCopied] = useState(false);
 
@@ -97,10 +93,10 @@ export default function ReferralDashboard({ isDay }: ThemeProps) {
 
   return (
     <div className="space-y-4">
-      {error && <p role="alert" className="text-sm text-red-500">{error}</p>}
+      {error && <p role="alert" className="text-sm text-danger">{error}</p>}
 
       {data && (
-        <section className={cardClasses(isDay)} aria-labelledby="invite-heading">
+        <section className={cardClasses()} aria-labelledby="invite-heading">
           <h2 id="invite-heading" className="flex items-center gap-2 font-semibold">
             <Gift className="w-5 h-5" strokeWidth={2} /> Invita a alguien a escribir contigo
           </h2>
@@ -142,7 +138,7 @@ export default function ReferralDashboard({ isDay }: ThemeProps) {
         </section>
       )}
 
-      {data?.affiliate && <AffiliateSection affiliate={data.affiliate} isDay={isDay} />}
+      {data?.affiliate && <AffiliateSection affiliate={data.affiliate} />}
     </div>
   );
 }

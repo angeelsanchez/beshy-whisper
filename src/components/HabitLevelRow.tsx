@@ -7,7 +7,6 @@ import { logger } from '@/lib/logger';
 interface HabitLevelRowProps {
   readonly habitId: string;
   readonly habitName: string;
-  readonly isDay: boolean;
   readonly shouldSuggestAdvance: boolean;
   readonly currentLevel: number;
   readonly maxLevel: number;
@@ -17,7 +16,6 @@ interface HabitLevelRowProps {
 export default function HabitLevelRow({
   habitId,
   habitName,
-  isDay,
   shouldSuggestAdvance,
   currentLevel,
   maxLevel,
@@ -72,10 +70,10 @@ export default function HabitLevelRow({
 
   const btnBase = `p-1.5 rounded-lg transition-all active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed`;
   const btnUp = shouldSuggestAdvance
-    ? (isDay ? 'bg-green-600/10 text-green-700 hover:bg-green-600/20' : 'bg-green-400/10 text-green-400 hover:bg-green-400/20')
+    ? ('bg-success/10 text-success hover:bg-success/20')
     : ('bg-ink/5 text-ink/60 hover:bg-ink/10');
   const btnDown = confirmDecrease
-    ? (isDay ? 'bg-red-600/10 text-red-700 hover:bg-red-600/20' : 'bg-red-400/10 text-red-400 hover:bg-red-400/20')
+    ? ('bg-danger/10 text-danger hover:bg-danger/20')
     : ('bg-ink/5 text-ink/60 hover:bg-ink/10');
 
   return (
@@ -85,9 +83,7 @@ export default function HabitLevelRow({
       </span>
 
       {isMaxLevel ? (
-        <div className={`flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] font-medium ${
-          isDay ? 'bg-amber-500/10 text-amber-700' : 'bg-amber-400/10 text-amber-400'
-        }`}>
+        <div className="flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] font-medium bg-accent/10 text-accent">
           <Award className="w-3 h-3" strokeWidth={2} />
           Máx
         </div>

@@ -31,7 +31,7 @@ export default function LiveStats() {
       number: loading ? "..." : formatStat(totalEntries), 
       label: "Susurros Creados", 
       icon: "📝",
-      color: "from-amber-400 to-orange-500"
+      color: "from-accent to-accent"
     },
     { 
       number: loading ? "..." : formatStat(totalUsers), 
@@ -49,7 +49,7 @@ export default function LiveStats() {
       number: loading ? "..." : `${satisfactionRate}%`, 
       label: "Satisfacción", 
       icon: "⭐",
-      color: "from-green-400 to-teal-500"
+      color: "from-success to-teal-500"
     }
   ];
 
@@ -59,9 +59,9 @@ export default function LiveStats() {
         <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
           {[...Array(4)].map((_, index) => (
             <div key={index} className="text-center">
-              <div className="w-16 h-16 bg-gray-200 dark:bg-gray-700 rounded-full mx-auto mb-4 animate-pulse"></div>
-              <div className="h-8 bg-gray-200 dark:bg-gray-700 rounded mb-2 animate-pulse"></div>
-              <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded w-24 mx-auto animate-pulse"></div>
+              <div className="w-16 h-16 bg-ink/10 dark:bg-ink/70 rounded-full mx-auto mb-4 animate-pulse"></div>
+              <div className="h-8 bg-ink/10 dark:bg-ink/70 rounded mb-2 animate-pulse"></div>
+              <div className="h-4 bg-ink/10 dark:bg-ink/70 rounded w-24 mx-auto animate-pulse"></div>
             </div>
           ))}
         </div>
@@ -99,7 +99,7 @@ export default function LiveStats() {
             
             {/* Live indicator */}
             <div className="mt-4 flex items-center justify-center space-x-2">
-              <div className="w-2 h-2 bg-green-400 rounded-full animate-pulse"></div>
+              <div className="w-2 h-2 bg-success-solid rounded-full animate-pulse"></div>
               <span className="text-sm opacity-70">En vivo</span>
             </div>
           </div>

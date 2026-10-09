@@ -4,11 +4,10 @@ import { Award, Crown } from 'lucide-react';
 
 interface HabitBadgeProps {
   readonly type: 'building' | 'identity';
-  readonly isDay: boolean;
   readonly size?: 'sm' | 'md';
 }
 
-export default function HabitBadge({ type, isDay, size = 'md' }: HabitBadgeProps): React.ReactElement {
+export default function HabitBadge({ type, size = 'md' }: HabitBadgeProps): React.ReactElement {
   const isBuildingBadge = type === 'building';
 
   const sizeClasses = size === 'sm'
@@ -16,8 +15,8 @@ export default function HabitBadge({ type, isDay, size = 'md' }: HabitBadgeProps
     : 'w-8 h-8';
 
   const bgColor = isBuildingBadge
-    ? isDay ? 'bg-blue-500/20 text-blue-600' : 'bg-blue-400/20 text-blue-300'
-    : isDay ? 'bg-amber-500/20 text-amber-600' : 'bg-amber-400/20 text-amber-300';
+    ? 'bg-ink/15 text-ink/80'
+    : 'bg-accent/20 text-accent';
 
   const title = isBuildingBadge
     ? 'Insignia en Construcción - 21 días con 80% completado'

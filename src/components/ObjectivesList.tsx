@@ -363,7 +363,7 @@ export default function ObjectivesList({ entryId, authorId, isEditing = false }:
             {isAuthor && isEditing && editingObjectiveId !== objective.id && (
               <button
                 onClick={() => deleteObjective(objective.id)}
-                className="p-1 rounded-full hover:bg-red-100 text-red-500"
+                className="p-1 rounded-full hover:bg-danger/10 text-danger"
                 aria-label="Eliminar objetivo"
               >
                 <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" viewBox="0 0 16 16">

@@ -4,7 +4,6 @@ import { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { Square } from 'lucide-react';
 import { useTimer } from '@/hooks/useTimer';
-import { useTheme } from '@/context/ThemeContext';
 import { logger } from '@/lib/logger';
 import { getTodayDate } from '@/utils/date-helpers';
 
@@ -52,7 +51,6 @@ async function saveTimerMinutes(timerId: string, minutes: number): Promise<boole
 export default function FloatingTimer(): React.ReactElement | null {
   const router = useRouter();
   const { activeTimer, elapsedSeconds, stop } = useTimer();
-  const { isDay } = useTheme();
   const [visible, setVisible] = useState(false);
   const [show, setShow] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -106,12 +104,8 @@ export default function FloatingTimer(): React.ReactElement | null {
         className="flex items-center gap-2 pl-3 pr-2 py-2 cursor-pointer active:scale-95 transition-transform"
       >
         <span className="relative flex h-2.5 w-2.5">
-          <span className={`animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 ${
-            isDay ? 'bg-green-400' : 'bg-green-300'
-          }`} />
-          <span className={`relative inline-flex rounded-full h-2.5 w-2.5 ${
-            isDay ? 'bg-green-400' : 'bg-green-300'
-          }`} />
+          <span className="animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 bg-success-solid" />
+          <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-success-solid" />
         </span>
         <span className="text-sm font-mono font-semibold tabular-nums">
           {formatElapsed(elapsedSeconds)}
@@ -124,7 +118,7 @@ export default function FloatingTimer(): React.ReactElement | null {
         className={`p-2 mr-1 rounded-full transition-all ${
           saving
             ? 'opacity-50 cursor-not-allowed'
-            : 'active:scale-90 hover:bg-red-500/20'
+            : 'active:scale-90 hover:bg-danger/20'
         }`}
       >
         <Square

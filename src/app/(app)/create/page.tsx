@@ -89,7 +89,7 @@ export default function CreatePage() {
           <div className="mb-2 flex flex-col items-center justify-center gap-3">
             {/* Speech bubble with logo-bw */}
             <div className="relative">
-              <div className={`rounded-full border-4 border-white p-4 transition-all duration-300 bg-canvas ${isDay ? 'shadow-[0_4px_12px_rgba(74,46,27,0.15)]' : 'shadow-[0_4px_12px_rgba(0,0,0,0.4)]'}`}>
+              <div className="rounded-full border-4 border-white p-4 transition-all duration-300 bg-canvas shadow-lift">
                 <Image
                   src="/w.svg"
                   alt="Crear Whisper"
@@ -97,9 +97,7 @@ export default function CreatePage() {
                   height={120}
                   className="h-16 w-auto relative z-10"
                   style={{
-                    filter: isDay 
-                      ? 'brightness(0) saturate(100%) invert(29%) sepia(17%) saturate(1290%) hue-rotate(359deg) brightness(96%) contrast(86%)'
-                      : 'brightness(0) saturate(100%) invert(96%) sepia(8%) saturate(349%) hue-rotate(17deg) brightness(101%) contrast(94%)'
+                    filter: 'var(--tint-ink)'
                   }}
                 />
               </div>
@@ -124,14 +122,14 @@ export default function CreatePage() {
           <div className="flex items-center justify-between w-full">
             {session ? (
               <div className="flex items-center justify-between w-full">
-                <Link href="/profile" className={`flex items-center gap-2 px-4 py-2.5 rounded-full transition-all duration-300 bg-ink text-canvas hover:bg-ink-hover ${isDay ? 'shadow-[0_2px_8px_rgba(74,46,27,0.2)]' : 'shadow-[0_2px_8px_rgba(0,0,0,0.2)]'} hover:shadow-lg hover:scale-[1.02] active:scale-[0.98]`}>
+                <Link href="/profile" className="flex items-center gap-2 px-4 py-2.5 rounded-full transition-all duration-300 bg-ink text-canvas hover:bg-ink-hover shadow-soft hover:shadow-lg hover:scale-[1.02] active:scale-[0.98]">
                   <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16" className="flex-shrink-0">
                     <path d="M3 14s-1 0-1-1 1-4 6-4 6 3 6 4-1 1-1 1H3Zm5-6a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z"/>
                   </svg>
                   <span className="font-medium">Mi perfil</span>
                 </Link>
                 
-                <Link href="/feed" className={`flex items-center gap-2 px-4 py-2.5 rounded-full transition-all duration-300 bg-ink text-canvas hover:bg-ink-hover ${isDay ? 'shadow-[0_2px_8px_rgba(74,46,27,0.2)]' : 'shadow-[0_2px_8px_rgba(0,0,0,0.2)]'} hover:shadow-lg hover:scale-[1.02] active:scale-[0.98]`}>
+                <Link href="/feed" className="flex items-center gap-2 px-4 py-2.5 rounded-full transition-all duration-300 bg-ink text-canvas hover:bg-ink-hover shadow-soft hover:shadow-lg hover:scale-[1.02] active:scale-[0.98]">
                   <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16" className="flex-shrink-0">
                     <path d="M14.5 3a.5.5 0 0 1 .5.5v9a.5.5 0 0 1-.5.5h-13a.5.5 0 0 1-.5-.5v-9a.5.5 0 0 1 .5-.5h13zm-13-1A1.5 1.5 0 0 0 0 3.5v9A1.5 1.5 0 0 0 1.5 14h13a1.5 1.5 0 0 0 1.5-1.5v-9A1.5 1.5 0 0 0 14.5 2h-13z"/>
                     <path d="M3 5.5a.5.5 0 0 1 .5-.5h9a.5.5 0 0 1 0 1h-9a.5.5 0 0 1-.5-.5zM3 8a.5.5 0 0 1 .5-.5h9a.5.5 0 0 1 0 1h-9A.5.5 0 0 1 3 8zm0 2.5a.5.5 0 0 1 .5-.5h6a.5.5 0 0 1 0 1h-6a.5.5 0 0 1-.5-.5z"/>
@@ -163,11 +161,7 @@ export default function CreatePage() {
         
         {/* Subtle Reminder for Missing Posts - Context Aware */}
         {session && !isGuest && !statusLoading && contextualMissingCount > 0 && (
-          <div className={`mb-4 p-3 rounded-lg border-l-4 transition-all duration-300 ${
-            isDay
-              ? 'bg-amber-50 border-amber-400 text-amber-800'
-              : 'bg-amber-900/20 border-amber-500 text-amber-200'
-          }`}>
+          <div className="mb-4 p-3 rounded-lg border-l-4 transition-all duration-300 bg-accent/10 border-accent/40 text-accent">
             <div className="flex items-center gap-2">
               {isDaytime ? (
                 <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
@@ -209,9 +203,7 @@ export default function CreatePage() {
                 height={32}
                 className="h-6 w-auto"
                 style={{
-                  filter: isDay
-                    ? 'brightness(0) saturate(100%) invert(29%) sepia(17%) saturate(1290%) hue-rotate(359deg) brightness(96%) contrast(86%)'
-                    : 'brightness(0) saturate(100%) invert(96%) sepia(8%) saturate(349%) hue-rotate(17deg) brightness(101%) contrast(94%)'
+                  filter: 'var(--tint-ink)'
                 }}
               />
               <span className="text-lg font-semibold">2 Whispers al día</span>
@@ -222,9 +214,7 @@ export default function CreatePage() {
                 height={32}
                 className="h-6 w-auto"
                 style={{
-                  filter: isDay
-                    ? 'brightness(0) saturate(100%) invert(29%) sepia(17%) saturate(1290%) hue-rotate(359deg) brightness(96%) contrast(86%)'
-                    : 'brightness(0) saturate(100%) invert(96%) sepia(8%) saturate(349%) hue-rotate(17deg) brightness(101%) contrast(94%)'
+                  filter: 'var(--tint-ink)'
                 }}
               />
             </div>

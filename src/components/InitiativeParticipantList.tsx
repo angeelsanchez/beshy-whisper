@@ -5,22 +5,19 @@ import type { InitiativeParticipant } from '@/types/initiative';
 interface InitiativeParticipantListProps {
   readonly participants: ReadonlyArray<InitiativeParticipant>;
   readonly maxVisible?: number;
-  readonly isDay: boolean;
 }
 
 function AvatarBubble({
   participant,
-  isDay,
 }: {
   readonly participant: InitiativeParticipant;
-  readonly isDay: boolean;
 }): React.ReactElement {
   const checked = participant.checked_in_today;
-  const borderColor = checked ? 'border-green-500' : ('border-ink/20');
+  const borderColor = checked ? 'border-success' : ('border-ink/20');
   const grayscale = checked ? '' : 'grayscale opacity-50';
   const initial = (participant.alias ?? participant.name ?? '?')[0]?.toUpperCase() ?? '?';
   const bgFallback = 'bg-ink/10 text-ink';
-  const checkColor = isDay ? 'text-green-600' : 'text-green-400';
+  const checkColor = 'text-success';
   const uncheckColor = 'text-ink/20';
 
   return (
@@ -53,7 +50,6 @@ function AvatarBubble({
 export default function InitiativeParticipantList({
   participants,
   maxVisible = 8,
-  isDay,
 }: InitiativeParticipantListProps): React.ReactElement {
   const visible = participants.slice(0, maxVisible);
   const overflow = participants.length - maxVisible;
@@ -70,7 +66,7 @@ export default function InitiativeParticipantList({
   return (
     <div className="flex items-start gap-2 overflow-x-auto pb-1 scrollbar-hide" role="list" aria-label="Participantes">
       {visible.map(p => (
-        <AvatarBubble key={p.user_id} participant={p} isDay={isDay} />
+        <AvatarBubble key={p.user_id} participant={p} />
       ))}
       {overflow > 0 && (
         <div className="flex flex-col items-center gap-0.5 flex-shrink-0">

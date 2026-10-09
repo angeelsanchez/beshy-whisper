@@ -25,7 +25,7 @@ export default function AppError({
     <div className="flex min-h-[60vh] items-center justify-center px-6 py-12">
       <div className="w-full max-w-sm text-center">
         <AlertTriangle
-          className="mx-auto mb-4 h-14 w-14 text-amber-500"
+          className="mx-auto mb-4 h-14 w-14 text-accent"
           strokeWidth={1.5}
         />
         <h2 className="mb-2 text-xl font-bold">Algo no ha ido bien</h2>
@@ -35,7 +35,7 @@ export default function AppError({
         <div className="flex flex-wrap items-center justify-center gap-3">
           <button
             onClick={reset}
-            className="inline-flex items-center gap-2 rounded-full bg-amber-600 px-5 py-2.5 text-sm font-semibold text-white transition-opacity hover:opacity-90 active:opacity-75"
+            className="inline-flex items-center gap-2 rounded-full bg-accent px-5 py-2.5 text-sm font-semibold text-white transition-opacity hover:opacity-90 active:opacity-75"
           >
             <RefreshCw className="h-4 w-4" strokeWidth={2} />
             Reintentar

@@ -3,7 +3,6 @@ import AppIcon from '@/components/AppIcon';
 import { Bell, BellOff } from 'lucide-react';
 import { formatDaysLabel } from './utils';
 import type { FormState, FieldUpdater } from './types';
-import { useTheme } from '@/context/ThemeContext';
 
 function PreviewCard({
   form,
@@ -68,7 +67,6 @@ function ReminderToggle({
   readonly onToggle: () => void;
   readonly onTimeChange: (val: string) => void;
 }): React.ReactElement {
-  const { isDay } = useTheme();
   if (!enabled) {
     return (
       <button
@@ -110,7 +108,7 @@ function ReminderToggle({
           Desactivar
         </button>
       </div>
-      <div className={`rounded-lg border overflow-hidden border-ink/15 ${isDay ? 'bg-white/60' : 'bg-white/5'}`}>
+      <div className="rounded-lg border overflow-hidden border-ink/15 bg-field/60">
         <input
           type="time"
           value={time}
@@ -140,8 +138,8 @@ function ConfirmStep({
   return (
     <div className="space-y-4">
       {error && (
-        <div className="p-3 rounded-lg bg-red-500/10">
-          <p className="text-sm text-red-500 font-medium">{error}</p>
+        <div className="p-3 rounded-lg bg-danger/10">
+          <p className="text-sm text-danger font-medium">{error}</p>
         </div>
       )}
 

@@ -89,7 +89,7 @@ function QuantityCheckin({
           {currentValue}/{targetValue} {unit}
         </span>
         {isComplete && (
-          <span className="text-xs font-semibold text-green-500">Completado</span>
+          <span className="text-xs font-semibold text-success">Completado</span>
         )}
       </div>
 
@@ -188,7 +188,7 @@ function TimerCheckin({
         onClick={handleToggleTimer}
         className={`w-full py-3 rounded-xl font-semibold text-sm transition-all active:scale-[0.98] ${
           running
-            ? 'bg-red-500/20 text-red-500'
+            ? 'bg-danger/20 text-danger'
             : 'bg-ink/10 text-ink'
         }`}
         aria-label={running ? 'Detener temporizador' : 'Iniciar temporizador'}

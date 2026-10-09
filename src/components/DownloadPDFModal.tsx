@@ -138,7 +138,7 @@ export default function DownloadPDFModal({
         <h2 id="pdf-modal-title" className="text-xl font-bold mb-4">Descargar mis pensamientos</h2>
 
         {error && (
-          <div role="alert" className="mb-4 p-3 bg-red-100 text-red-700 rounded-lg">
+          <div role="alert" className="mb-4 p-3 bg-danger/10 text-danger rounded-lg">
             <p>{error}</p>
           </div>
         )}

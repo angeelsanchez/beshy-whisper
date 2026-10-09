@@ -10,14 +10,12 @@ import HabitLinkRequestModal from '@/components/HabitLinkRequestModal';
 interface HabitLinkSectionProps {
   readonly habitId: string;
   readonly habits: Habit[];
-  readonly isDay: boolean;
   readonly currentUserId: string;
 }
 
 export default function HabitLinkSection({
   habitId,
   habits,
-  isDay,
   currentUserId,
 }: HabitLinkSectionProps): React.ReactElement {
   const [links, setLinks] = useState<HabitLink[]>([]);
@@ -124,16 +122,12 @@ export default function HabitLinkSection({
             <h3 className="text-sm font-bold flex items-center gap-2">
               Compañero de hábito
               {hasActiveLinks && (
-                <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-medium ${
-                  isDay ? 'bg-green-600/15 text-green-700' : 'bg-green-400/15 text-green-400'
-                }`}>
+                <span className="text-[10px] px-1.5 py-0.5 rounded-full font-medium bg-success/15 text-success">
                   {linksForThisHabit.length} {linksForThisHabit.length === 1 ? 'activo' : 'activos'}
                 </span>
               )}
               {!hasActiveLinks && hasPending && (
-                <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-medium ${
-                  isDay ? 'bg-amber-600/15 text-amber-700' : 'bg-amber-400/15 text-amber-400'
-                }`}>
+                <span className="text-[10px] px-1.5 py-0.5 rounded-full font-medium bg-accent/15 text-accent">
                   Pendiente
                 </span>
               )}
@@ -162,15 +156,9 @@ export default function HabitLinkSection({
 
       {expanded && (
         <div className="px-4 pb-4 space-y-4">
-          <div className={`flex items-start gap-2 p-3 rounded-lg ${
-            isDay ? 'bg-blue-500/10' : 'bg-blue-400/10'
-          }`}>
-            <Sparkles className={`w-4 h-4 flex-shrink-0 mt-0.5 ${
-              isDay ? 'text-blue-600' : 'text-blue-400'
-            }`} strokeWidth={2} />
-            <p className={`text-[11px] leading-relaxed ${
-              isDay ? 'text-blue-800' : 'text-blue-300'
-            }`}>
+          <div className="flex items-start gap-2 p-3 rounded-lg bg-ink/10">
+            <Sparkles className="w-4 h-4 flex-shrink-0 mt-0.5 text-ink/70" strokeWidth={2} />
+            <p className="text-[11px] leading-relaxed text-ink/80">
 Cuando alguien cuenta contigo, es más difícil abandonar. Invita a alguien y comprometeos con el mismo objetivo.
             </p>
           </div>
@@ -186,7 +174,7 @@ Cuando alguien cuenta contigo, es más difícil abandonar. Invita a alguien y co
                 return (
                   <div
                     key={link.id}
-                    className={`flex items-center gap-3 p-3 rounded-xl border border-ink/10 ${isDay ? 'bg-white/50' : 'bg-[#3A2723]/30'}`}
+                    className="flex items-center gap-3 p-3 rounded-xl border border-ink/10 bg-field/50"
                   >
                     <Avatar
                       src={partner.profile_photo_url}
@@ -199,7 +187,7 @@ Cuando alguien cuenta contigo, es más difícil abandonar. Invita a alguien y co
                       </span>
                       <span className={`text-[10px] flex items-center gap-1 ${
                         partnerCompleted
-                          ? (isDay ? 'text-green-700' : 'text-green-400')
+                          ? ('text-success')
                           : muted
                       }`}>
                         {partnerCompleted ? (
@@ -215,7 +203,7 @@ Cuando alguien cuenta contigo, es más difícil abandonar. Invita a alguien y co
                     <button
                       onClick={() => handleDeleteLink(link.id)}
                       disabled={deleting === link.id}
-                      className={`p-2 rounded-lg transition-all text-ink/30 ${isDay ? 'hover:bg-red-500/10 hover:text-red-600' : 'hover:bg-red-400/10 hover:text-red-400'} disabled:opacity-20`}
+                      className="p-2 rounded-lg transition-all text-ink/30 hover:bg-danger/10 hover:text-danger disabled:opacity-20"
                       title="Desvincular"
                     >
                       {deleting === link.id ? (
@@ -236,7 +224,7 @@ Cuando alguien cuenta contigo, es más difícil abandonar. Invita a alguien y co
               {pendingForThisHabit.map(link => (
                 <div
                   key={link.id}
-                  className={`flex items-center gap-3 p-3 rounded-xl border opacity-70 border-ink/10 ${isDay ? 'bg-white/30' : 'bg-[#3A2723]/20'}`}
+                  className="flex items-center gap-3 p-3 rounded-xl border opacity-70 border-ink/10 bg-field/30"
                 >
                   <Avatar
                     src={link.responder.profile_photo_url}
@@ -255,9 +243,7 @@ Cuando alguien cuenta contigo, es más difícil abandonar. Invita a alguien y co
                   <button
                     onClick={() => handleDeleteLink(link.id)}
                     disabled={deleting === link.id}
-                    className={`text-[10px] px-2 py-1 rounded-md transition-all ${
-                      isDay ? 'text-red-600 hover:bg-red-50' : 'text-red-400 hover:bg-red-900/20'
-                    }`}
+                    className="text-[10px] px-2 py-1 rounded-md transition-all text-danger hover:bg-danger/10"
                   >
                     {deleting === link.id ? (
                       <Loader2 className="w-3 h-3 animate-spin" />

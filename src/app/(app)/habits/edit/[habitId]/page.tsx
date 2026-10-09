@@ -3,7 +3,6 @@
 import { useCallback } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { useAuthSession } from '@/hooks/useAuthSession';
-import { useTheme } from '@/context/ThemeContext';
 import { useHabits } from '@/hooks/useHabits';
 import HabitWizard from '@/components/HabitWizard';
 import HabitLinkSection from '@/components/HabitLinkSection';
@@ -14,7 +13,6 @@ export default function EditHabitPage(): React.ReactElement | null {
   const params = useParams();
   const router = useRouter();
   const { session, isLoading: authLoading } = useAuthSession();
-  const { isDay } = useTheme();
   const { habits, loading: habitsLoading, updateHabit, deleteHabit } = useHabits();
 
   const rawId = params.habitId;
@@ -59,12 +57,10 @@ export default function EditHabitPage(): React.ReactElement | null {
         <div className="mt-6 space-y-4">
           <HabitProgressionConfig
             habit={habit}
-            isDay={isDay}
           />
           <HabitLinkSection
             habitId={habitId}
             habits={habits}
-            isDay={isDay}
             currentUserId={session.user.id}
           />
         </div>

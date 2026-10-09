@@ -14,7 +14,6 @@ interface HabitFormProps {
   onClose: () => void;
   onSubmit: (data: HabitFormData) => Promise<boolean>;
   onDelete?: () => Promise<boolean>;
-  isDay: boolean;
   initialData?: {
     name: string;
     description: string | null;
@@ -34,7 +33,7 @@ const DAY_LABELS = ['D', 'L', 'M', 'X', 'J', 'V', 'S'] as const;
 const ALL_DAYS = [0, 1, 2, 3, 4, 5, 6];
 const WEEKDAYS = [1, 2, 3, 4, 5];
 
-export default function HabitForm({ isOpen, onClose, onSubmit, onDelete, isDay, initialData, mode }: HabitFormProps) {
+export default function HabitForm({ isOpen, onClose, onSubmit, onDelete, initialData, mode }: HabitFormProps) {
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [targetDays, setTargetDays] = useState<number[]>(ALL_DAYS);
@@ -158,7 +157,7 @@ export default function HabitForm({ isOpen, onClose, onSubmit, onDelete, isDay, 
 
         <form onSubmit={handleSubmit} className="p-4 space-y-4 overflow-y-auto flex-1 min-h-0">
           {error && (
-            <p className="text-sm text-red-500 font-medium">{error}</p>
+            <p className="text-sm text-danger font-medium">{error}</p>
           )}
 
           <div>
@@ -171,7 +170,7 @@ export default function HabitForm({ isOpen, onClose, onSubmit, onDelete, isDay, 
               onChange={e => setName(e.target.value)}
               maxLength={100}
               placeholder="Ej: Leer 20 minutos"
-              className={`w-full px-3 py-2 rounded-lg border text-sm border-ink/20 text-ink placeholder:text-ink/40 ${isDay ? 'bg-white/60' : 'bg-white/5'}`}
+              className="w-full px-3 py-2 rounded-lg border text-sm border-ink/20 text-ink placeholder:text-ink/40 bg-field/60"
               autoFocus
             />
           </div>
@@ -186,7 +185,7 @@ export default function HabitForm({ isOpen, onClose, onSubmit, onDelete, isDay, 
               onChange={e => setDescription(e.target.value)}
               maxLength={500}
               placeholder="Descripción opcional"
-              className={`w-full px-3 py-2 rounded-lg border text-sm border-ink/20 text-ink placeholder:text-ink/40 ${isDay ? 'bg-white/60' : 'bg-white/5'}`}
+              className="w-full px-3 py-2 rounded-lg border text-sm border-ink/20 text-ink placeholder:text-ink/40 bg-field/60"
             />
           </div>
 
@@ -291,7 +290,7 @@ export default function HabitForm({ isOpen, onClose, onSubmit, onDelete, isDay, 
                     type="button"
                     onClick={handleDelete}
                     disabled={deleting}
-                    className={`flex-1 py-2 rounded-lg text-sm font-medium bg-red-500 text-white ${
+                    className={`flex-1 py-2 rounded-lg text-sm font-medium bg-danger-solid text-white ${
                       deleting ? 'opacity-50 cursor-not-allowed' : ''
                     }`}
                   >
@@ -302,7 +301,7 @@ export default function HabitForm({ isOpen, onClose, onSubmit, onDelete, isDay, 
                 <button
                   type="button"
                   onClick={handleDelete}
-                  className="w-full py-2 rounded-lg text-sm font-medium text-red-500 bg-red-500/10 hover:bg-red-500/20 transition-colors"
+                  className="w-full py-2 rounded-lg text-sm font-medium text-danger bg-danger/10 hover:bg-danger/20 transition-colors"
                 >
                   Eliminar hábito
                 </button>

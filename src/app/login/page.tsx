@@ -203,13 +203,13 @@ function LoginForm() {
         className="p-8"
       >
         {error && (
-          <div id="form-error" role="alert" className="mb-6 p-3 bg-red-100 text-red-700 rounded-md">
+          <div id="form-error" role="alert" className="mb-6 p-3 bg-danger/10 text-danger rounded-md">
             {error}
           </div>
         )}
 
         {message && (
-          <div role="status" className="mb-6 p-3 bg-green-100 text-green-700 rounded-md">
+          <div role="status" className="mb-6 p-3 bg-success/10 text-success rounded-md">
             {message}
           </div>
         )}
@@ -438,14 +438,14 @@ function LoginForm() {
 }
 
 export default function LoginPage() {
-  const { isDay, colors } = useTheme();
+  const { colors } = useTheme();
 
   return (
     <main className="min-h-screen flex flex-col items-center justify-center p-4 transition-colors duration-500"
          style={{ backgroundColor: colors.background }}>
       <div className="mb-2 flex flex-col items-center justify-center gap-3">
         <div className="relative">
-          <div className={`rounded-full border-4 border-white p-4 transition-all duration-300 bg-canvas ${isDay ? 'shadow-[0_4px_12px_rgba(74,46,27,0.15)]' : 'shadow-[0_4px_12px_rgba(0,0,0,0.4)]'}`}>
+          <div className="rounded-full border-4 border-white p-4 transition-all duration-300 bg-canvas shadow-lift">
             <img
               src="/logo-bw.svg"
               alt="BESHY"
@@ -453,9 +453,7 @@ export default function LoginPage() {
               height={120}
               className="h-16 w-auto relative z-10"
               style={{
-                filter: isDay
-                  ? 'brightness(0) saturate(100%) invert(24%) sepia(24%) saturate(1234%) hue-rotate(8deg) brightness(95%) contrast(90%)'
-                  : 'brightness(0) saturate(100%) invert(93%) sepia(8%) saturate(349%) hue-rotate(17deg) brightness(101%) contrast(94%)'
+                filter: 'var(--tint-ink)'
               }}
             />
           </div>
@@ -472,9 +470,7 @@ export default function LoginPage() {
             height={80}
             className="h-12 w-auto"
             style={{
-              filter: isDay
-                ? 'brightness(0) saturate(100%) invert(24%) sepia(24%) saturate(1234%) hue-rotate(8deg) brightness(95%) contrast(90%)'
-                : 'brightness(0) saturate(100%) invert(93%) sepia(8%) saturate(349%) hue-rotate(17deg) brightness(101%) contrast(94%)'
+              filter: 'var(--tint-ink)'
             }}
           />
         </div>

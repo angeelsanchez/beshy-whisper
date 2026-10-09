@@ -42,7 +42,6 @@ export default function HabitStats({ stats, isDay, onHabitsChanged, activeLinks 
               key={s.habitId}
               habitId={s.habitId}
               habitName={s.habitName}
-              isDay={isDay}
               shouldSuggestAdvance={s.shouldSuggestAdvance}
               currentLevel={s.currentLevel!}
               maxLevel={s.maxLevel!}

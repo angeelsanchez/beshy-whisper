@@ -8,14 +8,12 @@ import ActiveChallengeBanner from '@/components/ActiveChallengeBanner';
 import Link from 'next/link';
 import Image from 'next/image';
 import { Search } from 'lucide-react';
-import { useTheme } from '@/context/ThemeContext';
 
 
 export default function FeedPage() {
   const { session, status } = useAuthSession();
   const [isGuest, setIsGuest] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
-  const { isDay } = useTheme();
   
   useEffect(() => {
     const guestMode = sessionStorage.getItem('isGuest') === 'true';
@@ -61,7 +59,7 @@ export default function FeedPage() {
             <div className="mb-2 flex flex-col items-center justify-center gap-3">
               {/* Speech bubble with logo-bw */}
               <div className="relative">
-                <div className={`rounded-full border-4 border-white p-4 transition-all duration-300 bg-canvas ${isDay ? 'shadow-[0_4px_12px_rgba(74,46,27,0.15)]' : 'shadow-[0_4px_12px_rgba(0,0,0,0.4)]'}`}>
+                <div className="rounded-full border-4 border-white p-4 transition-all duration-300 bg-canvas shadow-lift">
                   <Image
                     src="/logo-bw.svg"
                     alt="BESHY"
@@ -69,9 +67,7 @@ export default function FeedPage() {
                     height={120}
                     className="h-16 w-auto relative z-10"
                     style={{
-                      filter: isDay 
-                        ? 'brightness(0) saturate(100%) invert(29%) sepia(17%) saturate(1290%) hue-rotate(359deg) brightness(96%) contrast(86%)'
-                        : 'brightness(0) saturate(100%) invert(96%) sepia(8%) saturate(349%) hue-rotate(17deg) brightness(101%) contrast(94%)'
+                      filter: 'var(--tint-ink)'
                     }}
                   />
                 </div>
@@ -90,9 +86,7 @@ export default function FeedPage() {
                   height={80}
                   className="h-12 w-auto"
                   style={{
-                    filter: isDay 
-                      ? 'brightness(0) saturate(100%) invert(29%) sepia(17%) saturate(1290%) hue-rotate(359deg) brightness(96%) contrast(86%)'
-                      : 'brightness(0) saturate(100%) invert(96%) sepia(8%) saturate(349%) hue-rotate(17deg) brightness(101%) contrast(94%)'
+                    filter: 'var(--tint-ink)'
                   }}
                 />
               </div>
@@ -105,27 +99,25 @@ export default function FeedPage() {
             <div className="flex items-center justify-between w-full">
               {status === 'loading' ? (
                 <div className="animate-pulse flex justify-center">
-                  <div className="h-5 w-20 bg-neutral-400 rounded"></div>
+                  <div className="h-5 w-20 bg-ink/30 rounded"></div>
                 </div>
               ) : session ? (
                 <div className="flex items-center justify-between w-full">
-                  <Link href="/profile" className={`flex items-center gap-2 px-4 py-2.5 rounded-full transition-all duration-300 bg-ink text-canvas hover:bg-ink-hover ${isDay ? 'shadow-[0_2px_8px_rgba(74,46,27,0.2)]' : 'shadow-[0_2px_8px_rgba(0,0,0,0.2)]'} hover:shadow-lg hover:scale-[1.02] active:scale-[0.98]`}>
+                  <Link href="/profile" className="flex items-center gap-2 px-4 py-2.5 rounded-full transition-all duration-300 bg-ink text-canvas hover:bg-ink-hover shadow-soft hover:shadow-lg hover:scale-[1.02] active:scale-[0.98]">
                     <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16" className="flex-shrink-0">
                       <path d="M3 14s-1 0-1-1 1-4 6-4 6 3 6 4-1 1-1 1H3Zm5-6a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z"/>
                     </svg>
                     <span className="font-medium">Mi perfil</span>
                   </Link>
                   
-                  <Link href="/create" className={`flex items-center gap-2 px-4 py-2.5 rounded-full transition-all duration-300 bg-ink text-canvas hover:bg-ink-hover ${isDay ? 'shadow-[0_2px_8px_rgba(74,46,27,0.2)]' : 'shadow-[0_2px_8px_rgba(0,0,0,0.2)]'} hover:shadow-lg hover:scale-[1.02] active:scale-[0.98]`}>
+                  <Link href="/create" className="flex items-center gap-2 px-4 py-2.5 rounded-full transition-all duration-300 bg-ink text-canvas hover:bg-ink-hover shadow-soft hover:shadow-lg hover:scale-[1.02] active:scale-[0.98]">
                     <Image
                       src="/w.svg"
                       alt="Crear post"
                       width={16}
                       height={16}
                       style={{
-                        filter: isDay 
-                          ? 'brightness(0) saturate(100%) invert(96%) sepia(8%) saturate(349%) hue-rotate(17deg) brightness(101%) contrast(94%)'
-                          : 'brightness(0) saturate(100%) invert(29%) sepia(17%) saturate(1290%) hue-rotate(359deg) brightness(96%) contrast(86%)'
+                        filter: 'var(--tint-canvas)'
                       }}
                     />
                     <span className="font-medium">Crear</span>

@@ -60,7 +60,7 @@ export default function InitiativeChatInput({
         {value.length > 400 && (
           <span className={`absolute right-2 bottom-1 text-[10px] ${
             value.length > 480
-              ? 'text-red-500'
+              ? 'text-danger'
               : 'text-ink/40'
           }`}>
             {value.length}/500

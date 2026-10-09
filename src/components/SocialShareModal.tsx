@@ -177,7 +177,7 @@ export default function SocialShareModal({
         bg-canvas text-ink
         rounded-t-2xl sm:rounded-2xl w-full sm:max-w-[340px] sm:mx-4
         shadow-2xl
-        ${isDay ? 'shadow-[0_-4px_32px_rgba(74,46,27,0.15)]' : 'shadow-[0_-4px_32px_rgba(0,0,0,0.5)]'}
+        shadow-sheet
       `}>
         {/* Header */}
         <div className={`flex items-center justify-between px-5 py-3.5 border-b ${borderColor}`}>
@@ -196,11 +196,7 @@ export default function SocialShareModal({
         <div className="px-5 py-4">
           {/* Error */}
           {error && (
-            <div role="alert" className={`mb-3 px-3 py-2 rounded-lg text-xs ${
-              isDay
-                ? 'bg-red-50 border border-red-200 text-red-700'
-                : 'bg-red-900/20 border border-red-800/50 text-red-300'
-            }`}>
+            <div role="alert" className="mb-3 px-3 py-2 rounded-lg text-xs border bg-danger/10 border-danger/20 text-danger">
               {error}
             </div>
           )}
@@ -263,7 +259,7 @@ export default function SocialShareModal({
             >
               {copied ? (
                 <>
-                  <svg className="w-3.5 h-3.5 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <svg className="w-3.5 h-3.5 text-success" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
                   </svg>
                   Copiado

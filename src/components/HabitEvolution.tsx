@@ -5,7 +5,6 @@ import { useHabitLevels } from '@/hooks/useHabitLevels';
 import type { EvolutionPeriod } from '@/hooks/useHabitLevels';
 import { TrendingUp, ChevronUp, ChevronDown, Award } from 'lucide-react';
 import { logger } from '@/lib/logger';
-import { useTheme } from '@/context/ThemeContext';
 
 interface HabitEvolutionProps {
   readonly habitId: string;
@@ -49,10 +48,10 @@ function PeriodBar({
           <div
             className={`h-full rounded-full transition-all duration-500 ${
               period.completionRate >= 80
-                ? 'bg-green-500'
+                ? 'bg-success-solid'
                 : period.completionRate >= 50
-                  ? 'bg-amber-500'
-                  : 'bg-red-400'
+                  ? 'bg-accent'
+                  : 'bg-danger-solid'
             }`}
             style={{ width: `${period.completionRate}%` }}
           />
@@ -70,7 +69,6 @@ export default function HabitEvolution({
   onAdvanced,
   onDecreased,
 }: HabitEvolutionProps): React.ReactElement | null {
-  const { isDay } = useTheme();
   const { evolution, fetchEvolution, advanceLevel } = useHabitLevels(habitId);
   const [advancing, setAdvancing] = useState(false);
   const [decreasing, setDecreasing] = useState(false);
@@ -131,14 +129,14 @@ export default function HabitEvolution({
   const isMaxLevel = currentLevel >= maxLevel;
   const canDecrease = currentLevel > 1;
 
-  const suggestedAdvanceColor = isDay ? 'bg-green-600/10 text-green-700 hover:bg-green-600/20' : 'bg-green-400/10 text-green-400 hover:bg-green-400/20';
+  const suggestedAdvanceColor = 'bg-success/10 text-success hover:bg-success/20';
   const defaultButtonColor = 'bg-ink/5 text-ink/60 hover:bg-ink/10 hover:text-ink/80';
   const advanceButtonClass = shouldSuggestAdvance ? suggestedAdvanceColor : defaultButtonColor;
 
-  const confirmDecreaseColor = isDay ? 'bg-red-600/10 text-red-700 hover:bg-red-600/20' : 'bg-red-400/10 text-red-400 hover:bg-red-400/20';
+  const confirmDecreaseColor = 'bg-danger/10 text-danger hover:bg-danger/20';
   const decreaseButtonClass = showDecreaseConfirm ? confirmDecreaseColor : defaultButtonColor;
 
-  const maxLevelClass = isDay ? 'bg-amber-500/10 text-amber-700' : 'bg-amber-400/10 text-amber-400';
+  const maxLevelClass = 'bg-accent/10 text-accent';
 
   return (
     <div className="space-y-3">

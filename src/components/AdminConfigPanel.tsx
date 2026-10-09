@@ -66,27 +66,27 @@ export default function AdminConfigPanel(): React.JSX.Element {
   }
 
   if (loading) {
-    return <p className="text-sm text-gray-500">Cargando configuración...</p>;
+    return <p className="text-sm text-ink/60">Cargando configuración...</p>;
   }
 
   return (
     <div className="space-y-3">
-      {error && <div className="p-3 bg-red-100 text-red-700 rounded text-sm">{error}</div>}
-      <div className="p-3 bg-gray-50 rounded-lg text-sm text-gray-600">
-        Fundadores reclamados: <span className="font-semibold text-gray-900">{foundersClaimed}</span>
+      {error && <div className="p-3 bg-danger/10 text-danger rounded text-sm">{error}</div>}
+      <div className="p-3 bg-ink/5 rounded-lg text-sm text-ink/70">
+        Fundadores reclamados: <span className="font-semibold text-ink">{foundersClaimed}</span>
       </div>
       {config.map(row => (
-        <div key={row.key} className="flex items-center justify-between p-3 border border-gray-200 rounded-lg">
+        <div key={row.key} className="flex items-center justify-between p-3 border border-ink/15 rounded-lg">
           <div>
-            <p className="text-sm font-medium text-gray-900">{CONFIG_LABELS[row.key]}</p>
-            <p className="text-xs text-gray-400">Actualizado: {new Date(row.updated_at).toLocaleString('es-ES')}</p>
+            <p className="text-sm font-medium text-ink">{CONFIG_LABELS[row.key]}</p>
+            <p className="text-xs text-ink/50">Actualizado: {new Date(row.updated_at).toLocaleString('es-ES')}</p>
           </div>
           {typeof row.value === 'boolean' ? (
             <button
               onClick={() => updateValue(row.key, !row.value)}
               disabled={savingKey === row.key}
               className={`text-xs px-3 py-1.5 rounded font-medium ${
-                row.value ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-500'
+                row.value ? 'bg-success/10 text-success' : 'bg-ink/5 text-ink/60'
               }`}
             >
               {row.value ? 'Activado' : 'Desactivado'}
@@ -101,7 +101,7 @@ export default function AdminConfigPanel(): React.JSX.Element {
                 const next = Number(e.target.value);
                 if (!Number.isNaN(next) && next !== row.value) void updateValue(row.key, next);
               }}
-              className="w-20 text-sm text-right border border-gray-300 rounded px-2 py-1"
+              className="w-20 text-sm text-right border border-ink/20 rounded px-2 py-1"
             />
           )}
         </div>

@@ -197,7 +197,7 @@ export default function ProfileEditForm({
               type="button"
               onClick={handleDeletePhoto}
               disabled={uploading}
-              className="text-sm text-red-500 hover:underline disabled:opacity-50 text-left"
+              className="text-sm text-danger hover:underline disabled:opacity-50 text-left"
             >
               Eliminar foto
             </button>
@@ -222,11 +222,11 @@ export default function ProfileEditForm({
           maxLength={BIO_MAX}
           rows={3}
           placeholder="Cuéntanos algo sobre ti..."
-          className={`w-full rounded-lg px-3 py-2 text-sm resize-none border transition-colors placeholder-[#8A7B6C] border-ink/20 text-ink focus:border-ink/50 ${isDay ? 'bg-white' : 'bg-[#382723]'} focus:outline-none`}
+          className="w-full rounded-lg px-3 py-2 text-sm resize-none border transition-colors placeholder-[#8A7B6C] border-ink/20 text-ink focus:border-ink/50 bg-field focus:outline-none"
         />
         <div className="flex items-center justify-between mt-1">
           <span className={`text-xs ${
-            bio.length > BIO_MAX ? 'text-red-500' : 'text-[#8A7B6C]'
+            bio.length > BIO_MAX ? 'text-danger' : 'text-[#8A7B6C]'
           }`}>
             {bio.length}/{BIO_MAX}
           </span>
@@ -244,10 +244,10 @@ export default function ProfileEditForm({
       </div>
 
       {error && (
-        <p className="text-sm text-red-500">{error}</p>
+        <p className="text-sm text-danger">{error}</p>
       )}
       {success && (
-        <p className={`text-sm ${isDay ? 'text-green-700' : 'text-green-400'}`}>{success}</p>
+        <p className="text-sm text-success">{success}</p>
       )}
     </div>
   );

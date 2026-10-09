@@ -236,13 +236,13 @@ export default function NameUpdateForm({
         )}
         
         {error && (
-          <div className="mt-4 p-3 bg-red-100 text-red-700 rounded-lg">
+          <div className="mt-4 p-3 bg-danger/10 text-danger rounded-lg">
             {error}
           </div>
         )}
         
         {success && (
-          <div className="mt-4 p-3 bg-green-100 text-green-700 rounded-lg">
+          <div className="mt-4 p-3 bg-success/10 text-success rounded-lg">
             {success}
           </div>
         )}

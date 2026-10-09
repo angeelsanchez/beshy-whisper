@@ -143,7 +143,7 @@ export default function LikeButton({
       </button>
       
       {error && (
-        <span className="text-xs text-red-500 mt-1">{error}</span>
+        <span className="text-xs text-danger mt-1">{error}</span>
       )}
     </div>
   );

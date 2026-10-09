@@ -59,8 +59,8 @@ function MemoryGroupCard({
               <div className="flex items-center gap-2 mb-1 opacity-60 text-xs">
                 <span className="flex items-center">
                   {memory.franja === 'DIA'
-                    ? <Sun className="w-3.5 h-3.5 text-amber-500" strokeWidth={2} />
-                    : <Moon className="w-3.5 h-3.5 text-indigo-400" strokeWidth={2} />}
+                    ? <Sun className="w-3.5 h-3.5 text-accent" strokeWidth={2} />
+                    : <Moon className="w-3.5 h-3.5 text-ink/60" strokeWidth={2} />}
                 </span>
                 {memory.mood && isMood(memory.mood) && (
                   <AppIcon identifier={memory.mood} type="mood" className="w-3.5 h-3.5" color={getMoodColor(memory.mood)} />

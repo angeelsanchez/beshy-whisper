@@ -113,7 +113,7 @@ export default function EntryHabitsDisplay({ entryId }: EntryHabitsDisplayProps)
               )}
 
               {snap.is_completed ? (
-                <Check className="w-3.5 h-3.5 flex-shrink-0 text-green-500" strokeWidth={2.5} />
+                <Check className="w-3.5 h-3.5 flex-shrink-0 text-success" strokeWidth={2.5} />
               ) : (
                 <X className="w-3.5 h-3.5 flex-shrink-0 opacity-30" strokeWidth={2.5} />
               )}

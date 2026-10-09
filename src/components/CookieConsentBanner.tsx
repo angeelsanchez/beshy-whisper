@@ -45,7 +45,7 @@ export default function CookieConsentBanner() {
             <p className="text-sm opacity-90 flex-1">
               Usamos cookies esenciales para que la app funcione. Con tu permiso, usamos también
               analítica para entender qué funciones te resultan útiles.{' '}
-              <Link href="/legal/cookies" className="text-amber-500 hover:underline">
+              <Link href="/legal/cookies" className="text-accent hover:underline">
                 Más información
               </Link>
               .
@@ -61,7 +61,7 @@ export default function CookieConsentBanner() {
               <button
                 type="button"
                 onClick={() => handleChoice('accepted')}
-                className="px-4 py-2 rounded-full text-sm font-semibold bg-gradient-to-r from-amber-400 to-orange-500 text-white"
+                className="px-4 py-2 rounded-full text-sm font-semibold bg-gradient-to-r from-accent to-accent text-white"
               >
                 Aceptar
               </button>

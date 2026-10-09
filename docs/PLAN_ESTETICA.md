@@ -1,5 +1,8 @@
 # Plan: refresco estético de BESHY Whisper
 
+> **Superado (2026-10-09):** las fases 0–2 y 3.8 están hechas; el resto lo sustituye
+> `docs/PLAN_NO_DOPAMINE.md` (blanco y negro, cero ruido visual).
+
 > Rama: `feature/aesthetic-refresh` (sale de `main` local de STG, que va 33 commits por delante de `origin/main`).
 > Despliegue: **solo STG** (`beshy-whisper-staging`, puerto 4001). PROD (`/home/beshy/beshy-whisper`) no se toca.
 > Autor del plan: Opus 5.5 · Ejecutor: Sonnet 5.5 · Fecha: 2026-10-09

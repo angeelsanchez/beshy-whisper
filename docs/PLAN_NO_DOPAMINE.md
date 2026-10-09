@@ -331,3 +331,14 @@ Pasada pantalla a pantalla con la regla "¿ayuda a escribir, leer o completar?":
 - Thingtesting, reseñas Intelligent Change: https://thingtesting.com/brands/intelligent-change/reviews
 - Escala de grises y uso del móvil (Mobile Media & Communication, 2024): https://journals.sagepub.com/doi/10.1177/20501579231212062
 - Wickord & Quaiser-Pohl (2023), Computers in Human Behavior Reports: https://doaj.org/article/5665cb9f421447b792d3ed7c0377a603
+
+## 9. Estado de ejecución (2026-10-09)
+
+- **Hecho y en STG:** Fases 0–5 (monocromo, tipografía, eliminación de ruido, movimiento mínimo, modo guiado y rotación de preguntas). La ejecución se repartió en 6 agentes en paralelo con ficheros disjuntos; el orquestador integró los cambios, los tests, el build y el despliegue.
+- **Verificación:** 135 ficheros de test y 1.658 tests en verde, lint limpio y build OK. `impeccable detect`: 64 hallazgos antes y 0 en ficheros de UI después; los que quedan son de las imágenes de compartir/PDF del servidor (fuera de alcance) y de fixtures de test.
+- **Desviaciones:**
+  - No hay toast global nuevo: las confirmaciones son en línea con `role="status"`.
+  - Se eliminaron los chips de sugerencias: la pregunta del día va como placeholder (una sola pregunta, como 5 Minute Journal).
+  - La landing pierde la demo animada y los contadores en vivo.
+  - El login con Google pierde el logo a color.
+- **Pendiente:** revisión con lector de pantalla, `review-animations` y `ponytail-review` del diff, capturas antes/después en página comparativa, y los backlogs de §2.

@@ -1,35 +1,31 @@
 ---
 name: BESHY Whisper
-description: Diario anónimo con hábitos y comunidad, en dos temas, día crema y noche marrón.
+description: Diario con hábitos y comunidad en modo "No Dopamine". Blanco y negro tipo e-reader, cero ruido visual.
 colors:
-  day-bg: "#F5F0E1"
-  day-ink: "#4A2E1B"
-  night-bg: "#2D1E1A"
-  night-ink: "#F5F0E1"
-  night-raised: "#3A2723"
-  prompt-muted: "#8A7B6C"
-  day-sunken: "#E5E0D1"
-  white: "#FFFFFF"
-  streak-amber: "#fbbf24"
-  streak-amber-deep: "#f59e0b"
-  landing-orange: "#ea580c"
-  danger-default: "#ef4444"
-  success-default: "#22c55e"
+  day-canvas: "#FAFAFA"
+  day-ink: "#141414"
+  day-field: "#FFFFFF"
+  night-canvas: "#0A0A0A"
+  night-ink: "#E6E6E6"
+  night-field: "#171717"
+  pure-black: "#000000"
+  pure-white: "#FFFFFF"
 typography:
   display:
-    fontFamily: "Montserrat, sans-serif"
-    fontWeight: 700
+    fontFamily: "Geist, system-ui, sans-serif"
+    fontWeight: 600
   body:
-    fontFamily: "Montserrat, sans-serif"
+    fontFamily: "Geist, system-ui, sans-serif"
     fontWeight: 400
   label:
-    fontFamily: "Montserrat, sans-serif"
+    fontFamily: "Geist, system-ui, sans-serif"
     fontWeight: 500
+  reading:
+    fontFamily: "Literata, Georgia, serif"
+    fontWeight: 400
 rounded:
-  md: "8px"
-  lg: "12px"
-  xl: "16px"
-  2xl: "24px"
+  lg: "8px"
+  xl: "12px"
   full: "9999px"
 spacing:
   sm: "8px"
@@ -38,69 +34,84 @@ spacing:
 components:
   button-primary-day:
     backgroundColor: "{colors.day-ink}"
-    textColor: "{colors.day-bg}"
+    textColor: "{colors.day-canvas}"
     rounded: "{rounded.full}"
     padding: "12px 24px"
   button-primary-night:
     backgroundColor: "{colors.night-ink}"
-    textColor: "{colors.night-bg}"
+    textColor: "{colors.night-canvas}"
     rounded: "{rounded.full}"
     padding: "12px 24px"
-  segmented-control-day:
-    backgroundColor: "{colors.day-sunken}"
-    textColor: "{colors.day-ink}"
-    rounded: "{rounded.lg}"
-  card-night:
-    backgroundColor: "{colors.night-raised}"
+  sheet-night:
+    backgroundColor: "{colors.night-field}"
     textColor: "{colors.night-ink}"
-    rounded: "{rounded.lg}"
+    rounded: "{rounded.xl}"
 ---
 
-# Design System: BESHY Whisper
+# Design System: BESHY Whisper — No Dopamine Mode
 
-> Documento del sistema **actual** (modo scan, 2026-10-09), generado antes del refresco estético. Describe lo que el código hace hoy, incluidas sus inconsistencias, para que `docs/PLAN_ESTETICA.md` parta de hechos. Se actualiza en cada fase.
+> Sistema vigente desde 2026-10-09 (rama `feature/no-dopamine-mode`). Plan y justificación en
+> `docs/PLAN_NO_DOPAMINE.md`. Los tests `src/app/__tests__/theme-tokens.test.ts` y
+> `monochrome-guard.test.ts` hacen cumplir las reglas de color, contraste y movimiento.
 
 ## Overview
 
-Interfaz cálida y sobria de dos temas que siguen el ritmo del día: **día** (crema `#F5F0E1`, tinta marrón `#4A2E1B`) y **noche** (marrón oscuro `#2D1E1A`, tinta crema). Es una paleta casi monocroma de dos colores intercambiados; la jerarquía se construye con relleno sólido frente a superficie tenue, no con color. Una sola familia tipográfica, Montserrat, y radios muy redondeados (píldoras y tarjetas suaves).
-
-La app (modo Operate) y la landing/precios (modo Persuade) hoy hablan **dos lenguajes visuales distintos**: la app es marrón/crema; la landing usa degradados naranja-ámbar, iconos con degradado verde/violeta/rosa y fondos con resplandor. Parecen dos marcas.
+Un libro electrónico, no una red social. Dos temas monocromos que siguen el ritmo del día: **día** ("papel": `#FAFAFA` con tinta `#141414`) y **noche** ("luces apagadas": `#0A0A0A` con tinta `#E6E6E6`). Sin colores de marca, de estado ni de categoría. La identidad es tipográfica (Geist para la interfaz, Literata para lo que escribe el usuario) y el logo W en tinta.
 
 ## Colors
 
-- **Fundacionales**: `day-bg`/`day-ink` y `night-bg`/`night-ink`. Se aplican con 847, 711 y 133 literales hex repartidos por los `.tsx` y como variables `--app-*` en `globals.css` (infrautilizadas).
-- **Muted**: `prompt-muted #8A7B6C` para texto secundario; `night-raised #3A2723` y `day-sunken #E5E0D1` aparecen con pequeñas variantes (`#382723`, etc.).
-- **Fuera de paleta**: 479 usos de clases de color por defecto de Tailwind (`text-gray-500` ×32, `text-red-500` ×31, `bg-red-500` ×22, `bg-red-100` ×19, `text-green-700`, `bg-amber-400`…), más el azul nativo del checkbox, el blanco/negro del banner de instalación y los degradados de la landing (`from-amber-400 to-orange-500`, `indigo→purple`, `green→teal`, `pink→rose`).
-- **Estado**: rojo para errores y badges, verde para éxito, ámbar para rachas/retos: todos Tailwind por defecto, ninguno derivado de la paleta.
+- Tokens como canales RGB en `globals.css` (`--ink-rgb`, `--canvas-rgb`, `--field-rgb`, `--ink-hover-rgb`), expuestos en Tailwind como `ink`, `canvas`, `field` e `ink-hover` con soporte de opacidad.
+- **Escala de texto**: `text-ink` (principal), `text-ink/70` (secundario), `text-ink/60` (metadatos, el mínimo para texto legible, ≥4,7:1). `/40` solo para elementos decorativos o deshabilitados.
+- **Superficies**: separadores `border-ink/10`; rellenos sutiles `bg-ink/5`; hojas y modales `bg-field`.
+- **Estados sin color**: error = icono `CircleAlert` + texto `font-medium`; éxito = `Check` + texto; destructivo = botón con borde y confirmación.
+- **Imágenes** de interfaz en escala de grises (`img:not([data-color])`). La foto propia al editar el perfil conserva el color.
+- Los colores de hábito/iniciativa se guardan en BD pero no se pintan.
 
 ## Typography
 
-Montserrat vía `next/font` con pesos 400–700 cargados, pero el uso real se concentra en 400 y 700. El wordmark "Whisper" usa una variante con la W caligráfica del logo. Sin escala tipográfica definida: tamaños sueltos de Tailwind. Subtítulos en mayúsculas pequeñas ("HÁBITOS DIARIOS"). El contenido del whisper (texto íntimo del usuario) usa la misma fuente que los botones. El detector marca Montserrat como fuente sobreusada.
+- **Geist** (`font-sans`) en toda la interfaz, con pesos 400/500 y 600 en títulos.
+- **Literata** (`font-reading text-reading`, 18/1.6) para el contenido de whispers, textareas de escritura, citas y recuerdos, con un ancho máximo de `65ch`.
+- **Escala**: `text-title` (24, −0.02em), `text-heading` (18), `text-meta` (13). Como máximo 3 tamaños y 2 pesos por pantalla.
+- Sin mayúsculas decorativas y con `tabular-nums` en las cifras.
 
 ## Layout
 
-Móvil primero. Barra de navegación inferior de 5 elementos (Feed, Hábitos, botón central "W", Mensajes, Perfil) con safe areas, y barra lateral de 80px desde `lg`. Contenido en columna centrada. La cabecera del feed (logo grande + wordmark + subtítulo + dos botones) ocupa ~45% del primer viewport en 375×812, empujando los whispers bajo el pliegue. "Mi perfil" y "Crear" duplican la navegación inferior en móvil.
+- Móvil primero.
+- Cabecera compacta de 48px y barra inferior de 5 destinos, ambas con `bg-canvas/85 backdrop-blur` y una línea fina.
+- El destino activo se marca con una línea de tinta de 2px; los inactivos van en `text-ink/60`.
+- Feed y listas separadas por líneas finas (páginas de un libro), en lugar de pilas de tarjetas.
+- Como máximo un aviso a la vez (`NoticeSlot`: offline > notificaciones > instalar > reto).
 
 ## Elevation & Depth
 
-Sombras genéricas (`shadow-lg` ×40, `shadow-md` ×18, `shadow-xl`/`2xl` ×9 cada una), negras y sin tinte. La barra inferior y las tarjetas se separan por borde fino y sombra suave. En noche las tarjetas se elevan con un tono de marrón algo más claro.
+Sin sombras en tarjetas ni botones. Solo `shadow-sheet` para modales y hojas inferiores.
 
 ## Shapes
 
-Mezcla sin sistema: `rounded-lg` ×216, `rounded-full` ×151, `rounded-xl` ×65, `rounded-md` ×43, `rounded-2xl` ×20. Píldoras para botones principales y chips; tarjetas con 12-16px; contenedores punteados (`border-dashed`) para "Reto semanal" y "Nuevo hábito".
+- `rounded-lg` (8px) en controles, `rounded-xl` (12px) en hojas y `rounded-full` en botones principales, chips y avatares.
+- Prohibido: degradados, `border-l-4`, bordes discontinuos y orbes o partículas.
 
 ## Components
 
-- **Botón principal**: píldora rellena de tinta con texto del color de fondo (invertido por tema).
-- **Segmented control** (Todos/Siguiendo, Tracker/Progreso/Comunidad, Todos/Hoy): superficie hundida con opción activa rellena; tres implementaciones distintas.
-- **Tarjeta de whisper / hábito**: superficie elevada, avatar o icono Lucide, meta en gris tenue.
-- **Navegación**: iconos Lucide con etiqueta; estado activo con fondo tenue (no uniforme entre Feed y Hábitos).
-- **Feedback**: `button:active { scale(.98) }` global; toasts implementados a mano en 4 lugares; banners de notificaciones e instalación que ocupan el primer viewport.
+- **Botón principal**: píldora rellena de tinta con texto del color de fondo.
+- **Botón secundario**: texto, o borde `border-ink`.
+- **Pestañas y segmentados**: etiquetas de texto con la activa subrayada (2px).
+- **Check de hábito** (`HabitCheck`): círculo con borde que se rellena con tinta y dibuja ✓ en 200ms.
+- **Escritura**: página sin caja, la pregunta del día como placeholder, "Modo guiado" opcional (mañana: gratitud, intención, afirmación; noche: tres cosas buenas, qué mejorar) y "Más opciones" plegado.
+- **Contadores**: no se muestran likes ni reposts en los whispers ajenos (`SHOW_PUBLIC_COUNTS`). Las rachas y las insignias son texto sobrio.
+
+## Motion
+
+- Solo movimiento funcional, de 150–200ms: aparición con fade + 4px, pestañas y check.
+- Sin bucles, confeti, `scale` al pulsar ni `transition-all`.
+- `hoverOnlyWhenSupported` está activo.
+- Con `prefers-reduced-motion`, todo pasa a ~0ms.
 
 ## Do's and Don'ts
 
-- **Do** conservar la paleta crema/marrón/noche y el cambio día-noche como identidad.
-- **Do** usar iconos Lucide vía `AppIcon` para todo icono funcional.
-- **Don't** introducir colores por defecto de Tailwind ni degradados ajenos a la paleta en la app.
-- **Don't** añadir mecánicas de enganche (contadores estridentes, urgencia): el producto se posiciona "sin dopamina".
-- **Don't** usar `isDay` calculado con el reloj local para decidir el *tema* en una página: el tema lo decide `ThemeContext` (la franja DÍA/NOCHE de un whisper sí depende de la hora).
+- **Do** construir la jerarquía con peso, tamaño, opacidad de tinta y espacio.
+- **Do** preguntarse en cada elemento si ayuda a escribir, leer o completar algo; si no ayuda, se quita.
+- **Do** usar Lucide (stroke 1.5) solo en acciones y navegación.
+- **Don't** introducir ningún color con croma, degradados, sombras de tarjeta ni animaciones en bucle (lo bloquea un test).
+- **Don't** añadir mecánicas de enganche: contadores públicos, celebraciones, urgencia.
+- **Don't** usar `isDay` calculado con el reloj para el *tema*. El tema lo decide `ThemeContext`; la franja DÍA/NOCHE de un whisper sí depende de la hora.

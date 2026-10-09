@@ -1,24 +1,23 @@
 import type { Metadata } from "next";
 import "./globals.css";
-import { Montserrat, Newsreader } from "next/font/google";
+import { Geist, Literata } from "next/font/google";
 import { Providers } from "./providers";
 import { BASE_URL, IS_STAGING } from "@/lib/constants";
 import CookieConsentBanner from "@/components/CookieConsentBanner";
 import ReferralCapture from "@/components/ReferralCapture";
 import { buildThemeClassScript } from "@/lib/theme";
 
-const montserrat = Montserrat({
+const geist = Geist({
   subsets: ["latin"],
   display: "swap",
-  weight: ["400", "500", "600", "700"],
-  variable: "--font-montserrat",
+  variable: "--font-geist",
 });
 
-const newsreader = Newsreader({
+const literata = Literata({
   subsets: ["latin"],
   display: "swap",
-  weight: ["400", "500"],
-  variable: "--font-newsreader",
+  style: ["normal", "italic"],
+  variable: "--font-literata",
 });
 
 export const metadata: Metadata = {
@@ -96,8 +95,8 @@ export const viewport = {
   viewportFit: "cover",
   interactiveWidget: "resizes-content",
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
-    { media: "(prefers-color-scheme: dark)", color: "#000000" },
+    { media: "(prefers-color-scheme: light)", color: "#FAFAFA" },
+    { media: "(prefers-color-scheme: dark)", color: "#0A0A0A" },
   ],
 };
 
@@ -124,7 +123,7 @@ export default function RootLayout({
             __html: `
               (function() {
                 try {
-                  ${buildThemeClassScript(`${montserrat.variable} ${newsreader.variable}`)}
+                  ${buildThemeClassScript(`${geist.variable} ${literata.variable}`)}
                   
                   window.addEventListener('load', function() {
                     if ('serviceWorker' in navigator) {
@@ -163,7 +162,7 @@ export default function RootLayout({
         <style
           dangerouslySetInnerHTML={{
             __html: `
-              :root{--day-bg:#F5F0E1;--day-accent:#4A2E1B;--night-bg:#2D1E1A;--night-accent:#F5F0E1;--prompt:#8A7B6C}html.day-theme{color-scheme:light!important;background-color:var(--day-bg)!important;color:var(--day-accent)!important}html.day-theme body{background-color:var(--day-bg)!important;color:var(--day-accent)!important}html.night-theme{color-scheme:dark!important;background-color:var(--night-bg)!important;color:var(--night-accent)!important}html.night-theme body{background-color:var(--night-bg)!important;color:var(--night-accent)!important}body{font-family:var(--font-montserrat),sans-serif;margin:0;padding:0}#splash-screen{position:fixed;top:0;left:0;right:0;bottom:0;display:flex;align-items:center;justify-content:center;background-color:#2D1E1A;transition:opacity .2s ease;z-index:9999}html.day-theme #splash-screen{background-color:#F5F0E1}#splash-screen img{width:100px;height:100px;animation:pulse 1.5s ease-in-out infinite}#main-content{opacity:0;transition:opacity .2s ease}@keyframes pulse{0%,100%{transform:scale(1);opacity:.8}50%{transform:scale(1.1);opacity:1}}
+              :root{--day-bg:#FAFAFA;--day-accent:#141414;--night-bg:#0A0A0A;--night-accent:#E6E6E6;--prompt:#707070}html.day-theme{color-scheme:light!important;background-color:var(--day-bg)!important;color:var(--day-accent)!important}html.day-theme body{background-color:var(--day-bg)!important;color:var(--day-accent)!important}html.night-theme{color-scheme:dark!important;background-color:var(--night-bg)!important;color:var(--night-accent)!important}html.night-theme body{background-color:var(--night-bg)!important;color:var(--night-accent)!important}body{font-family:var(--font-geist),system-ui,sans-serif;margin:0;padding:0}#splash-screen{position:fixed;top:0;left:0;right:0;bottom:0;display:flex;align-items:center;justify-content:center;background-color:#0A0A0A;transition:opacity .2s ease;z-index:9999}html.day-theme #splash-screen{background-color:#FAFAFA}#splash-screen img{width:100px;height:100px;opacity:.9}#main-content{opacity:0;transition:opacity .2s ease}
             `
           }}
         />

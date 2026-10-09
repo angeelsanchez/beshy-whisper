@@ -8,13 +8,15 @@ module.exports = {
   theme: {
     extend: {
       fontFamily: {
-        montserrat: ['var(--font-montserrat)'],
-        reading: ['var(--font-newsreader)', 'Georgia', 'Cambria', 'Times New Roman', 'serif'],
+        sans: ['var(--font-geist)', 'system-ui', '-apple-system', 'Segoe UI', 'sans-serif'],
+        montserrat: ['var(--font-geist)', 'system-ui', 'sans-serif'],
+        reading: ['var(--font-literata)', 'Georgia', 'Cambria', 'Times New Roman', 'serif'],
       },
       fontSize: {
-        reading: ['1.125rem', { lineHeight: '1.65' }],
-        title: ['1.5rem', { lineHeight: '1.25', letterSpacing: '-0.015em' }],
-        heading: ['1.125rem', { lineHeight: '1.35', letterSpacing: '-0.005em' }],
+        reading: ['1.125rem', { lineHeight: '1.6' }],
+        title: ['1.5rem', { lineHeight: '1.25', letterSpacing: '-0.02em' }],
+        heading: ['1.125rem', { lineHeight: '1.35', letterSpacing: '-0.01em' }],
+        meta: ['0.8125rem', { lineHeight: '1.4' }],
       },
       colors: {
         'day-bg': 'var(--day-bg)',

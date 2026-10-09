@@ -1,3 +1,5 @@
+import { getDayOfYear } from '@/data/writing-prompts';
+
 interface InspirationalQuote {
   readonly text: string;
   readonly author: string;
@@ -55,13 +57,6 @@ const QUOTES: readonly InspirationalQuote[] = [
   { text: 'Tu tiempo es limitado, no lo desperdicies viviendo la vida de otro.', author: 'Steve Jobs' },
   { text: 'El que tiene un porqué para vivir puede soportar casi cualquier cómo.', author: 'Friedrich Nietzsche' },
 ] as const;
-
-function getDayOfYear(date: Date): number {
-  const start = new Date(date.getFullYear(), 0, 0);
-  const diff = date.getTime() - start.getTime();
-  const oneDay = 1000 * 60 * 60 * 24;
-  return Math.floor(diff / oneDay);
-}
 
 export function getQuoteOfTheDay(date: Date = new Date()): InspirationalQuote {
   const dayOfYear = getDayOfYear(date);

@@ -1,6 +1,6 @@
 'use client';
 
-import { Check, Sparkles, MoreVertical, Trophy, Trash2 } from 'lucide-react';
+import { Check, MoreVertical, Trash2 } from 'lucide-react';
 import { useState, useRef, useEffect } from 'react';
 import type { Manifestation } from '@/hooks/useManifestations';
 
@@ -36,45 +36,32 @@ export default function ManifestationCard({
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, [menuOpen]);
 
-  const textColor = 'text-ink';
-  const bgSelected = 'bg-ink/10';
-  const borderColor = 'border-ink/30';
-  const accentColor = '#D4A574';
-
   return (
     <div
-      className={`flex items-center gap-2.5 w-full px-2.5 py-2 rounded-md text-xs transition-all ${
-        isSelected ? bgSelected : 'opacity-60 hover:opacity-80'
-      } ${textColor}`}
+      className={`flex items-center gap-3 w-full py-2 border-b border-ink/10 text-meta transition-colors ${
+        isSelected ? 'text-ink' : 'text-ink/70'
+      }`}
     >
       <button
         type="button"
         onClick={onToggle}
-        className={`w-5 h-5 rounded border-2 flex items-center justify-center flex-shrink-0 transition-all ${
-          isSelected ? 'border-transparent' : borderColor
+        className={`w-5 h-5 rounded border flex items-center justify-center flex-shrink-0 transition-colors active:opacity-60 ${
+          isSelected ? 'border-ink bg-ink text-canvas' : 'border-ink/60'
         }`}
-        style={isSelected ? { backgroundColor: accentColor } : undefined}
         aria-label={isSelected ? 'Deseleccionar manifestación' : 'Seleccionar manifestación'}
       >
-        {isSelected && <Check className="w-3 h-3 text-white" strokeWidth={3} />}
+        {isSelected && <Check className="w-3.5 h-3.5" strokeWidth={2} />}
       </button>
-
-      <Sparkles
-        className="w-4 h-4 flex-shrink-0"
-        style={{ color: accentColor }}
-        strokeWidth={2}
-      />
 
       <span className="flex-1 min-w-0 line-clamp-2 text-left">{manifestation.content}</span>
 
-      <span
-        className="text-[10px] flex-shrink-0 px-1.5 py-0.5 rounded-full bg-ink/10"
-      >
-        {manifestation.daysManifesting}d
-      </span>
+      <span className="flex-shrink-0 tabular-nums text-ink/60">{manifestation.daysManifesting} días</span>
 
       {manifestation.reaffirmedToday && (
-        <span className="text-success text-[10px] font-medium flex-shrink-0">Hoy</span>
+        <span className="flex flex-shrink-0 items-center gap-1 font-medium text-ink">
+          <Check className="w-3.5 h-3.5" strokeWidth={1.5} aria-hidden="true" />
+          Hoy
+        </span>
       )}
 
       <div className="relative" ref={menuRef}>
@@ -84,26 +71,24 @@ export default function ManifestationCard({
             e.stopPropagation();
             setMenuOpen((prev) => !prev);
           }}
-          className={`p-1 rounded hover:bg-black/5 ${textColor}`}
+          className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded transition-opacity text-ink/70 hover:text-ink active:opacity-60"
           aria-label="Más opciones"
         >
-          <MoreVertical className="w-3.5 h-3.5" strokeWidth={2} />
+          <MoreVertical className="w-[18px] h-[18px]" strokeWidth={1.5} />
         </button>
 
         {menuOpen && (
-          <div
-            className="absolute right-0 top-full mt-1 z-50 rounded-lg shadow-lg py-1 min-w-[140px] bg-field"
-          >
+          <div className="absolute right-0 top-full z-50 mt-1 min-w-[140px] rounded-lg border border-ink/10 bg-field py-1">
             <button
               type="button"
               onClick={() => {
                 setMenuOpen(false);
                 onFulfill();
               }}
-              className={`flex items-center gap-2 w-full px-3 py-2 text-xs hover:bg-black/5 ${textColor}`}
+              className="flex items-center gap-2 w-full px-3 py-3 text-meta text-ink hover:bg-ink/5 active:opacity-60"
             >
-              <Trophy className="w-3.5 h-3.5 text-accent" strokeWidth={2} />
-              <span>¡Se cumplió!</span>
+              <Check className="w-[18px] h-[18px]" strokeWidth={1.5} />
+              <span>Se cumplió</span>
             </button>
             <button
               type="button"
@@ -111,9 +96,9 @@ export default function ManifestationCard({
                 setMenuOpen(false);
                 onDelete();
               }}
-              className="flex items-center gap-2 w-full px-3 py-2 text-xs hover:bg-black/5 text-danger"
+              className="flex items-center gap-2 w-full px-3 py-3 text-meta text-ink hover:bg-ink/5 active:opacity-60"
             >
-              <Trash2 className="w-3.5 h-3.5" strokeWidth={2} />
+              <Trash2 className="w-[18px] h-[18px]" strokeWidth={1.5} />
               <span>Eliminar</span>
             </button>
           </div>

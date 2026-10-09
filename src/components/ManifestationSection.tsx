@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
-import { Sparkles, ChevronDown, ChevronUp, Plus, X } from 'lucide-react';
+import { ChevronDown, Plus, X } from 'lucide-react';
 import ManifestationCard from '@/components/ManifestationCard';
 import type { Manifestation, FulfilledManifestation } from '@/hooks/useManifestations';
 
@@ -13,7 +13,6 @@ interface ManifestationSectionProps {
 }
 
 export default function ManifestationSection({
-  isDay,
   userId,
   onSelectionChange,
   onFulfilled,
@@ -148,41 +147,34 @@ export default function ManifestationSection({
   if (loading) return null;
 
   const selectedCount = selectedIds.size;
-  const textColor = 'text-ink';
-  const bgButton = 'bg-ink/8 hover:bg-ink/12';
-  const bgExpanded = 'bg-ink/5';
 
   return (
     <div className="mb-4">
       <button
         type="button"
         onClick={() => setExpanded((prev) => !prev)}
-        className={`flex items-center gap-2 w-full px-3 py-2.5 rounded-lg text-sm font-medium transition-all ${bgButton} ${textColor}`}
+        aria-expanded={expanded}
+        className="flex items-center gap-2 w-full min-h-[44px] text-meta text-ink/70 transition-opacity hover:text-ink active:opacity-60"
       >
-        <Sparkles className="w-4 h-4" strokeWidth={2} />
         <span className="flex-1 text-left">
           Mis manifestaciones
           {manifestations.length > 0 && (
-            <span className="ml-1.5 text-xs opacity-60">
-              ({manifestations.length})
-            </span>
+            <span className="ml-1.5 tabular-nums text-ink/60">({manifestations.length})</span>
           )}
           {selectedCount > 0 && (
-            <span className="ml-1 text-xs opacity-60">
-              · {selectedCount} para reafirmar
-            </span>
+            <span className="ml-1 tabular-nums text-ink/60">· {selectedCount} para reafirmar</span>
           )}
         </span>
-        {expanded ? (
-          <ChevronUp className="w-4 h-4" strokeWidth={2} />
-        ) : (
-          <ChevronDown className="w-4 h-4" strokeWidth={2} />
-        )}
+        <ChevronDown
+          className={`w-[18px] h-[18px] transition-transform duration-200 ${expanded ? 'rotate-180' : ''}`}
+          strokeWidth={1.5}
+          aria-hidden="true"
+        />
       </button>
 
       {expanded && (
-        <div className={`mt-2 rounded-lg p-3 space-y-1 ${bgExpanded}`}>
-          <p className="text-[11px] mb-2 text-ink/50">
+        <div className="mt-1">
+          <p className="mb-2 text-meta text-ink/60">
             Selecciona las manifestaciones que quieres reafirmar esta noche
           </p>
 
@@ -198,9 +190,7 @@ export default function ManifestationSection({
           ))}
 
           {manifestations.length === 0 && !showCreateForm && (
-            <p className="text-xs text-center py-3 text-ink/40">
-              Aún no tienes manifestaciones activas
-            </p>
+            <p className="py-3 text-meta text-ink/60">Aún no tienes manifestaciones activas</p>
           )}
 
           {showCreateForm ? (
@@ -211,7 +201,7 @@ export default function ManifestationSection({
                 placeholder="Escribe lo que quieres manifestar..."
                 maxLength={200}
                 rows={2}
-                className="w-full px-3 py-2 text-xs rounded-lg border resize-none border-ink/20 text-ink placeholder-ink/40 bg-field"
+                className="w-full resize-none border-0 border-b border-ink/10 bg-transparent px-0 py-2 font-reading text-reading text-ink placeholder:text-ink/60 focus:border-ink/30 focus:outline-none"
                 autoFocus
               />
               <div className="flex items-center gap-2 mt-2">
@@ -219,11 +209,7 @@ export default function ManifestationSection({
                   type="button"
                   onClick={handleCreate}
                   disabled={!newContent.trim() || creating}
-                  className={`flex-1 py-1.5 text-xs font-medium rounded-lg transition-all ${
-                    !newContent.trim() || creating
-                      ? 'opacity-50 cursor-not-allowed'
-                      : ''
-                  } bg-ink ${isDay ? 'text-white' : 'text-[#2D1E1A]'}`}
+                  className="flex-1 min-h-[44px] rounded-lg bg-ink text-meta font-medium text-canvas transition-opacity active:opacity-60 disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   {creating ? 'Creando...' : 'Crear manifestación'}
                 </button>
@@ -233,24 +219,22 @@ export default function ManifestationSection({
                     setShowCreateForm(false);
                     setNewContent('');
                   }}
-                  className={`p-1.5 rounded-lg ${bgButton} ${textColor}`}
+                  className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg text-ink/70 transition-opacity hover:text-ink active:opacity-60"
                   aria-label="Cancelar"
                 >
-                  <X className="w-4 h-4" strokeWidth={2} />
+                  <X className="w-[18px] h-[18px]" strokeWidth={1.5} />
                 </button>
               </div>
-              <p className="text-[10px] mt-1 text-ink/40">
-                {newContent.length}/200 caracteres
-              </p>
+              <p className="mt-1 text-meta tabular-nums text-ink/60">{newContent.length}/200 caracteres</p>
             </div>
           ) : (
             manifestations.length < 5 && (
               <button
                 type="button"
                 onClick={() => setShowCreateForm(true)}
-                className={`flex items-center gap-1.5 w-full px-2.5 py-2 rounded-md text-xs transition-all opacity-60 hover:opacity-80 ${textColor}`}
+                className="flex items-center gap-2 w-full min-h-[44px] text-meta text-ink/70 transition-opacity hover:text-ink active:opacity-60"
               >
-                <Plus className="w-4 h-4" strokeWidth={2} />
+                <Plus className="w-[18px] h-[18px]" strokeWidth={1.5} />
                 <span>Agregar manifestación</span>
               </button>
             )

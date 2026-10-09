@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { BookOpen, X } from 'lucide-react';
+import { X } from 'lucide-react';
 
 interface Memory {
   readonly excerpt: string;
@@ -37,20 +37,17 @@ export default function PeakEndMemory({ onClose }: PeakEndMemoryProps) {
   return (
     <figure
       data-testid="peak-end-memory"
-      className="relative mb-4 rounded-lg border px-4 py-3 pr-10 border-ink/15 bg-ink/5 text-ink"
+      className="relative mb-6 max-w-[65ch] border-t border-ink/10 pt-4 pr-11"
     >
-      <figcaption className="flex items-center gap-1.5 text-xs opacity-70 mb-1">
-        <BookOpen className="w-3.5 h-3.5" strokeWidth={2} />
-        De tu diario, {memory.ago}
-      </figcaption>
-      <blockquote className="text-sm italic">“{memory.excerpt}”</blockquote>
+      <figcaption className="mb-1 text-meta text-ink/60">De tu diario, {memory.ago}</figcaption>
+      <blockquote className="font-reading text-reading italic text-ink/70">“{memory.excerpt}”</blockquote>
       <button
         type="button"
         onClick={onClose}
         aria-label="Cerrar recuerdo"
-        className="absolute top-2 right-2 p-1 opacity-60 hover:opacity-100"
+        className="absolute right-0 top-2 flex min-h-[44px] min-w-[44px] items-center justify-center text-ink/60 transition-opacity hover:text-ink active:opacity-60"
       >
-        <X className="w-4 h-4" strokeWidth={2} />
+        <X className="h-[18px] w-[18px]" strokeWidth={1.5} />
       </button>
     </figure>
   );

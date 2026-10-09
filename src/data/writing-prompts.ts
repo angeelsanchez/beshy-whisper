@@ -1,4 +1,4 @@
-interface WritingPrompt {
+export interface WritingPrompt {
   readonly text: string;
   readonly franja: 'DIA' | 'NOCHE';
 }
@@ -33,11 +33,21 @@ const NIGHT_PROMPTS: readonly WritingPrompt[] = [
   { text: 'Lo que me llevo de este día es...', franja: 'NOCHE' },
 ] as const;
 
-function getDayOfYear(date: Date): number {
-  const start = new Date(date.getFullYear(), 0, 0);
-  const diff = date.getTime() - start.getTime();
-  const oneDay = 1000 * 60 * 60 * 24;
-  return Math.floor(diff / oneDay);
+const MS_PER_DAY = 24 * 60 * 60 * 1000;
+
+export function getDayOfYear(date: Date): number {
+  const today = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
+  const dayZero = Date.UTC(date.getFullYear(), 0, 0);
+  return Math.round((today - dayZero) / MS_PER_DAY);
+}
+
+function promptsFor(franja: 'DIA' | 'NOCHE'): readonly WritingPrompt[] {
+  return franja === 'DIA' ? DAY_PROMPTS : NIGHT_PROMPTS;
+}
+
+export function getPromptOfTheDay(franja: 'DIA' | 'NOCHE', date: Date = new Date()): WritingPrompt {
+  const prompts = promptsFor(franja);
+  return prompts[getDayOfYear(date) % prompts.length];
 }
 
 export function getPromptsForFranja(
@@ -45,7 +55,7 @@ export function getPromptsForFranja(
   date: Date = new Date(),
   count: number = 3
 ): readonly WritingPrompt[] {
-  const prompts = franja === 'DIA' ? DAY_PROMPTS : NIGHT_PROMPTS;
+  const prompts = promptsFor(franja);
   const dayOfYear = getDayOfYear(date);
   const startIndex = dayOfYear % prompts.length;
 

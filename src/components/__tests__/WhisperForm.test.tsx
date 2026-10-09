@@ -1,5 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, waitFor, fireEvent } from '@testing-library/react';
+import { render, screen, waitFor, fireEvent, within, act } from '@testing-library/react';
+import { getPromptOfTheDay } from '@/data/writing-prompts';
+import { GUIDED_MODE_STORAGE_KEY } from '@/lib/guided-entry';
 
 const mockUseSession = vi.hoisted(() => vi.fn());
 const mockUseRouter = vi.hoisted(() => vi.fn());
@@ -136,6 +138,13 @@ function setupDefaultMocks() {
   });
 }
 
+function useAsyncTimersAtDaytime() {
+  vi.useRealTimers();
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(DAY_TIMESTAMP);
+  setupDefaultMocks();
+}
+
 function typeInTextarea(textarea: HTMLElement, value: string) {
   fireEvent.change(textarea, { target: { value } });
 }
@@ -159,6 +168,7 @@ describe('WhisperForm', () => {
 
   afterEach(() => {
     vi.useRealTimers();
+    window.localStorage.clear();
   });
 
   describe('basic rendering', () => {
@@ -174,7 +184,7 @@ describe('WhisperForm', () => {
 
     it('renders the textarea label', () => {
       render(<WhisperForm />);
-      expect(screen.getByText(/escribe tu whisper aqui/i)).toBeInTheDocument();
+      expect(screen.getByText(/escribe tu whisper aquí/i)).toBeInTheDocument();
     });
 
     it('renders the Diaria tab button', () => {
@@ -299,15 +309,15 @@ describe('WhisperForm', () => {
     it('adds an objective input when add objective button is clicked', () => {
       render(<WhisperForm />);
       fireEvent.click(screen.getByRole('button', { name: /añadir objetivo/i }));
-      expect(screen.getByPlaceholderText(/escribe tu objetivo aqui/i)).toBeInTheDocument();
+      expect(screen.getByPlaceholderText(/escribe tu objetivo aquí/i)).toBeInTheDocument();
     });
 
     it('removes objective when delete button is clicked', () => {
       render(<WhisperForm />);
       fireEvent.click(screen.getByRole('button', { name: /añadir objetivo/i }));
-      expect(screen.getByPlaceholderText(/escribe tu objetivo aqui/i)).toBeInTheDocument();
+      expect(screen.getByPlaceholderText(/escribe tu objetivo aquí/i)).toBeInTheDocument();
       fireEvent.click(screen.getByRole('button', { name: /eliminar objetivo/i }));
-      expect(screen.queryByPlaceholderText(/escribe tu objetivo aqui/i)).not.toBeInTheDocument();
+      expect(screen.queryByPlaceholderText(/escribe tu objetivo aquí/i)).not.toBeInTheDocument();
     });
 
     it('shows error when trying to add more than 15 objectives', () => {
@@ -324,7 +334,7 @@ describe('WhisperForm', () => {
     it('allows typing in objective input', () => {
       render(<WhisperForm />);
       fireEvent.click(screen.getByRole('button', { name: /añadir objetivo/i }));
-      const objectiveInput = screen.getByPlaceholderText(/escribe tu objetivo aqui/i);
+      const objectiveInput = screen.getByPlaceholderText(/escribe tu objetivo aquí/i);
       fireEvent.change(objectiveInput, { target: { value: 'My goal' } });
       expect(objectiveInput).toHaveValue('My goal');
     });
@@ -332,9 +342,9 @@ describe('WhisperForm', () => {
     it('adds a new objective on Enter key in objective input', () => {
       render(<WhisperForm />);
       fireEvent.click(screen.getByRole('button', { name: /añadir objetivo/i }));
-      const objectiveInput = screen.getByPlaceholderText(/escribe tu objetivo aqui/i);
+      const objectiveInput = screen.getByPlaceholderText(/escribe tu objetivo aquí/i);
       fireEvent.keyDown(objectiveInput, { key: 'Enter', code: 'Enter' });
-      const inputs = screen.getAllByPlaceholderText(/escribe tu objetivo aqui/i);
+      const inputs = screen.getAllByPlaceholderText(/escribe tu objetivo aquí/i);
       expect(inputs).toHaveLength(2);
     });
 
@@ -344,7 +354,7 @@ describe('WhisperForm', () => {
       fireEvent.click(addButton);
       fireEvent.click(addButton);
       fireEvent.click(addButton);
-      expect(screen.getAllByPlaceholderText(/escribe tu objetivo aqui/i)).toHaveLength(3);
+      expect(screen.getAllByPlaceholderText(/escribe tu objetivo aquí/i)).toHaveLength(3);
     });
   });
 
@@ -369,7 +379,7 @@ describe('WhisperForm', () => {
       mockFetch.mockClear();
       const form = document.querySelector('form');
       if (form) fireEvent.submit(form);
-      const postCalls = mockFetch.mock.calls.filter(([url]: [string]) => url === '/api/posts/create');
+      const postCalls = mockFetch.mock.calls.filter((args: unknown[]) => args[0] === '/api/posts/create');
       expect(postCalls).toHaveLength(0);
     });
   });
@@ -383,10 +393,9 @@ describe('WhisperForm', () => {
       expect(checkbox).toBeChecked();
     });
 
-    it('shows lock icon in the private checkbox label area', () => {
+    it('keeps the private label as plain text without decorative icons', () => {
       render(<WhisperForm />);
-      const svgs = document.querySelectorAll('label[for="isPrivate"] svg');
-      expect(svgs.length).toBeGreaterThan(0);
+      expect(document.querySelectorAll('label[for="isPrivate"] svg')).toHaveLength(0);
     });
   });
 
@@ -547,7 +556,7 @@ describe('WhisperForm', () => {
   describe('accessibility', () => {
     it('has accessible label for textarea', () => {
       render(<WhisperForm />);
-      const textarea = screen.getByLabelText(/escribe tu whisper aqui/i);
+      const textarea = screen.getByLabelText(/escribe tu whisper aquí/i);
       expect(textarea).toBeInTheDocument();
     });
 
@@ -599,6 +608,175 @@ describe('WhisperForm', () => {
       mockUseActiveChallenge.mockReturnValue({ challenge: null, participantCount: 0, loading: false });
       render(<WhisperForm />);
       expect(screen.queryByRole('button', { name: 'Challenge Toggle' })).not.toBeInTheDocument();
+    });
+  });
+
+  describe('writing surface', () => {
+    it('uses the daily day prompt as the textarea placeholder', () => {
+      render(<WhisperForm />);
+      expect(screen.getByRole('textbox')).toHaveAttribute('placeholder', getPromptOfTheDay('DIA').text);
+    });
+
+    it('uses the daily night prompt at night', () => {
+      vi.setSystemTime(NIGHT_TIMESTAMP);
+      render(<WhisperForm />);
+      expect(screen.getByRole('textbox')).toHaveAttribute('placeholder', getPromptOfTheDay('NOCHE').text);
+    });
+
+    it('renders no box around the textarea', () => {
+      render(<WhisperForm />);
+      const textarea = screen.getByRole('textbox');
+      expect(textarea).toHaveClass('font-reading', 'border-0', 'bg-transparent');
+    });
+  });
+
+  describe('more options disclosure', () => {
+    it('starts collapsed and toggles with aria-expanded', () => {
+      render(<WhisperForm />);
+      const toggle = screen.getByRole('button', { name: /más opciones/i });
+      const panel = document.getElementById('whisper-more-options')!;
+      expect(toggle).toHaveAttribute('aria-expanded', 'false');
+      expect(panel).toHaveClass('hidden');
+
+      fireEvent.click(toggle);
+      expect(toggle).toHaveAttribute('aria-expanded', 'true');
+      expect(panel).not.toHaveClass('hidden');
+
+      fireEvent.click(toggle);
+      expect(panel).toHaveClass('hidden');
+    });
+
+    it('keeps secondary controls mounted inside the panel so their state survives collapsing', () => {
+      render(<WhisperForm />);
+      const panel = document.getElementById('whisper-more-options')!;
+      expect(within(panel).getByRole('button', { name: 'Select Mood' })).toBeInTheDocument();
+    });
+
+    it('mounts night-only sections in the panel', () => {
+      vi.setSystemTime(NIGHT_TIMESTAMP);
+      render(<WhisperForm />);
+      const panel = document.getElementById('whisper-more-options')!;
+      expect(within(panel).getByTestId('habit-selector')).toBeInTheDocument();
+      expect(within(panel).getByTestId('manifestation-section')).toBeInTheDocument();
+    });
+  });
+
+  describe('guided mode', () => {
+    it('is off by default and shows the free textarea', () => {
+      render(<WhisperForm />);
+      expect(screen.getByRole('button', { name: 'Modo guiado' })).toHaveAttribute('aria-pressed', 'false');
+      expect(screen.getAllByRole('textbox')).toHaveLength(1);
+    });
+
+    it('switches to the morning questions and remembers the choice', () => {
+      render(<WhisperForm />);
+      fireEvent.click(screen.getByRole('button', { name: 'Modo guiado' }));
+
+      expect(screen.getByRole('button', { name: 'Modo guiado' })).toHaveAttribute('aria-pressed', 'true');
+      expect(screen.getByText('Tres cosas por las que doy gracias')).toBeInTheDocument();
+      expect(screen.getByLabelText('Mi afirmación de hoy')).toBeInTheDocument();
+      expect(screen.getAllByRole('textbox')).toHaveLength(7);
+      expect(window.localStorage.getItem(GUIDED_MODE_STORAGE_KEY)).toBe('on');
+    });
+
+    it('shows the evening questions at night', () => {
+      vi.setSystemTime(NIGHT_TIMESTAMP);
+      render(<WhisperForm />);
+      fireEvent.click(screen.getByRole('button', { name: 'Modo guiado' }));
+      expect(screen.getByText('Tres cosas buenas de hoy')).toBeInTheDocument();
+      expect(screen.getByLabelText('Qué podría haber hecho mejor')).toBeInTheDocument();
+      expect(screen.getAllByRole('textbox')).toHaveLength(4);
+    });
+
+    it('restores the stored preference on mount', async () => {
+      window.localStorage.setItem(GUIDED_MODE_STORAGE_KEY, 'on');
+      await act(async () => {
+        render(<WhisperForm />);
+      });
+      expect(screen.getByText('Tres cosas por las que doy gracias')).toBeInTheDocument();
+    });
+
+    it('turns the preference off again', () => {
+      render(<WhisperForm />);
+      fireEvent.click(screen.getByRole('button', { name: 'Modo guiado' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Modo guiado' }));
+      expect(window.localStorage.getItem(GUIDED_MODE_STORAGE_KEY)).toBeNull();
+      expect(screen.getAllByRole('textbox')).toHaveLength(1);
+    });
+
+    it('hides the guided toggle for weekly reflections', () => {
+      render(<WhisperForm />);
+      fireEvent.click(screen.getByRole('button', { name: 'Semanal' }));
+      expect(screen.queryByRole('button', { name: 'Modo guiado' })).not.toBeInTheDocument();
+    });
+
+    it('enables submit only once some answer is filled and counts the composed text', () => {
+      render(<WhisperForm />);
+      fireEvent.click(screen.getByRole('button', { name: 'Modo guiado' }));
+      expect(screen.getByRole('button', { name: /guardar susurro/i })).toBeDisabled();
+
+      fireEvent.change(screen.getByLabelText('Mi afirmación de hoy'), { target: { value: 'Puedo' } });
+      expect(screen.getByRole('button', { name: /guardar susurro/i })).not.toBeDisabled();
+      expect(screen.getByText('28/300')).toBeInTheDocument();
+    });
+
+    it('disables submit when the composed text exceeds the whisper limit', () => {
+      render(<WhisperForm />);
+      fireEvent.click(screen.getByRole('button', { name: 'Modo guiado' }));
+      fireEvent.change(screen.getByLabelText('Tres cosas por las que doy gracias 1'), {
+        target: { value: 'a'.repeat(300) },
+      });
+      expect(screen.getByRole('button', { name: /guardar susurro/i })).toBeDisabled();
+    });
+
+    it('posts the composed plain text through the normal create endpoint', async () => {
+      useAsyncTimersAtDaytime();
+      render(<WhisperForm />);
+      fireEvent.click(screen.getByRole('button', { name: 'Modo guiado' }));
+      fireEvent.change(screen.getByLabelText('Tres cosas por las que doy gracias 1'), { target: { value: 'Mi familia' } });
+      fireEvent.change(screen.getByLabelText('Tres cosas por las que doy gracias 3'), { target: { value: 'El café' } });
+      fireEvent.submit(document.querySelector('form')!);
+
+      await waitFor(() => {
+        const call = mockFetch.mock.calls.find((args: unknown[]) => args[0] === '/api/posts/create');
+        expect(call).toBeDefined();
+        const body = JSON.parse((call![1] as { body: string }).body);
+        expect(body.mensaje).toBe('Tres cosas por las que doy gracias\n– Mi familia\n– El café');
+        expect(Object.keys(body).sort()).toEqual(
+          ['franja', 'habitSnapshots', 'is_private', 'mensaje', 'mood', 'objectives'],
+        );
+      }, { timeout: 5000 });
+      await waitFor(() => expect(screen.getByLabelText('Mi afirmación de hoy')).toHaveValue(''));
+    });
+  });
+
+  describe('calm confirmation', () => {
+    it('shows a plain inline confirmation without celebration elements', async () => {
+      vi.useRealTimers();
+      setupDefaultMocks();
+
+      render(<WhisperForm />);
+      typeInTextarea(screen.getByRole('textbox'), 'My whisper message');
+      fireEvent.submit(document.querySelector('form')!);
+
+      const status = await screen.findByRole('status', {}, { timeout: 5000 });
+      expect(status).toHaveTextContent('Guardado.');
+      expect(status.querySelector('svg')).not.toBeNull();
+      expect(document.querySelector('[class*="confetti"], [class*="celebration"]')).toBeNull();
+    });
+
+    it('mentions the objectives when some were added', async () => {
+      useAsyncTimersAtDaytime();
+
+      render(<WhisperForm />);
+      fireEvent.click(screen.getByRole('button', { name: /añadir objetivo/i }));
+      fireEvent.change(screen.getByPlaceholderText(/escribe tu objetivo aquí/i), { target: { value: 'Correr' } });
+      typeInTextarea(screen.getByRole('textbox', { name: /escribe tu whisper aquí/i }), 'Hola');
+      fireEvent.submit(document.querySelector('form')!);
+
+      expect(await screen.findByRole('status', {}, { timeout: 5000 })).toHaveTextContent(
+        'Guardado. Los objetivos aparecerán en breve.',
+      );
     });
   });
 });

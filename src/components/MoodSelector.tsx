@@ -15,8 +15,8 @@ export default function MoodSelector({ selected, onChange }: MoodSelectorProps) 
 
   return (
     <div className="mb-4">
-      <p className="text-sm font-medium mb-2">¿Cómo te sientes?</p>
-      <div className="grid grid-cols-4 gap-2">
+      <p className="text-meta text-ink/70 mb-2">¿Cómo te sientes?</p>
+      <div className="grid grid-cols-4 gap-1 sm:grid-cols-8">
         {MOOD_OPTIONS.map((option) => {
           const isSelected = selected === option.value;
           return (
@@ -24,16 +24,14 @@ export default function MoodSelector({ selected, onChange }: MoodSelectorProps) 
               key={option.value}
               type="button"
               onClick={() => handleSelect(option.value)}
-              className={`flex flex-col items-center gap-1 p-2 rounded-lg transition-all duration-200 min-h-[44px] ${
-                isSelected
-                  ? 'ring-2 bg-ink/20 ring-ink/40'
-                  : 'hover:bg-ink/5'
+              className={`flex flex-col items-center gap-1 rounded-lg px-1 py-2 min-h-[44px] transition-colors active:opacity-60 ${
+                isSelected ? 'bg-ink text-canvas' : 'text-ink/60 hover:text-ink'
               }`}
               aria-label={option.label}
               aria-pressed={isSelected}
             >
-              <AppIcon identifier={option.value} type="mood" className="w-5 h-5" color={option.color} />
-              <span className="text-[10px] leading-tight opacity-70">{option.label}</span>
+              <AppIcon identifier={option.value} type="mood" className="w-5 h-5" strokeWidth={1.5} />
+              <span className="text-meta leading-tight">{option.label}</span>
             </button>
           );
         })}

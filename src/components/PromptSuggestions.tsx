@@ -12,15 +12,15 @@ export default function PromptSuggestions({ franja, onSelect }: PromptSuggestion
   const prompts = useMemo(() => getPromptsForFranja(franja), [franja]);
 
   return (
-    <div className="mb-3">
-      <p className="text-xs opacity-60 mb-2">Prueba con una de estas ideas:</p>
+    <div className="mb-4">
+      <p className="text-meta text-ink/60 mb-2">Prueba con una de estas ideas</p>
       <div className="flex flex-wrap gap-2">
         {prompts.map((prompt) => (
           <button
             key={prompt.text}
             type="button"
             onClick={() => onSelect(prompt.text)}
-            className="text-xs px-3 py-2 rounded-full border transition-all duration-200 min-h-[44px] border-ink/30 hover:bg-ink/10 active:bg-ink/20"
+            className="text-meta text-ink/70 px-3 py-2 rounded-full border border-ink/10 min-h-[44px] text-left transition-colors hover:text-ink active:opacity-60"
           >
             {prompt.text}
           </button>

@@ -1,6 +1,7 @@
 'use client';
 
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import { Check, ChevronDown, CircleAlert, Plus, X } from 'lucide-react';
 import PeakEndMemory from '@/components/PeakEndMemory';
 import { useSession } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
@@ -18,6 +19,30 @@ import { useActiveChallenge } from '@/hooks/useActiveChallenge';
 import type { Mood } from '@/types/mood';
 import { logger } from '@/lib/logger';
 import { isDaytimeHour } from '@/lib/theme';
+import { getPromptOfTheDay } from '@/data/writing-prompts';
+import {
+  GUIDED_QUESTIONS,
+  MAX_WHISPER_LENGTH,
+  composeGuidedEntry,
+  fitsWhisperLength,
+  readGuidedModePreference,
+  saveGuidedModePreference,
+  type GuidedAnswers,
+  type GuidedFranja,
+} from '@/lib/guided-entry';
+
+const MAX_OBJECTIVES = 15;
+const MAX_WEEKLY_OBJECTIVES = 3;
+const TIME_OF_DAY_CHECK_MS = 60_000;
+const CONFIRMATION_VISIBLE_MS = 3_000;
+const OBJECTIVE_ERROR_VISIBLE_MS = 3_000;
+const OBJECTIVES_REFRESH_DELAY_MS = 800;
+const KEYBOARD_SCROLL_DELAY_MS = 300;
+const MOBILE_MAX_WIDTH_PX = 768;
+const KEYBOARD_VIEWPORT_RATIO = 0.75;
+const TEXTAREA_MAX_HEIGHT_PX = 320;
+const WEEKLY_PLACEHOLDER = 'Esta semana...';
+const FALLBACK_IP = '0.0.0.0';
 
 interface Objective {
   id: string;
@@ -30,41 +55,139 @@ interface DailyObjective {
   done: boolean;
 }
 
-// Custom hook for time of day
+type Franja = 'DIA' | 'NOCHE' | 'SEMANA';
+
 const useTimeOfDay = () => {
   const [isDay, setIsDay] = useState(true);
-  
+
   useEffect(() => {
-    const checkTimeOfDay = () => {
-      const now = new Date();
-      const hour = now.getHours();
-      setIsDay(isDaytimeHour(hour));
-    };
-    
+    const checkTimeOfDay = () => setIsDay(isDaytimeHour(new Date().getHours()));
+
     checkTimeOfDay();
-    const interval = setInterval(checkTimeOfDay, 60000); // Check every minute
-    
+    const interval = setInterval(checkTimeOfDay, TIME_OF_DAY_CHECK_MS);
+
     return () => clearInterval(interval);
   }, []);
-  
+
   return isDay;
 };
 
+async function fetchClientIp(): Promise<string> {
+  try {
+    const ipResponse = await fetch('https://api.ipify.org?format=json');
+    if (ipResponse.ok) {
+      const ipData = await ipResponse.json();
+      if (ipData && ipData.ip) return ipData.ip;
+    }
+
+    const backupResponse = await fetch('https://api.ip.sb/ip');
+    if (backupResponse.ok) {
+      const backupIp = await backupResponse.text();
+      if (backupIp && backupIp.trim()) return backupIp.trim();
+    }
+  } catch (ipErr) {
+    logger.error('Error fetching IP', { error: String(ipErr) });
+  }
+  return FALLBACK_IP;
+}
+
+interface PeriodTabProps {
+  readonly label: string;
+  readonly active: boolean;
+  readonly onSelect: () => void;
+}
+
+function PeriodTab({ label, active, onSelect }: PeriodTabProps) {
+  return (
+    <button
+      type="button"
+      onClick={onSelect}
+      aria-pressed={active}
+      className={`-mb-px min-h-[44px] border-b-2 text-meta transition-colors active:opacity-60 ${
+        active ? 'border-ink font-medium text-ink' : 'border-transparent text-ink/60 hover:text-ink'
+      }`}
+    >
+      {label}
+    </button>
+  );
+}
+
+interface GuidedFieldsProps {
+  readonly franja: GuidedFranja;
+  readonly answers: GuidedAnswers;
+  readonly onAnswerChange: (questionId: string, lineIndex: number, value: string) => void;
+}
+
+function GuidedFields({ franja, answers, onAnswerChange }: GuidedFieldsProps) {
+  return (
+    <div className="mb-2 space-y-6">
+      {GUIDED_QUESTIONS[franja].map((question) => (
+        <fieldset key={question.id}>
+          <legend className="mb-1 text-meta text-ink/70">{question.prompt}</legend>
+          {Array.from({ length: question.lines }, (_, lineIndex) => (
+            <input
+              key={lineIndex}
+              type="text"
+              value={answers[question.id]?.[lineIndex] ?? ''}
+              onChange={(e) => onAnswerChange(question.id, lineIndex, e.target.value)}
+              aria-label={question.lines > 1 ? `${question.prompt} ${lineIndex + 1}` : question.prompt}
+              className="w-full border-0 border-b border-ink/10 bg-transparent px-0 py-3 font-reading text-reading text-ink focus:border-ink/30 focus:outline-none"
+            />
+          ))}
+        </fieldset>
+      ))}
+    </div>
+  );
+}
+
+interface ObjectiveChecklistProps {
+  readonly title: string;
+  readonly objectives: readonly DailyObjective[];
+  readonly onToggle?: (id: string, done: boolean) => void;
+}
+
+function ObjectiveChecklist({ title, objectives, onToggle }: ObjectiveChecklistProps) {
+  return (
+    <div className="mb-4">
+      <p className="mb-1 text-meta text-ink/70">{title}</p>
+      {objectives.map((objective) => (
+        <label
+          key={objective.id}
+          className="flex min-h-[44px] items-center gap-3 border-b border-ink/10 cursor-pointer"
+        >
+          <input
+            type="checkbox"
+            checked={objective.done}
+            disabled={!onToggle}
+            onChange={(e) => onToggle?.(objective.id, e.target.checked)}
+            className="h-4 w-4 cursor-pointer accent-ink"
+          />
+          <span className={`flex-grow text-meta ${objective.done ? 'line-through text-ink/60' : 'text-ink'}`}>
+            {objective.text}
+          </span>
+        </label>
+      ))}
+    </div>
+  );
+}
+
 export default function WhisperForm() {
   const [message, setMessage] = useState('');
+  const [guidedMode, setGuidedMode] = useState(false);
+  const [guidedAnswers, setGuidedAnswers] = useState<GuidedAnswers>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [showToast, setShowToast] = useState(false);
+  const [confirmation, setConfirmation] = useState<string | null>(null);
   const [memoryShownAt, setMemoryShownAt] = useState<number | null>(null);
-  const [toastMessage, setToastMessage] = useState('Guardado');
   const [error, setError] = useState('');
   const [isPrivate, setIsPrivate] = useState(false);
+  const [optionsOpen, setOptionsOpen] = useState(false);
   const { data: session } = useSession();
   const router = useRouter();
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const [keyboardVisible, setKeyboardVisible] = useState(false);
   const [viewportHeight, setViewportHeight] = useState(0);
   const { addLocalPost, refreshPosts } = usePostContext();
-  
+
   const [selectedMood, setSelectedMood] = useState<Mood | null>(null);
   const [objectives, setObjectives] = useState<Objective[]>([]);
   const [dailyObjectives, setDailyObjectives] = useState<DailyObjective[]>([]);
@@ -78,10 +201,26 @@ export default function WhisperForm() {
   const [loadingWeeklyObjectives, setLoadingWeeklyObjectives] = useState(false);
   const { challenge: activeChallenge } = useActiveChallenge();
 
-  // Use our custom hook to determine time of day
   const isDay = useTimeOfDay();
+  const dayFranja: GuidedFranja = isDay ? 'DIA' : 'NOCHE';
+  const guidedActive = guidedMode && !isWeekly;
+  const entryText = guidedActive ? composeGuidedEntry(dayFranja, guidedAnswers) : message;
+  const canSubmit = !isSubmitting && entryText.trim().length > 0 && fitsWhisperLength(entryText);
+  const placeholder = useMemo(
+    () => (isWeekly ? WEEKLY_PLACEHOLDER : getPromptOfTheDay(dayFranja).text),
+    [isWeekly, dayFranja],
+  );
 
-  // Load daily objectives for night whisper
+  useEffect(() => {
+    setGuidedMode(readGuidedModePreference());
+  }, []);
+
+  useEffect(() => {
+    if (!confirmation) return;
+    const timer = setTimeout(() => setConfirmation(null), CONFIRMATION_VISIBLE_MS);
+    return () => clearTimeout(timer);
+  }, [confirmation]);
+
   useEffect(() => {
     if (!isDay && session?.user?.id) {
       const loadDailyObjectives = async () => {
@@ -107,7 +246,6 @@ export default function WhisperForm() {
     }
   }, [isDay, session?.user?.id]);
 
-  // Load previous week's objectives for weekly whisper
   useEffect(() => {
     if (isWeekly && session?.user?.id) {
       const loadWeeklyObjectives = async () => {
@@ -133,7 +271,6 @@ export default function WhisperForm() {
     }
   }, [isWeekly, session?.user?.id]);
 
-  // Load user's default post privacy preference
   useEffect(() => {
     if (session?.user?.id) {
       const loadPrivacyPreference = async () => {
@@ -152,78 +289,49 @@ export default function WhisperForm() {
     }
   }, [session?.user?.id]);
 
-  // Handle mobile keyboard and viewport changes
   useEffect(() => {
     if (typeof window === 'undefined') return;
 
-    const handleResize = () => {
+    const updateViewport = () => {
       const currentHeight = window.visualViewport?.height || window.innerHeight;
-      const screenHeight = window.screen.height;
-      
       setViewportHeight(currentHeight);
-      setKeyboardVisible(currentHeight < screenHeight * 0.75);
+      setKeyboardVisible(currentHeight < window.screen.height * KEYBOARD_VIEWPORT_RATIO);
     };
 
-    const handleVisualViewportChange = () => {
-      if (window.visualViewport) {
-        const currentHeight = window.visualViewport.height;
-        const screenHeight = window.screen.height;
-        
-        setViewportHeight(currentHeight);
-        setKeyboardVisible(currentHeight < screenHeight * 0.75);
-      }
-    };
+    updateViewport();
 
-    // Initial setup
-    handleResize();
-
-    // Event listeners
-    window.addEventListener('resize', handleResize);
-    if (window.visualViewport) {
-      window.visualViewport.addEventListener('resize', handleVisualViewportChange);
-    }
+    window.addEventListener('resize', updateViewport);
+    window.visualViewport?.addEventListener('resize', updateViewport);
 
     return () => {
-      window.removeEventListener('resize', handleResize);
-      if (window.visualViewport) {
-        window.visualViewport.removeEventListener('resize', handleVisualViewportChange);
-      }
+      window.removeEventListener('resize', updateViewport);
+      window.visualViewport?.removeEventListener('resize', updateViewport);
     };
   }, []);
 
-  // Auto-resize textarea and scroll into view on focus
   useEffect(() => {
     const textarea = textareaRef.current;
     if (!textarea) return;
 
     const handleFocus = () => {
-      if (window.innerWidth <= 768) { // Mobile only
+      if (window.innerWidth <= MOBILE_MAX_WIDTH_PX) {
         setTimeout(() => {
-          textarea.scrollIntoView({ 
-            behavior: 'smooth', 
-            block: 'center',
-            inline: 'nearest'
-          });
-        }, 300); // Delay to allow keyboard to appear
+          textarea.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'nearest' });
+        }, KEYBOARD_SCROLL_DELAY_MS);
       }
     };
 
-    const handleInput = () => {
-      // Auto-resize textarea
-      textarea.style.height = 'auto';
-      textarea.style.height = Math.min(textarea.scrollHeight, 200) + 'px';
-    };
-
     textarea.addEventListener('focus', handleFocus);
-    textarea.addEventListener('input', handleInput);
+    return () => textarea.removeEventListener('focus', handleFocus);
+  }, [guidedActive]);
 
-    return () => {
-      textarea.removeEventListener('focus', handleFocus);
-      textarea.removeEventListener('input', handleInput);
-    };
-  }, []);
+  useEffect(() => {
+    const textarea = textareaRef.current;
+    if (!textarea) return;
+    textarea.style.height = 'auto';
+    textarea.style.height = `${Math.min(textarea.scrollHeight, TEXTAREA_MAX_HEIGHT_PX)}px`;
+  }, [message, guidedActive]);
 
-  // Clear guest state when user authenticates
   useEffect(() => {
     if (session?.user?.id) {
       const wasGuest = sessionStorage.getItem('isGuest') === 'true';
@@ -235,26 +343,47 @@ export default function WhisperForm() {
     }
   }, [session]);
 
-  // Get current time in hh:mm AM/PM format
   const getCurrentTime = () => {
-    return new Date().toLocaleTimeString('en-US', { 
-      hour: '2-digit', 
-      minute: '2-digit', 
-      hour12: true 
+    return new Date().toLocaleTimeString('en-US', {
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: true
     });
   };
 
-  // Check if user can post (limit: 1 day post and 1 night post per day, 1 weekly per week)
-  const canUserPost = async (franja: 'DIA' | 'NOCHE' | 'SEMANA'): Promise<boolean> => {
+  const getWeekBounds = (now: Date): { start: Date; end: Date } => {
+    const daysToStartOfWeek = now.getDay() === 0 ? 6 : now.getDay() - 1;
+    const start = new Date(now);
+    start.setDate(now.getDate() - daysToStartOfWeek);
+    start.setHours(0, 0, 0, 0);
+
+    const end = new Date(start);
+    end.setDate(start.getDate() + 7);
+    end.setHours(0, 0, 0, 0);
+    return { start, end };
+  };
+
+  const hasPostedInRange = async (franja: Franja, start: Date, end: Date): Promise<boolean> => {
+    const { data: existingPosts } = await supabase
+      .from('entries')
+      .select('id')
+      .eq('user_id', session?.user.id)
+      .eq('guest', false)
+      .eq('franja', franja)
+      .gte('fecha', start.toISOString())
+      .lt('fecha', end.toISOString());
+
+    return Boolean(existingPosts && existingPosts.length > 0);
+  };
+
+  const canUserPost = async (franja: Franja): Promise<boolean> => {
     if (!session?.user.id && !sessionStorage.getItem('isGuest')) {
       router.push('/login');
       return false;
     }
 
-    // Guest users can only post once
     if (sessionStorage.getItem('isGuest') === 'true') {
-      const hasPosted = sessionStorage.getItem('guestHasPosted');
-      if (hasPosted) {
+      if (sessionStorage.getItem('guestHasPosted')) {
         setError('Los invitados solo pueden publicar un susurro.');
         return false;
       }
@@ -264,68 +393,173 @@ export default function WhisperForm() {
     const now = new Date();
 
     if (franja === 'SEMANA') {
-      // For weekly posts, check if user has already posted this week (Monday-Sunday)
-      const currentDay = now.getDay();
-      const daysToStartOfWeek = currentDay === 0 ? 6 : currentDay - 1;
-      const weekStart = new Date(now);
-      weekStart.setDate(now.getDate() - daysToStartOfWeek);
-      weekStart.setHours(0, 0, 0, 0);
-
-      const weekEnd = new Date(weekStart);
-      weekEnd.setDate(weekStart.getDate() + 7);
-      weekEnd.setHours(0, 0, 0, 0);
-
-      const { data: existingPosts } = await supabase
-        .from('entries')
-        .select('id')
-        .eq('user_id', session?.user.id)
-        .eq('guest', false)
-        .eq('franja', 'SEMANA')
-        .gte('fecha', weekStart.toISOString())
-        .lt('fecha', weekEnd.toISOString());
-
-      if (existingPosts && existingPosts.length > 0) {
+      const { start, end } = getWeekBounds(now);
+      if (await hasPostedInRange(franja, start, end)) {
         setError('Ya has publicado una reflexión semanal esta semana.');
         return false;
       }
-    } else {
-      // For daily posts (DIA/NOCHE), check if they have already posted today
-      const startOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-      const endOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+      return true;
+    }
 
-      const { data: existingPosts } = await supabase
-        .from('entries')
-        .select('id')
-        .eq('user_id', session?.user.id)
-        .eq('guest', false)
-        .eq('franja', franja)
-        .gte('fecha', startOfDay.toISOString())
-        .lt('fecha', endOfDay.toISOString());
-
-      if (existingPosts && existingPosts.length > 0) {
-        setError(`Ya has publicado un susurro ${franja === 'DIA' ? 'diurno' : 'nocturno'} hoy.`);
-        return false;
-      }
+    const startOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const endOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+    if (await hasPostedInRange(franja, startOfDay, endOfDay)) {
+      setError(`Ya has publicado un susurro ${franja === 'DIA' ? 'diurno' : 'nocturno'} hoy.`);
+      return false;
     }
 
     return true;
   };
 
+  const publishAsUser = async ({ franja, ip }: { franja: Franja; ip: string }): Promise<void> => {
+    if (!session?.user.id) return;
+
+    const localEntry: EntryWithUser = {
+      id: `temp-${Date.now()}`,
+      user_id: session.user.id,
+      nombre: session.user.name || '',
+      mensaje: entryText,
+      fecha: new Date().toISOString(),
+      ip,
+      franja,
+      guest: false,
+      display_id: session.user.alias || 'BSY000',
+      display_name: session.user.name || `Usuario ${session.user.alias || session.user.id}`,
+      likes_count: 0,
+      user_has_liked: false,
+      reposts_count: 0,
+      has_objectives: franja === 'DIA',
+      is_private: isPrivate,
+      mood: selectedMood,
+    };
+
+    addLocalPost(localEntry);
+
+    const objectiveTexts = objectives
+      .map(obj => obj.text.trim())
+      .filter(t => t.length > 0);
+
+    const res = await fetch('/api/posts/create', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        mensaje: entryText,
+        franja,
+        is_private: isPrivate,
+        objectives: objectiveTexts,
+        mood: selectedMood,
+        habitSnapshots: franja === 'NOCHE' ? habitSnapshots : [],
+      }),
+    });
+
+    if (!res.ok) {
+      const errData = await res.json();
+      throw new Error(errData.error || 'Error al guardar el susurro');
+    }
+
+    if (participateInChallenge && activeChallenge) {
+      const resData = await res.clone().json().catch(() => null);
+      const realEntryId = resData?.entry?.id;
+      if (realEntryId) {
+        fetch('/api/challenges/participate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ challengeId: activeChallenge.id, entryId: realEntryId }),
+        }).catch(() => {});
+      }
+    }
+
+    if (franja === 'NOCHE' && selectedManifestationIds.length > 0) {
+      const resData = await res.clone().json().catch(() => null);
+      const realEntryId = resData?.entry?.id;
+      fetch('/api/manifestations/reaffirm', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          manifestationIds: selectedManifestationIds,
+          entryId: realEntryId ?? undefined,
+        }),
+      }).catch(() => {});
+    }
+
+    if (objectiveTexts.length > 0) {
+      setTimeout(() => refreshPosts(), OBJECTIVES_REFRESH_DELAY_MS);
+    }
+
+    setMemoryShownAt(Date.now());
+  };
+
+  const publishAsGuest = async ({ franja, ip }: { franja: Franja; ip: string }): Promise<void> => {
+    const guestName = sessionStorage.getItem('guestName') || 'Guest';
+    const currentDate = new Date().toISOString();
+
+    const localEntry: EntryWithUser = {
+      id: `temp-${Date.now()}`,
+      user_id: null,
+      nombre: guestName,
+      mensaje: entryText,
+      fecha: currentDate,
+      ip,
+      franja,
+      guest: true,
+      display_id: `${guestName} (Invitado)`,
+      display_name: guestName,
+      likes_count: 0,
+      user_has_liked: false,
+      reposts_count: 0,
+      has_objectives: franja === 'DIA',
+      is_private: false,
+      mood: selectedMood,
+    };
+
+    addLocalPost(localEntry);
+
+    const { data, error } = await supabase.from('entries').insert({
+      user_id: null,
+      nombre: guestName,
+      mensaje: entryText,
+      fecha: currentDate,
+      ip,
+      franja,
+      guest: true,
+      is_private: false,
+      mood: selectedMood,
+    }).select();
+
+    if (error) {
+      throw new Error(error.message);
+    }
+
+    if (data && data[0]) {
+      sessionStorage.setItem('guestHasPosted', 'true');
+    }
+  };
+
+  const resetForm = () => {
+    setMessage('');
+    setGuidedAnswers({});
+    setObjectives([]);
+    setHabitSnapshots([]);
+    setSelectedManifestationIds([]);
+    setSelectedMood(null);
+    setParticipateInChallenge(false);
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (!message.trim()) {
+    if (!entryText.trim()) {
       setError('Por favor escribe un mensaje.');
       return;
     }
 
-    if (message.length > 300) {
-      setError('El mensaje no puede exceder los 300 caracteres.');
+    if (!fitsWhisperLength(entryText)) {
+      setError(`El mensaje no puede exceder los ${MAX_WHISPER_LENGTH} caracteres.`);
       return;
     }
 
-    if (isWeekly && objectives.length > 3) {
-      setError('La reflexión semanal puede tener máximo 3 objetivos.');
+    if (isWeekly && objectives.length > MAX_WEEKLY_OBJECTIVES) {
+      setError(`La reflexión semanal puede tener máximo ${MAX_WEEKLY_OBJECTIVES} objetivos.`);
       return;
     }
 
@@ -333,180 +567,23 @@ export default function WhisperForm() {
     setError('');
 
     try {
-      const franja: 'DIA' | 'NOCHE' | 'SEMANA' = isWeekly ? 'SEMANA' : (isDay ? 'DIA' : 'NOCHE');
+      const franja: Franja = isWeekly ? 'SEMANA' : dayFranja;
 
-      // Check if user can post
-      const canPost = await canUserPost(franja);
-      if (!canPost) {
+      if (!(await canUserPost(franja))) {
         setIsSubmitting(false);
         return;
       }
-      
-      // Get client IP with better error handling and multiple fallbacks
-      let ip = '0.0.0.0'; // Default fallback value
-      try {
-        // Primary method - use ipify API
-        const ipResponse = await fetch('https://api.ipify.org?format=json');
-        if (ipResponse.ok) {
-          const ipData = await ipResponse.json();
-          if (ipData && ipData.ip) {
-            ip = ipData.ip;
-          }
-        }
-        
-        // If primary method fails, try backup service
-        if (ip === '0.0.0.0') {
-          const backupResponse = await fetch('https://api.ip.sb/ip');
-          if (backupResponse.ok) {
-            const backupIp = await backupResponse.text();
-            if (backupIp && backupIp.trim()) {
-              ip = backupIp.trim();
-            }
-          }
-        }
-      } catch (ipErr) {
-        logger.error('Error fetching IP', { error: String(ipErr) });
-        // Continue with default IP
-      }
-      
+
+      const ip = await fetchClientIp();
+
       if (session?.user.id) {
-        const currentDate = new Date().toISOString();
-
-        const localEntry: EntryWithUser = {
-          id: `temp-${Date.now()}`,
-          user_id: session.user.id,
-          nombre: session.user.name || '',
-          mensaje: message,
-          fecha: currentDate,
-          ip,
-          franja,
-          guest: false,
-          display_id: session.user.alias || 'BSY000',
-          display_name: session.user.name || `Usuario ${session.user.alias || session.user.id}`,
-          likes_count: 0,
-          user_has_liked: false,
-          reposts_count: 0,
-          has_objectives: franja === 'DIA',
-          is_private: isPrivate,
-          mood: selectedMood,
-        };
-
-        addLocalPost(localEntry);
-
-        const objectiveTexts = objectives
-          .map(obj => obj.text.trim())
-          .filter(t => t.length > 0);
-
-        const res = await fetch('/api/posts/create', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            mensaje: message,
-            franja,
-            is_private: isPrivate,
-            objectives: objectiveTexts,
-            mood: selectedMood,
-            habitSnapshots: franja === 'NOCHE' ? habitSnapshots : [],
-          }),
-        });
-
-        if (!res.ok) {
-          const errData = await res.json();
-          throw new Error(errData.error || 'Error al guardar el susurro');
-        }
-
-        if (participateInChallenge && activeChallenge) {
-          const resData = await res.clone().json().catch(() => null);
-          const realEntryId = resData?.entry?.id;
-          if (realEntryId) {
-            fetch('/api/challenges/participate', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ challengeId: activeChallenge.id, entryId: realEntryId }),
-            }).catch(() => {});
-          }
-        }
-
-        if (franja === 'NOCHE' && selectedManifestationIds.length > 0) {
-          const resData = await res.clone().json().catch(() => null);
-          const realEntryId = resData?.entry?.id;
-          fetch('/api/manifestations/reaffirm', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              manifestationIds: selectedManifestationIds,
-              entryId: realEntryId ?? undefined,
-            }),
-          }).catch(() => {});
-        }
-
-        if (objectiveTexts.length > 0) {
-          setTimeout(() => refreshPosts(), 800);
-        }
-
-        setMemoryShownAt(Date.now());
+        await publishAsUser({ franja, ip });
       } else {
-        // Guest user
-        const guestName = sessionStorage.getItem('guestName') || 'Guest';
-        const currentDate = new Date().toISOString();
-        
-        // Create local entry to display immediately
-        const localEntry: EntryWithUser = {
-          id: `temp-${Date.now()}`, // Temporary ID until we get the real one
-          user_id: null,
-          nombre: guestName,
-          mensaje: message,
-          fecha: currentDate,
-          ip,
-          franja,
-          guest: true,
-          display_id: `${guestName} (Invitado)`,
-          display_name: guestName,
-          likes_count: 0,
-          user_has_liked: false,
-          reposts_count: 0,
-          has_objectives: franja === 'DIA',
-          is_private: false,
-          mood: selectedMood,
-        };
-
-        addLocalPost(localEntry);
-
-        const { data, error } = await supabase.from('entries').insert({
-          user_id: null,
-          nombre: guestName,
-          mensaje: message,
-          fecha: currentDate,
-          ip,
-          franja,
-          guest: true,
-          is_private: false,
-          mood: selectedMood,
-        }).select();
-        
-        if (error) {
-          throw new Error(error.message);
-        }
-        
-        if (data && data[0]) {
-          sessionStorage.setItem('guestHasPosted', 'true');
-        }
+        await publishAsGuest({ franja, ip });
       }
-      
-      // Show success toast
-      setShowToast(true);
-      setToastMessage(objectives.length > 0 
-        ? 'Susurro guardado con objetivos. Aparecerá en breve.' 
-        : 'Susurro guardado correctamente');
-      setTimeout(() => setShowToast(false), 3000); // Mostrar por más tiempo (3 segundos)
-      
-      // Clear form
-      setMessage('');
-      setObjectives([]);
-      setHabitSnapshots([]);
-      setSelectedManifestationIds([]);
-      setSelectedMood(null);
-      setParticipateInChallenge(false);
+
+      setConfirmation(objectives.length > 0 ? 'Guardado. Los objetivos aparecerán en breve.' : 'Guardado.');
+      resetForm();
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Error al guardar el susurro');
     } finally {
@@ -517,16 +594,30 @@ export default function WhisperForm() {
   const handleTextChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
     setMessage(e.target.value);
   };
-  
-  // Función para añadir un nuevo objetivo
+
+  const handleGuidedToggle = () => {
+    const next = !guidedMode;
+    setGuidedMode(next);
+    saveGuidedModePreference(next);
+  };
+
+  const handleGuidedAnswerChange = (questionId: string, lineIndex: number, value: string) => {
+    const question = GUIDED_QUESTIONS[dayFranja].find((q) => q.id === questionId);
+    if (!question) return;
+    setGuidedAnswers((prev) => {
+      const lines = [...(prev[questionId] ?? Array<string>(question.lines).fill(''))];
+      lines[lineIndex] = value;
+      return { ...prev, [questionId]: lines };
+    });
+  };
+
   const handleAddObjective = () => {
-    // Limitar a 15 objetivos máximo
-    if (objectives.length >= 15) {
-      setError('Máximo 15 objetivos permitidos');
-      setTimeout(() => setError(''), 3000);
+    if (objectives.length >= MAX_OBJECTIVES) {
+      setError(`Máximo ${MAX_OBJECTIVES} objetivos permitidos`);
+      setTimeout(() => setError(''), OBJECTIVE_ERROR_VISIBLE_MS);
       return;
     }
-    
+
     setObjectives([
       ...objectives,
       {
@@ -535,17 +626,15 @@ export default function WhisperForm() {
       }
     ]);
   };
-  
-  // Función para actualizar el texto de un objetivo
+
   const handleObjectiveTextChange = (id: string, text: string) => {
     setObjectives(
-      objectives.map(obj => 
+      objectives.map(obj =>
         obj.id === id ? { ...obj, text } : obj
       )
     );
   };
-  
-  // Función para eliminar un objetivo
+
   const handleRemoveObjective = (id: string) => {
     setObjectives(objectives.filter(obj => obj.id !== id));
   };
@@ -578,225 +667,159 @@ export default function WhisperForm() {
   };
 
   return (
-    <div 
-      className={`w-full max-w-[600px] mx-auto px-4 py-4 font-montserrat mobile-form-container ${
+    <div
+      className={`w-full max-w-[65ch] mx-auto px-4 py-4 mobile-form-container ${
         keyboardVisible ? 'keyboard-active' : ''
       }`}
       style={{
         minHeight: keyboardVisible && viewportHeight > 0 ? `${viewportHeight}px` : undefined
       }}
     >
-      {/* Toast notification */}
-      {showToast && (
-        <div
-          role="status"
-          aria-live="polite"
-          style={{ top: 'calc(env(safe-area-inset-top, 0px) + 1rem)' }}
-          className="fixed left-1/2 transform -translate-x-1/2 bg-[#4A2E1B] text-[#F5F0E1] px-6 py-3 rounded-lg shadow-lg opacity-90 z-50"
-        >
-          {toastMessage}
-        </div>
-      )}
-      
       {memoryShownAt !== null && (
         <PeakEndMemory key={memoryShownAt} onClose={() => setMemoryShownAt(null)} />
       )}
 
-      {/* Form */}
-      <div className="rounded-lg shadow-md p-6 bg-canvas transition-all duration-300">
-        <div className="flex items-center justify-between mb-6">
-          <h2 className="text-xl font-bold">
-            {isWeekly ? 'Reflexión semanal' : (isDay ? 'Establece tus objetivos diarios' : 'Reflexiona y agradece')}
-          </h2>
-          <div className="text-sm opacity-80">
-            {getCurrentTime()}
-          </div>
-        </div>
+      <div className="mb-2 flex items-center justify-between">
+        <h2 className="text-heading font-semibold">
+          {isWeekly ? 'Reflexión semanal' : (isDay ? 'Establece tus objetivos diarios' : 'Reflexiona y agradece')}
+        </h2>
+        <span className="text-meta tabular-nums text-ink/60">{getCurrentTime()}</span>
+      </div>
 
-        <div className="mb-6 flex gap-2">
+      <div className="mb-4 flex items-end justify-between border-b border-ink/10">
+        <div className="flex gap-6">
+          <PeriodTab label="Diaria" active={!isWeekly} onSelect={() => setIsWeekly(false)} />
+          <PeriodTab label="Semanal" active={isWeekly} onSelect={() => setIsWeekly(true)} />
+        </div>
+        {!isWeekly && (
           <button
             type="button"
-            onClick={() => setIsWeekly(false)}
-            className={`flex-1 px-4 py-2 rounded-lg font-medium transition-all ${
-              !isWeekly
-                ? 'bg-ink text-canvas'
-                : 'bg-ink/20 text-ink'
+            onClick={handleGuidedToggle}
+            aria-pressed={guidedMode}
+            className={`min-h-[44px] text-meta underline-offset-4 transition-colors active:opacity-60 ${
+              guidedMode ? 'font-medium text-ink underline' : 'text-ink/60 hover:text-ink'
             }`}
           >
-            Diaria
+            Modo guiado
           </button>
-          <button
-            type="button"
-            onClick={() => setIsWeekly(true)}
-            className={`flex-1 px-4 py-2 rounded-lg font-medium transition-all ${
-              isWeekly
-                ? 'bg-ink text-canvas'
-                : 'bg-ink/20 text-ink'
-            }`}
-          >
-            Semanal
-          </button>
-        </div>
+        )}
+      </div>
 
-        <form onSubmit={handleSubmit}>
-          {/* Help text moved above textarea */}
-          <label htmlFor="whisper-textarea" className="text-sm opacity-70 mb-2 block">Escribe tu whisper aqui</label>
+      <form onSubmit={handleSubmit}>
+        {guidedActive ? (
+          <GuidedFields franja={dayFranja} answers={guidedAnswers} onAnswerChange={handleGuidedAnswerChange} />
+        ) : (
+          <>
+            <label htmlFor="whisper-textarea" className="sr-only">Escribe tu whisper aquí</label>
 
-          {message.length === 0 && (
-            <PromptSuggestions
-              franja={isDay ? 'DIA' : 'NOCHE'}
-              onSelect={(text) => setMessage(text)}
-            />
-          )}
+            {message.length === 0 && (
+              <PromptSuggestions franja={dayFranja} onSelect={(text) => setMessage(text)} />
+            )}
 
-          <div className="relative mb-4">
             <textarea
               id="whisper-textarea"
               ref={textareaRef}
               value={message}
               onChange={handleTextChange}
-              placeholder={isDay ? 'Revisa tus objetivos' : 'Reflexiona y agradece'}
-              className={`w-full p-4 rounded-lg border-2 focus:outline-none focus:ring-2 resize-none transition-all duration-300 min-h-[160px] bg-field border-ink focus:ring-ink/30 font-reading ${
-                keyboardVisible ? 'max-h-[120px]' : 'max-h-[200px]'
+              placeholder={placeholder}
+              autoFocus
+              className={`w-full min-h-[200px] resize-none border-0 border-b border-ink/10 bg-transparent px-0 py-4 font-reading text-reading text-ink placeholder:text-ink/60 focus:border-ink/30 focus:outline-none focus:ring-0 rounded-none transition-colors ${
+                keyboardVisible ? 'max-h-[160px]' : 'max-h-[320px]'
               }`}
-              maxLength={300}
-              style={{
-                fontSize: '16px', // Prevent zoom on iOS
-                WebkitAppearance: 'none',
-                borderRadius: '12px'
-              }}
+              maxLength={MAX_WHISPER_LENGTH}
             />
-            
-            {/* Character counter */}
-            <div className="text-right mt-1 text-sm opacity-80">
-              {message.length}/300
-            </div>
-          </div>
-          
-          {/* Objetivos */}
-          {objectives.length > 0 && (
-            <div className="mb-4">
-              <p className="text-sm font-medium mb-2">Objetivos:</p>
-              <div className="space-y-2">
-                {objectives.map(objective => (
-                  <div 
-                    key={objective.id} 
-                    className="flex items-center gap-2 p-3 rounded-lg bg-ink/10"
-                  >
-                    <label htmlFor={`objective-${objective.id}`} className="sr-only">Objetivo</label>
-                    <input
-                      id={`objective-${objective.id}`}
-                      type="text"
-                      value={objective.text}
-                      onChange={(e) => handleObjectiveTextChange(objective.id, e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter') {
-                          e.preventDefault();
-                          handleAddObjective();
-                        }
-                      }}
-                      placeholder="Escribe tu objetivo aqui"
-                      className="flex-grow p-2 rounded-md bg-field border-ink/20 focus:border-ink border focus:outline-none"
-                    />
-                    <button 
-                      type="button"
-                      onClick={() => handleRemoveObjective(objective.id)}
-                      className="p-2 rounded-full hover:bg-danger/10 text-danger"
-                      aria-label="Eliminar objetivo"
-                    >
-                      <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
-                        <path d="M4.646 4.646a.5.5 0 0 1 .708 0L8 7.293l2.646-2.647a.5.5 0 0 1 .708.708L8.707 8l2.647 2.646a.5.5 0 0 1-.708.708L8 8.707l-2.646 2.647a.5.5 0 0 1-.708-.708L7.293 8 4.646 5.354a.5.5 0 0 1 0-.708z"/>
-                      </svg>
-                    </button>
-                  </div>
-                ))}
+          </>
+        )}
+
+        <p className="mb-4 mt-1 text-right text-meta tabular-nums text-ink/60">
+          {`${entryText.length}/${MAX_WHISPER_LENGTH}`}
+        </p>
+
+        {objectives.length > 0 && (
+          <div className="mb-4">
+            <p className="mb-1 text-meta text-ink/70">Objetivos</p>
+            {objectives.map(objective => (
+              <div key={objective.id} className="flex items-center gap-2 border-b border-ink/10">
+                <label htmlFor={`objective-${objective.id}`} className="sr-only">Objetivo</label>
+                <input
+                  id={`objective-${objective.id}`}
+                  type="text"
+                  value={objective.text}
+                  onChange={(e) => handleObjectiveTextChange(objective.id, e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      handleAddObjective();
+                    }
+                  }}
+                  placeholder="Escribe tu objetivo aquí"
+                  className="flex-grow border-0 bg-transparent px-0 py-3 font-reading text-reading text-ink placeholder:text-ink/60 focus:outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={() => handleRemoveObjective(objective.id)}
+                  className="flex min-h-[44px] min-w-[44px] items-center justify-center text-ink/60 transition-opacity hover:text-ink active:opacity-60"
+                  aria-label="Eliminar objetivo"
+                >
+                  <X className="h-[18px] w-[18px]" strokeWidth={1.5} />
+                </button>
               </div>
-            </div>
-          )}
-          
-          <MoodSelector
-            selected={selectedMood}
-            onChange={setSelectedMood}
+            ))}
+          </div>
+        )}
+
+        {isDay && (
+          <button
+            type="button"
+            onClick={handleAddObjective}
+            className="mb-4 flex min-h-[44px] items-center gap-2 text-meta text-ink/70 transition-opacity hover:text-ink active:opacity-60"
+            aria-label="Añadir objetivo"
+          >
+            <Plus className="h-[18px] w-[18px]" strokeWidth={1.5} />
+            Añadir objetivo
+          </button>
+        )}
+
+        <button
+          type="button"
+          onClick={() => setOptionsOpen((open) => !open)}
+          aria-expanded={optionsOpen}
+          aria-controls="whisper-more-options"
+          className="mb-2 flex min-h-[44px] items-center gap-1 text-meta text-ink/70 transition-opacity hover:text-ink active:opacity-60"
+        >
+          Más opciones
+          <ChevronDown
+            className={`h-[18px] w-[18px] transition-transform duration-200 ${optionsOpen ? 'rotate-180' : ''}`}
+            strokeWidth={1.5}
+            aria-hidden="true"
           />
+        </button>
+
+        <div id="whisper-more-options" className={optionsOpen ? 'mb-4' : 'hidden'}>
+          <MoodSelector selected={selectedMood} onChange={setSelectedMood} />
 
           {isWeekly && session?.user?.id && (
-            <div className="mb-4">
-              {loadingWeeklyObjectives ? (
-                <div className="p-3 bg-[#F5F0E1]/10 rounded-lg text-[#F5F0E1] text-sm">
-                  Cargando objetivos de la semana anterior...
-                </div>
-              ) : weeklyObjectives.length > 0 ? (
-                <div className="space-y-2">
-                  <p className="text-sm font-medium mb-2">Objetivos de la semana anterior:</p>
-                  {weeklyObjectives.map(objective => (
-                    <label
-                      key={objective.id}
-                      className={`flex items-center gap-3 p-3 rounded-lg cursor-pointer transition-all ${
-                        objective.done
-                          ? 'bg-success/20 border border-success/40'
-                          : 'border bg-ink/10 border-ink/20'
-                      }`}
-                    >
-                      <input
-                        type="checkbox"
-                        checked={objective.done}
-                        disabled
-                        className="w-4 h-4 cursor-pointer"
-                      />
-                      <span className={`flex-grow text-sm ${
-                        objective.done ? 'line-through opacity-60' : ''
-                      }`}>
-                        {objective.text}
-                      </span>
-                    </label>
-                  ))}
-                </div>
-              ) : (
-                <div className="p-3 rounded-lg text-sm bg-ink/10 text-ink">
-                  No tenías objetivos semanales la semana anterior
-                </div>
-              )}
-            </div>
+            loadingWeeklyObjectives ? (
+              <p className="mb-4 text-meta text-ink/60">Cargando objetivos de la semana anterior...</p>
+            ) : weeklyObjectives.length > 0 ? (
+              <ObjectiveChecklist title="Objetivos de la semana anterior" objectives={weeklyObjectives} />
+            ) : (
+              <p className="mb-4 text-meta text-ink/60">No tenías objetivos semanales la semana anterior</p>
+            )
           )}
 
           {!isWeekly && !isDay && session?.user?.id && (
-            <div className="mb-4">
-              {loadingDailyObjectives ? (
-                <div className="p-3 bg-[#F5F0E1]/10 rounded-lg text-[#F5F0E1] text-sm">
-                  Cargando objetivos de hoy...
-                </div>
-              ) : dailyObjectives.length > 0 ? (
-                <div className="space-y-2">
-                  <p className="text-sm font-medium mb-2">Objetivos de hoy:</p>
-                  {dailyObjectives.map(objective => (
-                    <label
-                      key={objective.id}
-                      className={`flex items-center gap-3 p-3 rounded-lg cursor-pointer transition-all ${
-                        objective.done
-                          ? 'bg-success/20 border border-success/40'
-                          : 'bg-[#F5F0E1]/10 border border-[#F5F0E1]/20'
-                      }`}
-                    >
-                      <input
-                        type="checkbox"
-                        checked={objective.done}
-                        onChange={(e) => handleToggleDailyObjective(objective.id, e.target.checked)}
-                        className="w-4 h-4 cursor-pointer"
-                      />
-                      <span className={`flex-grow text-sm ${
-                        objective.done ? 'line-through opacity-60' : ''
-                      }`}>
-                        {objective.text}
-                      </span>
-                    </label>
-                  ))}
-                </div>
-              ) : (
-                <div className="p-3 bg-[#F5F0E1]/10 rounded-lg text-[#F5F0E1] text-sm">
-                  No estableciste objetivos para hoy por la mañana
-                </div>
-              )}
-            </div>
+            loadingDailyObjectives ? (
+              <p className="mb-4 text-meta text-ink/60">Cargando objetivos de hoy...</p>
+            ) : dailyObjectives.length > 0 ? (
+              <ObjectiveChecklist
+                title="Objetivos de hoy"
+                objectives={dailyObjectives}
+                onToggle={handleToggleDailyObjective}
+              />
+            ) : (
+              <p className="mb-4 text-meta text-ink/60">No estableciste objetivos para hoy por la mañana</p>
+            )
           )}
 
           {!isDay && session?.user?.id && (
@@ -816,86 +839,52 @@ export default function WhisperForm() {
           )}
 
           {activeChallenge && session?.user && (
-            <div className="mb-4">
-              <ChallengeToggle
-                challenge={activeChallenge}
-                checked={participateInChallenge}
-                onChange={setParticipateInChallenge}
-              />
-            </div>
+            <ChallengeToggle
+              challenge={activeChallenge}
+              checked={participateInChallenge}
+              onChange={setParticipateInChallenge}
+            />
           )}
+        </div>
 
-          {error && (
-            <div role="alert" className="mb-4 p-3 bg-danger/10 text-danger rounded-lg">
-              {error}
-            </div>
-          )}
-
-          {/* Opción de post privado - solo visible para usuarios registrados */}
-          {session?.user && (
-            <div className="flex items-center gap-2 mb-4">
-              <input
-                type="checkbox"
-                id="isPrivate"
-                checked={isPrivate}
-                onChange={(e) => setIsPrivate(e.target.checked)}
-                className="w-4 h-4 cursor-pointer"
-              />
-              <label htmlFor="isPrivate" className="text-sm cursor-pointer flex items-center gap-1">
-                Este susurro es solo para mí
-                {isPrivate ? (
-                  <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" viewBox="0 0 16 16">
-                    <path d="M8 1a2 2 0 0 1 2 2v4H6V3a2 2 0 0 1 2-2zm3 6V3a3 3 0 0 0-6 0v4a2 2 0 0 0-2 2v5a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2z"/>
-                  </svg>
-                ) : (
-                  <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" viewBox="0 0 16 16">
-                    <path d="M11 1a2 2 0 0 0-2 2v4a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h5V3a3 3 0 0 1 6 0v4a.5.5 0 0 1-1 0V3a2 2 0 0 0-2-2z"/>
-                  </svg>
-                )}
-              </label>
-            </div>
-          )}
-          
-          {/* Botones de acción */}
-          <div className="flex flex-col gap-3">
-            {/* Botón de añadir objetivo - solo visible en franja DIA */}
-            {isDay && (
-              <button
-                type="button"
-                onClick={handleAddObjective}
-                className="py-3 px-6 font-medium rounded-lg transition-all duration-300 flex items-center justify-center gap-2 bg-ink/10 text-ink hover:bg-ink/20"
-                aria-label="Añadir objetivo"
-              >
-                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
-                  <path d="M8 4a.5.5 0 0 1 .5.5v3h3a.5.5 0 0 1 0 1h-3v3a.5.5 0 0 1-1 0v-3h-3a.5.5 0 0 1 0-1h3v-3A.5.5 0 0 1 8 4z"/>
-                </svg>
-                Añadir objetivo
-              </button>
-            )}
-            
-            {/* Botón de susurrar */}
-            <button
-              type="submit"
-              disabled={isSubmitting || message.trim().length === 0 || message.length > 300}
-              className={`w-full py-4 px-6 font-bold rounded-lg transition-all duration-300 flex items-center justify-center gap-2 ${
-                message.trim().length === 0 || message.length > 300
-                  ? 'opacity-50 cursor-not-allowed' 
-                  : 'hover:shadow-md active:scale-[0.98]'
-              } bg-ink text-canvas`}
-              aria-label="Guardar susurro"
-            >
-              {isSubmitting ? 'Guardando...' : (
-                <>
-                  Susurrar
-                  <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor" viewBox="0 0 16 16">
-                    <path d="M12.854.146a.5.5 0 0 0-.707 0L10.5 1.793 14.207 5.5l1.647-1.646a.5.5 0 0 0 0-.708l-3-3zm.646 6.061L9.793 2.5 3.293 9H3.5a.5.5 0 0 1 .5.5v.5h.5a.5.5 0 0 1 .5.5v.5h.5a.5.5 0 0 1 .5.5v.5h.5a.5.5 0 0 1 .5.5v.207l6.5-6.5zm-7.468 7.468A.5.5 0 0 1 6 13.5V13h-.5a.5.5 0 0 1-.5-.5V12h-.5a.5.5 0 0 1-.5-.5V11h-.5a.5.5 0 0 1-.5-.5V10h-.5a.499.499 0 0 1-.175-.032l-.179.178a.5.5 0 0 0-.11.168l-2 5a.5.5 0 0 0 .65.65l5-2a.5.5 0 0 0 .168-.11l.178-.178z"/>
-                  </svg>
-                </>
-              )}
-            </button>
+        {session?.user && (
+          <div className="mb-4 flex min-h-[44px] items-center gap-3">
+            <input
+              type="checkbox"
+              id="isPrivate"
+              checked={isPrivate}
+              onChange={(e) => setIsPrivate(e.target.checked)}
+              className="h-4 w-4 cursor-pointer accent-ink"
+            />
+            <label htmlFor="isPrivate" className="cursor-pointer text-meta text-ink/70">
+              Este susurro es solo para mí
+            </label>
           </div>
-        </form>
-      </div>
+        )}
+
+        {error && (
+          <p role="alert" className="mb-4 flex items-start gap-2 text-meta font-medium text-ink">
+            <CircleAlert className="mt-0.5 h-[18px] w-[18px] flex-shrink-0" strokeWidth={1.5} aria-hidden="true" />
+            {error}
+          </p>
+        )}
+
+        {confirmation && (
+          <p role="status" aria-live="polite" className="mb-4 flex items-center gap-2 text-meta font-medium text-ink">
+            <Check className="h-[18px] w-[18px] flex-shrink-0" strokeWidth={1.5} aria-hidden="true" />
+            {confirmation}
+          </p>
+        )}
+
+        <button
+          type="submit"
+          disabled={!canSubmit}
+          className="min-h-[48px] w-full rounded-lg bg-ink px-6 py-3 font-medium text-canvas transition-opacity active:opacity-60 disabled:cursor-not-allowed disabled:opacity-40"
+          aria-label="Guardar susurro"
+        >
+          {isSubmitting ? 'Guardando...' : 'Susurrar'}
+        </button>
+      </form>
 
       <ManifestationCelebrationModal
         isOpen={celebrationManifestation !== null}
@@ -908,4 +897,4 @@ export default function WhisperForm() {
       />
     </div>
   );
-} 
+}

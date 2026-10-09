@@ -154,17 +154,17 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   // Generate colors based on actual theme
   const isDay = actualTheme === 'day';
   const colors = {
-    primary: isDay ? 'var(--day-accent)' : 'var(--night-accent)',
-    secondary: isDay ? 'var(--day-bg)' : 'var(--night-bg)',
-    background: isDay ? 'var(--day-bg)' : 'var(--night-bg)',
-    text: isDay ? 'var(--day-accent)' : 'var(--night-accent)',
-    formBg: isDay ? 'var(--day-bg)' : 'var(--night-bg)',
-    inputBg: isDay ? '#FFFFFF' : '#382723',
-    inputBorder: isDay ? 'var(--day-accent)' : 'var(--night-accent)',
-    tabActive: isDay ? 'var(--day-accent)' : 'var(--night-accent)',
-    tabInactive: isDay ? 'var(--day-bg)' : 'var(--night-bg)',
-    buttonHover: 'rgb(var(--ink-rgb))',
-    divider: isDay ? 'rgba(74, 46, 27, 0.2)' : 'rgba(245, 240, 225, 0.2)',
+    primary: 'rgb(var(--ink-rgb))',
+    secondary: 'rgb(var(--canvas-rgb))',
+    background: 'rgb(var(--canvas-rgb))',
+    text: 'rgb(var(--ink-rgb))',
+    formBg: 'rgb(var(--canvas-rgb))',
+    inputBg: 'rgb(var(--field-rgb))',
+    inputBorder: 'rgb(var(--ink-rgb))',
+    tabActive: 'rgb(var(--ink-rgb))',
+    tabInactive: 'rgb(var(--canvas-rgb))',
+    buttonHover: 'rgb(var(--ink-hover-rgb))',
+    divider: 'rgb(var(--ink-rgb) / 0.1)',
   };
 
   // Don't render until mounted to avoid hydration issues

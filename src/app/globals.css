@@ -10,14 +10,6 @@ html.day-theme {
   --ink-rgb: 20 20 20;
   --ink-hover-rgb: 0 0 0;
   --field-rgb: 255 255 255;
-  /* Monochrome: legacy semantic colors resolve to ink until their usages are removed. */
-  --danger-rgb: 20 20 20;
-  --danger-solid-rgb: 20 20 20;
-  --success-rgb: 20 20 20;
-  --success-solid-rgb: 20 20 20;
-  --accent-rgb: 20 20 20;
-  --shadow-soft: none;
-  --shadow-lift: none;
   --shadow-sheet: 0 -8px 32px rgb(0 0 0 / 0.08);
   --tint-ink: brightness(0) invert(8%);
   --tint-canvas: brightness(0) invert(98%);
@@ -28,13 +20,6 @@ html.night-theme {
   --ink-rgb: 230 230 230;
   --ink-hover-rgb: 255 255 255;
   --field-rgb: 23 23 23;
-  --danger-rgb: 230 230 230;
-  --danger-solid-rgb: 230 230 230;
-  --success-rgb: 230 230 230;
-  --success-solid-rgb: 230 230 230;
-  --accent-rgb: 230 230 230;
-  --shadow-soft: none;
-  --shadow-lift: none;
   --shadow-sheet: 0 -8px 32px rgb(0 0 0 / 0.6);
   --tint-ink: brightness(0) invert(90%);
   --tint-canvas: brightness(0) invert(4%);
@@ -71,6 +56,7 @@ p {
 html,
 body {
   overflow-x: hidden;
+  overflow-x: clip;
   max-width: 100vw;
   background-color: var(--app-bg);
 }
@@ -138,9 +124,7 @@ select {
   textarea {
     resize: none;
     -webkit-appearance: none;
-    border-radius: 12px;
-    font-size: 16px !important;
-    line-height: 1.5;
+    font-size: max(16px, 1em);
     -webkit-tap-highlight-color: transparent;
   }
   
@@ -154,20 +138,13 @@ select {
   textarea:focus {
     transform: translateZ(0);
     -webkit-transform: translateZ(0);
-    outline: none !important;
-    box-shadow: 0 0 0 2px currentColor;
   }
 }
 
-/* Enhanced touch feedback */
+/* Touch feedback: opacity only, never scale. */
 button, .btn {
   -webkit-tap-highlight-color: transparent;
   touch-action: manipulation;
-  transition: transform 0.1s ease-out, box-shadow 0.1s ease-out;
-}
-
-button:active, .btn:active {
-  transform: scale(0.98);
 }
 
 /* Smooth scrolling enhancements */
@@ -236,109 +213,56 @@ button:active, .btn:active {
   right: 0;
 }
 
-/* Day/Night Mode Transitions */
-.bg-day-bg {
-  background-color: var(--day-bg);
-  transition: background-color 0.5s ease;
-}
-
-.bg-night-bg {
-  background-color: var(--night-bg);
-  transition: background-color 0.5s ease;
-}
-
-.text-day-accent {
-  color: var(--day-accent);
-  transition: color 0.5s ease;
-}
-
-.text-night-accent {
-  color: var(--night-accent);
-  transition: color 0.5s ease;
-}
-
-.text-prompt {
-  color: var(--prompt);
-}
-
-/* Animations */
 @keyframes fadeIn {
   from { opacity: 0; }
   to { opacity: 1; }
 }
 
 @keyframes fadeInOut {
-  0% { opacity: 0; transform: translateY(-10px); }
-  10% { opacity: 1; transform: translateY(0); }
-  90% { opacity: 1; transform: translateY(0); }
-  100% { opacity: 0; transform: translateY(-10px); }
+  0% { opacity: 0; }
+  10% { opacity: 1; }
+  90% { opacity: 1; }
+  100% { opacity: 0; }
 }
 
-@keyframes pulse {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.5; }
+/* Single list-entry motion: fade + 4px rise, 160ms, once. */
+@keyframes riseIn {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
 .animate-fade-in {
-  animation: fadeIn 0.5s ease-in-out;
+  animation: fadeIn 160ms ease-out;
 }
 
 .animate-fade-in-out {
   animation: fadeInOut 3s ease-in-out;
 }
 
-.animate-pulse {
-  animation: pulse 1.5s ease-in-out infinite;
+.animate-rise-in {
+  animation: riseIn 160ms ease-out both;
 }
 
-/* Card Styles */
 .card {
-  border-radius: 0.25rem;
-  overflow: hidden;
-  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-  background-color: white;
-  transition: transform 0.2s, box-shadow 0.2s;
+  border-radius: 0.5rem;
+  border: 1px solid rgb(var(--ink-rgb) / 0.1);
+  background-color: rgb(var(--field-rgb));
 }
 
-.card:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 6px 12px rgba(0, 0, 0, 0.15);
-}
-
-/* Button Styles */
-.btn {
-  padding: 0.5rem 1rem;
-  border-radius: 0.25rem;
-  font-weight: 500;
-  transition: all 0.2s;
-}
-
-.btn:hover {
-  opacity: 0.9;
-  transform: translateY(-1px);
-}
-
-.btn:active {
-  transform: translateY(0);
-}
-
-/* Toast notification */
 .toast {
   position: fixed;
   top: calc(env(safe-area-inset-top, 0px) + 1rem);
   left: 50%;
   transform: translateX(-50%);
-  background-color: var(--day-accent);
-  color: var(--day-bg);
-  padding: 0.75rem 1.5rem;
-  border-radius: 0.5rem;
-  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-  opacity: 0.9;
+  background-color: rgb(var(--ink-rgb));
+  color: rgb(var(--canvas-rgb));
+  padding: 0.625rem 1.25rem;
+  border-radius: 9999px;
+  font-size: 0.875rem;
   z-index: 50;
-  animation: fadeInOut 1s ease-in-out;
+  animation: fadeInOut 2s ease-in-out;
 }
 
-/* Responsive Adjustments */
 @media (max-width: 640px) {
   .container {
     padding-left: 1rem;
@@ -346,7 +270,6 @@ button:active, .btn:active {
   }
 }
 
-/* Safe Area Support */
 @supports (padding: env(safe-area-inset-top)) {
   .pt-safe {
     padding-top: env(safe-area-inset-top);
@@ -365,7 +288,6 @@ button:active, .btn:active {
   }
 }
 
-/* Fallback for non-supporting browsers */
 .pt-safe {
   padding-top: 0;
 }
@@ -382,330 +304,27 @@ button:active, .btn:active {
   padding-bottom: 0.5rem;
 }
 
-/* Additional contrast improvements */
-.text-gray-500 {
-  color: rgba(74, 46, 27, 0.65);
-}
-
-.text-gray-600 {
-  color: rgba(74, 46, 27, 0.75);
-}
-
-/* Modal overlay for delete confirmation */
 .modal-overlay {
   position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background-color: rgba(0, 0, 0, 0.5);
+  inset: 0;
+  background-color: rgb(0 0 0 / 0.4);
   z-index: 40;
   display: flex;
   justify-content: center;
   align-items: center;
 }
 
-/* Modern UI adjustments */
-.shadow-modern {
-  box-shadow: 0 4px 20px rgba(59, 31, 26, 0.1);
-}
-
-.hover-lift {
-  transition: transform 0.2s ease;
-}
-
-.hover-lift:hover {
-  transform: translateY(-2px);
-}
-
-/* Landing page animations */
-@keyframes fadeInUp {
-  from {
-    opacity: 0;
-    transform: translateY(30px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes fadeInDown {
-  from {
-    opacity: 0;
-    transform: translateY(-30px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes fadeInLeft {
-  from {
-    opacity: 0;
-    transform: translateX(-30px);
-  }
-  to {
-    opacity: 1;
-    transform: translateX(0);
-  }
-}
-
-@keyframes fadeInRight {
-  from {
-    opacity: 0;
-    transform: translateX(30px);
-  }
-  to {
-    opacity: 1;
-    transform: translateX(0);
-  }
-}
-
-@keyframes scaleIn {
-  from {
-    opacity: 0;
-    transform: scale(0.8);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1);
-  }
-}
-
-@keyframes float {
-  0%, 100% {
-    transform: translateY(0px);
-  }
-  50% {
-    transform: translateY(-20px);
-  }
-}
-
-@keyframes float-delayed {
-  0%, 100% {
-    transform: translateY(0px);
-  }
-  50% {
-    transform: translateY(-15px);
-  }
-}
-
-@keyframes float-slow {
-  0%, 100% {
-    transform: translateY(0px);
-  }
-  50% {
-    transform: translateY(-10px);
-  }
-}
-
-@keyframes pulse-glow {
-  0%, 100% {
-    box-shadow: 0 0 20px rgba(251, 191, 36, 0.4);
-  }
-  50% {
-    box-shadow: 0 0 40px rgba(251, 191, 36, 0.8);
-  }
-}
-
-/* Animation classes */
-.animate-fade-in-up {
-  animation: fadeInUp 0.8s ease-out forwards;
-}
-
-.animate-fade-in-down {
-  animation: fadeInDown 0.8s ease-out forwards;
-}
-
-.animate-fade-in-left {
-  animation: fadeInLeft 0.8s ease-out forwards;
-}
-
-.animate-fade-in-right {
-  animation: fadeInRight 0.8s ease-out forwards;
-}
-
-.animate-scale-in {
-  animation: scaleIn 0.8s ease-out forwards;
-}
-
-.animate-float {
-  animation: float 6s ease-in-out infinite;
-}
-
-.animate-float-delayed {
-  animation: float-delayed 8s ease-in-out infinite;
-  animation-delay: 2s;
-}
-
-.animate-float-slow {
-  animation: float-slow 10s ease-in-out infinite;
-  animation-delay: 4s;
-}
-
-.animate-pulse-glow {
-  animation: pulse-glow 2s ease-in-out infinite;
-}
-
-/* Staggered animations for children */
-.stagger-animation > * {
-  opacity: 0;
-  animation: fadeInUp 0.6s ease-out forwards;
-}
-
-.stagger-animation > *:nth-child(1) { animation-delay: 0.1s; }
-.stagger-animation > *:nth-child(2) { animation-delay: 0.2s; }
-.stagger-animation > *:nth-child(3) { animation-delay: 0.3s; }
-.stagger-animation > *:nth-child(4) { animation-delay: 0.4s; }
-.stagger-animation > *:nth-child(5) { animation-delay: 0.5s; }
-.stagger-animation > *:nth-child(6) { animation-delay: 0.6s; }
-
-/* Enhanced button hover effects */
 .btn-landing {
-  position: relative;
-  overflow: hidden;
-  transition: all 0.3s ease;
+  transition: background-color 150ms ease, color 150ms ease, opacity 150ms ease;
 }
 
-.btn-landing::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: -100%;
-  width: 100%;
-  height: 100%;
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
-  transition: left 0.5s;
+.btn-landing:hover {
+  opacity: 0.85;
 }
 
-.btn-landing:hover::before {
-  left: 100%;
-}
-
-/* Fix for border buttons that should not turn white on hover */
-.btn-landing.border-button {
-  transition: all 0.3s ease;
-}
-
-.btn-landing.border-button:hover {
-  background: rgb(var(--ink-rgb));
-  color: rgb(var(--canvas-rgb));
-  border-color: transparent;
-  transform: scale(1.05);
-}
-
-/* Ensure gradient buttons maintain their appearance */
-.btn-landing.gradient-button:hover {
-  transform: scale(1.05);
-  box-shadow: var(--shadow-lift);
-}
-
-/* Glass morphism effect */
-.glass {
-  background: rgba(255, 255, 255, 0.1);
-  backdrop-filter: blur(10px);
-  border: 1px solid rgba(255, 255, 255, 0.2);
-}
-
-/* Responsive grid improvements */
-.feature-grid {
-  display: grid;
-  gap: 2rem;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-}
-
-/* Enhanced focus states for accessibility */
 .btn-landing:focus-visible {
   outline: 3px solid currentColor;
   outline-offset: 2px;
-  transform: scale(1.05);
-}
-
-/* Dark mode adjustments for landing page */
-@media (prefers-color-scheme: dark) {
-  .glass {
-    background: rgba(0, 0, 0, 0.2);
-    border: 1px solid rgba(255, 255, 255, 0.1);
-  }
-}
-
-/* Kept animations: fadeInUp, fadeInDown, fadeInLeft, fadeInRight, scaleIn, float variants, pulse-glow */
-
-/* Enhanced hover effects for cards */
-.card-hover {
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-.card-hover:hover {
-  transform: translateY(-8px) scale(1.02);
-  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
-}
-
-
-/* Enhanced button animations */
-.btn-enhanced {
-  position: relative;
-  overflow: hidden;
-  transition: all 0.3s ease;
-}
-
-.btn-enhanced::before {
-  content: '';
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 0;
-  height: 0;
-  background: rgba(255, 255, 255, 0.2);
-  border-radius: 50%;
-  transform: translate(-50%, -50%);
-  transition: width 0.6s, height 0.6s;
-}
-
-.btn-enhanced:hover::before {
-  width: 300px;
-  height: 300px;
-}
-
-/* Scroll-triggered animations */
-.scroll-animate {
-  opacity: 0;
-  transform: translateY(30px);
-  transition: all 0.8s ease;
-}
-
-.scroll-animate.animate-in {
-  opacity: 1;
-  transform: translateY(0);
-}
-
-/* Enhanced focus states */
-.focus-enhanced:focus-visible {
-  outline: 3px solid currentColor;
-  outline-offset: 4px;
-  transform: scale(1.02);
-}
-
-/* Responsive improvements */
-@media (max-width: 768px) {
-  .feature-grid {
-    grid-template-columns: 1fr;
-  }
-  
-  .stagger-animation > * {
-    animation-delay: 0.1s !important;
-  }
-}
-
-/* Performance optimizations */
-.will-change-transform {
-  will-change: transform;
-}
-
-.will-change-opacity {
-  will-change: opacity;
 }
 
 /* Theme transitions scoped to relevant elements only */
@@ -715,5 +334,10 @@ section,
 header,
 footer,
 nav {
-  transition: background-color 0.3s ease, color 0.3s ease;
+  transition: background-color 200ms ease, color 200ms ease;
+}
+
+/* Long-form text never touches the screen edges or runs wider than a book line. */
+.measure {
+  max-width: 65ch;
 }

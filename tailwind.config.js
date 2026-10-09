@@ -1,5 +1,8 @@
 /** @type {import('tailwindcss').Config} */
 module.exports = {
+  future: {
+    hoverOnlyWhenSupported: true,
+  },
   content: [
     './src/pages/**/*.{js,ts,jsx,tsx,mdx}',
     './src/components/**/*.{js,ts,jsx,tsx,mdx}',
@@ -36,20 +39,14 @@ module.exports = {
         ink: 'rgb(var(--ink-rgb) / <alpha-value>)',
         'ink-hover': 'rgb(var(--ink-hover-rgb) / <alpha-value>)',
         field: 'rgb(var(--field-rgb) / <alpha-value>)',
-        danger: 'rgb(var(--danger-rgb) / <alpha-value>)',
-        'danger-solid': 'rgb(var(--danger-solid-rgb) / <alpha-value>)',
-        success: 'rgb(var(--success-rgb) / <alpha-value>)',
-        'success-solid': 'rgb(var(--success-solid-rgb) / <alpha-value>)',
-        accent: 'rgb(var(--accent-rgb) / <alpha-value>)',
       },
       boxShadow: {
-        soft: 'var(--shadow-soft)',
-        lift: 'var(--shadow-lift)',
         sheet: 'var(--shadow-sheet)',
       },
       animation: {
-        'fade-in': 'fadeIn 0.5s ease-in-out',
+        'fade-in': 'fadeIn 160ms ease-out',
         'fade-in-out': 'fadeInOut 3s ease-in-out',
+        'rise-in': 'riseIn 160ms ease-out both',
         'pulse': 'pulse 1.5s ease-in-out infinite',
       },
       keyframes: {
@@ -58,10 +55,14 @@ module.exports = {
           '100%': { opacity: '1' },
         },
         fadeInOut: {
-          '0%': { opacity: '0', transform: 'translateY(-10px)' },
-          '10%': { opacity: '1', transform: 'translateY(0)' },
-          '90%': { opacity: '1', transform: 'translateY(0)' },
-          '100%': { opacity: '0', transform: 'translateY(-10px)' },
+          '0%': { opacity: '0' },
+          '10%': { opacity: '1' },
+          '90%': { opacity: '1' },
+          '100%': { opacity: '0' },
+        },
+        riseIn: {
+          '0%': { opacity: '0', transform: 'translateY(4px)' },
+          '100%': { opacity: '1', transform: 'translateY(0)' },
         },
         pulse: {
           '0%, 100%': { opacity: '1' },

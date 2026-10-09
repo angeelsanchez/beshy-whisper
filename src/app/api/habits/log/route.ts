@@ -61,13 +61,13 @@ function detectMilestone(
     return { type: '21_reps', message: '21 repeticiones completadas' };
   }
   if (previousTotalReps < 66 && totalReps >= 66) {
-    return { type: '66_reps', message: '¡66 repeticiones! Este hábito ya es parte de ti' };
+    return { type: '66_reps', message: '66 repeticiones. Este hábito ya es parte de ti' };
   }
   if (previousRetomaCount === 0 && retomaCount >= 1) {
-    return { type: 'first_retoma', message: '¡Has retomado un hábito, sigue así!' };
+    return { type: 'first_retoma', message: 'Has retomado un hábito' };
   }
   if (previousRetomaCount < 3 && retomaCount >= 3) {
-    return { type: '3_retomas', message: '3 retomas exitosas. Tu resiliencia es admirable' };
+    return { type: '3_retomas', message: '3 retomas completadas' };
   }
   return null;
 }

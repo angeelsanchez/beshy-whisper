@@ -498,3 +498,10 @@ Todo en STG (`main` del checkout de STG, DB aislada `ptrngcpsdyxdgcmkkruu`). 148
    por afiliado (se guarda en `referral_codes.stripe_promotion_code_id`).
 2. Gestor: base de la comisión (con o sin fees), retención IRPF y modelos 111/190 para afiliados.
 3. Para PROD (Fase 7): aplicar también `20260923000001-3`.
+
+## 15. Stripe en modo test configurado y ciclo de pago verificado (2026-10-09)
+
+- **Hecho**: cuenta Stripe (entorno de prueba, ES, EUR). Productos Plus/Pro con 3 precios cada uno (IVA incluido, lookup keys `plus_monthly`…`pro_annual`, `metadata.plan_code` en producto y precio), IDs guardados en `plans` de STG. Webhook `we_…` → `https://staging.whisper.beshy.es/api/webhooks/stripe` con los 7 eventos que maneja la ruta. Portal de cliente: cambio de plan con prorrateo, baja al final del periodo con motivo, método de pago, facturas, enlaces legales. Métodos de pago activos: tarjeta, Apple Pay, Google Pay, Link, PayPal, SEPA, Bizum, Revolut Pay, Amazon Pay, Klarna y otros que Stripe ofrece por defecto. `STRIPE_SECRET_KEY`/`STRIPE_WEBHOOK_SECRET` en `.env.local` de STG.
+- **Bug corregido** (`72dce7a`): el webhook decidía el plan con `subscription.metadata.plan_code`, que el portal nunca actualiza (un cambio Plus→Pro se quedaba en Plus) y, si faltaba, concedía Pro. Ahora `src/lib/billing-plans.ts` lo deduce del precio (metadata del precio → tabla `plans` → metadata de la suscripción) y, si no puede, no concede plan de pago.
+- **Verificado de extremo a extremo con un usuario de prueba** (`stripe-test@beshy.es`, solo en STG): login real → `/api/billing/checkout` devuelve URL de Stripe Checkout → suscripción Plus activa en DB → cambio a Pro reflejado (con la metadata aún en "plus") → baja al final del periodo → reembolso (`charge.refunded`) → cancelación → la sesión vuelve a `free`. 6 eventos procesados, 0 errores.
+- **Pendiente**: el pago en la página alojada de Stripe se probó vía API, no desde un navegador. Stripe Tax no está activado en el checkout (`automatic_tax`); decidir con el gestor junto con Managed Payments. **Rotar la clave `sk_test_` antes de producción** (se pasó por chat).

@@ -2,12 +2,12 @@
 name: BESHY Whisper
 description: Diario con hábitos y comunidad en modo "No Dopamine". Blanco y negro tipo e-reader, cero ruido visual.
 colors:
-  day-canvas: "#FAFAFA"
-  day-ink: "#141414"
+  day-canvas: "#ECECEC"
+  day-ink: "#121212"
   day-field: "#FFFFFF"
-  night-canvas: "#0A0A0A"
-  night-ink: "#E6E6E6"
-  night-field: "#171717"
+  night-canvas: "#202020"
+  night-ink: "#ECECEC"
+  night-field: "#2C2C2C"
   pure-black: "#000000"
   pure-white: "#FFFFFF"
 typography:
@@ -56,13 +56,13 @@ components:
 
 ## Overview
 
-Un libro electrónico, no una red social. Dos temas monocromos que siguen el ritmo del día: **día** ("papel": `#FAFAFA` con tinta `#141414`) y **noche** ("luces apagadas": `#0A0A0A` con tinta `#E6E6E6`). Sin colores de marca, de estado ni de categoría. La identidad es tipográfica (Geist para la interfaz, Literata para lo que escribe el usuario) y el logo W en tinta.
+Un libro electrónico, no una red social. Gris, negro y blanco: el gris es la marca. **Día**: mesa gris `#ECECEC`, páginas blancas `#FFFFFF` y tinta `#121212`. **Noche**: carbón `#202020` (no negro profundo, apto para todos los públicos), superficies `#2C2C2C` y tinta `#ECECEC`. El contenido (whispers, hábitos, escritura, bandeja) va en hojas `bg-field rounded-xl` sobre el fondo gris; la navegación y las cabeceras son `bg-field/90` con blur. Sin colores de marca, de estado ni de categoría. La identidad es tipográfica (Geist para la interfaz, Literata para lo que escribe el usuario) y el logo W en tinta.
 
 ## Colors
 
 - Tokens como canales RGB en `globals.css` (`--ink-rgb`, `--canvas-rgb`, `--field-rgb`, `--ink-hover-rgb`), expuestos en Tailwind como `ink`, `canvas`, `field` e `ink-hover` con soporte de opacidad.
 - **Escala de texto**: `text-ink` (principal), `text-ink/70` (secundario), `text-ink/60` (metadatos, el mínimo para texto legible, ≥4,7:1). `/40` solo para elementos decorativos o deshabilitados.
-- **Superficies**: separadores `border-ink/10`; rellenos sutiles `bg-ink/5`; hojas y modales `bg-field`.
+- **Superficies**: hojas de contenido `bg-field rounded-xl` sobre `canvas` gris; separadores `border-ink/10`; rellenos sutiles `bg-ink/5`.
 - **Estados sin color**: error = icono `CircleAlert` + texto `font-medium`; éxito = `Check` + texto; destructivo = botón con borde y confirmación.
 - **Imágenes** de interfaz en escala de grises (`img:not([data-color])`). La foto propia al editar el perfil conserva el color.
 - Los colores de hábito/iniciativa se guardan en BD pero no se pintan.

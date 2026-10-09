@@ -78,9 +78,7 @@ export default function MessagesPage(): React.ReactElement {
   if (status === 'loading') {
     return (
       <div
-        className={`min-h-screen flex items-center justify-center ${
-          isDay ? 'bg-[#F5F0E1]' : 'bg-[#2D1E1A]'
-        }`}
+        className="min-h-screen flex items-center justify-center bg-canvas"
       >
         <div className="w-8 h-8 border-2 border-current border-t-transparent rounded-full animate-spin" />
       </div>
@@ -90,9 +88,7 @@ export default function MessagesPage(): React.ReactElement {
   if (!session) {
     return (
       <div
-        className={`min-h-screen flex flex-col items-center justify-center gap-4 px-4 ${
-          isDay ? 'bg-[#F5F0E1] text-[#4A2E1B]' : 'bg-[#2D1E1A] text-[#F5F0E1]'
-        }`}
+        className="min-h-screen flex flex-col items-center justify-center gap-4 px-4 bg-canvas text-ink"
       >
         <MessageCircle className="w-12 h-12 opacity-40" strokeWidth={1.5} />
         <p className="text-center">Inicia sesion para ver tus mensajes</p>
@@ -115,9 +111,7 @@ export default function MessagesPage(): React.ReactElement {
 
     return (
       <div
-        className={`chat-fullscreen flex flex-col overflow-hidden ${
-          isDay ? 'bg-[#F5F0E1] text-[#4A2E1B]' : 'bg-[#2D1E1A] text-[#F5F0E1]'
-        }`}
+        className="chat-fullscreen flex flex-col overflow-hidden bg-canvas text-ink"
       >
         <DmConversation
           conversationId={selectedConversation.id}
@@ -135,19 +129,15 @@ export default function MessagesPage(): React.ReactElement {
 
   return (
     <div
-      className={`min-h-screen pb-24 lg:pb-8 lg:pl-24 ${
-        isDay ? 'bg-[#F5F0E1] text-[#4A2E1B]' : 'bg-[#2D1E1A] text-[#F5F0E1]'
-      }`}
+      className="min-h-screen pb-24 lg:pb-8 lg:pl-24 bg-canvas text-ink"
     >
       <header
-        className={`sticky top-0 z-10 px-4 pb-3 border-b ${
-          isDay ? 'border-[#4A2E1B]/10 bg-[#F5F0E1]' : 'border-[#F5F0E1]/10 bg-[#2D1E1A]'
-        }`}
+        className="sticky top-0 z-10 px-4 pb-3 border-b border-ink/10 bg-canvas"
         style={{ paddingTop: 'env(safe-area-inset-top, 0px)' }}
       >
         <h1 className="text-xl font-semibold">Mensajes</h1>
         {totalUnread > 0 && (
-          <p className={`text-sm ${isDay ? 'text-[#4A2E1B]/60' : 'text-[#F5F0E1]/60'}`}>
+          <p className="text-sm text-ink/60">
             {totalUnread} {totalUnread === 1 ? 'mensaje sin leer' : 'mensajes sin leer'}
           </p>
         )}
@@ -157,7 +147,6 @@ export default function MessagesPage(): React.ReactElement {
         conversations={conversations}
         loading={loading}
         error={error}
-        isDay={isDay}
         onSelectConversation={handleSelectConversation}
       />
     </div>

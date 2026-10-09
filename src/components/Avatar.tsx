@@ -1,7 +1,5 @@
 'use client';
 
-import { useTheme } from '@/context/ThemeContext';
-
 type AvatarSize = 'sm' | 'md' | 'lg';
 
 interface AvatarProps {
@@ -23,7 +21,6 @@ function getInitial(name?: string | null): string {
 }
 
 export default function Avatar({ src, name, size = 'md', className = '' }: AvatarProps) {
-  const { isDay } = useTheme();
   const px = SIZE_MAP[size];
   const fontSize = Math.round(px * 0.4);
 
@@ -43,14 +40,8 @@ export default function Avatar({ src, name, size = 'md', className = '' }: Avata
 
   return (
     <div
-      className={`rounded-full flex items-center justify-center shrink-0 font-semibold select-none ${className}`}
-      style={{
-        width: px,
-        height: px,
-        fontSize,
-        backgroundColor: isDay ? '#4A2E1B' : '#F5F0E1',
-        color: isDay ? '#F5F0E1' : '#4A2E1B',
-      }}
+      className={`rounded-full flex items-center justify-center shrink-0 font-semibold select-none bg-ink text-canvas ${className}`}
+      style={{ width: px, height: px, fontSize }}
       aria-label={name || 'Avatar'}
     >
       {getInitial(name)}

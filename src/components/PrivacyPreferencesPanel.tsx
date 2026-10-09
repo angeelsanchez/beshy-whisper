@@ -1,11 +1,9 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { useTheme } from '@/context/ThemeContext';
 import { logger } from '@/lib/logger';
 
 export default function PrivacyPreferencesPanel(): React.ReactElement {
-  const { isDay } = useTheme();
   const [defaultPostPrivacy, setDefaultPostPrivacy] = useState<'public' | 'private'>('public');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -47,16 +45,12 @@ export default function PrivacyPreferencesPanel(): React.ReactElement {
     }
   };
 
-  const text = isDay ? 'text-[#4A2E1B]' : 'text-[#F5F0E1]';
-  const textMuted = isDay ? 'text-[#4A2E1B]/60' : 'text-[#F5F0E1]/60';
+  const text = 'text-ink';
+  const textMuted = 'text-ink/60';
   const bgOption = (isSelected: boolean) =>
     isSelected
-      ? isDay
-        ? 'bg-[#4A2E1B]/15 border-[#4A2E1B]'
-        : 'bg-[#F5F0E1]/15 border-[#F5F0E1]'
-      : isDay
-        ? 'bg-[#4A2E1B]/5 border-[#4A2E1B]/20'
-        : 'bg-[#F5F0E1]/5 border-[#F5F0E1]/20';
+      ? 'bg-ink/15 border-ink'
+      : 'bg-ink/5 border-ink/20';
 
   if (loading) {
     return (

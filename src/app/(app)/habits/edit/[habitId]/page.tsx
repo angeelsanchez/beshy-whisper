@@ -30,10 +30,8 @@ export default function EditHabitPage(): React.ReactElement | null {
 
   if (authLoading || habitsLoading) {
     return (
-      <div className={`min-h-screen flex items-center justify-center ${
-        isDay ? 'bg-[#F5F0E1]' : 'bg-[#2D1E1A]'
-      }`}>
-        <p className={`text-sm ${isDay ? 'text-[#4A2E1B]/60' : 'text-[#F5F0E1]/60'}`}>
+      <div className="min-h-screen flex items-center justify-center bg-canvas">
+        <p className="text-sm text-ink/60">
           Cargando...
         </p>
       </div>

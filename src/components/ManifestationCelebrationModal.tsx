@@ -9,7 +9,6 @@ interface ManifestationCelebrationModalProps {
   readonly isOpen: boolean;
   readonly onClose: () => void;
   readonly manifestation: FulfilledManifestation | null;
-  readonly isDay: boolean;
   readonly onShare: (manifestation: FulfilledManifestation) => void;
 }
 
@@ -17,7 +16,6 @@ export default function ManifestationCelebrationModal({
   isOpen,
   onClose,
   manifestation,
-  isDay,
   onShare,
 }: ManifestationCelebrationModalProps): React.ReactElement | null {
   const modalRef = useRef<HTMLDivElement>(null);
@@ -52,9 +50,9 @@ export default function ManifestationCelebrationModal({
 
   if (!isOpen || !manifestation) return null;
 
-  const bgColor = isDay ? 'bg-[#F5F0E1]' : 'bg-[#2D1E1A]';
-  const textColor = isDay ? 'text-[#4A2E1B]' : 'text-[#F5F0E1]';
-  const secondaryText = isDay ? 'text-[#4A2E1B]/60' : 'text-[#F5F0E1]/60';
+  const bgColor = 'bg-canvas';
+  const textColor = 'text-ink';
+  const secondaryText = 'text-ink/60';
   const accentColor = '#D4A574';
 
   return (
@@ -121,7 +119,7 @@ export default function ManifestationCelebrationModal({
           </p>
 
           <div
-            className={`rounded-xl p-4 mb-6 ${isDay ? 'bg-[#4A2E1B]/5' : 'bg-[#F5F0E1]/5'}`}
+            className="rounded-xl p-4 mb-6 bg-ink/5"
           >
             <p className={`text-lg font-medium mb-4 ${textColor}`}>
               &ldquo;{manifestation.content}&rdquo;
@@ -134,7 +132,7 @@ export default function ManifestationCelebrationModal({
                 </p>
                 <p className={`text-xs ${secondaryText}`}>días manifestando</p>
               </div>
-              <div className={`w-px h-10 ${isDay ? 'bg-[#4A2E1B]/20' : 'bg-[#F5F0E1]/20'}`} />
+              <div className="w-px h-10 bg-ink/20" />
               <div className="text-center">
                 <p className="text-2xl font-bold" style={{ color: accentColor }}>
                   {manifestation.reaffirmationCount}
@@ -156,11 +154,7 @@ export default function ManifestationCelebrationModal({
 
             <button
               onClick={onClose}
-              className={`flex items-center justify-center gap-2 w-full py-3 rounded-xl font-medium transition-all ${
-                isDay
-                  ? 'bg-[#4A2E1B]/10 text-[#4A2E1B] hover:bg-[#4A2E1B]/15'
-                  : 'bg-[#F5F0E1]/10 text-[#F5F0E1] hover:bg-[#F5F0E1]/15'
-              }`}
+              className="flex items-center justify-center gap-2 w-full py-3 rounded-xl font-medium transition-all bg-ink/10 text-ink hover:bg-ink/15"
             >
               <Lock className="w-4 h-4" strokeWidth={2} />
               Guardar en privado

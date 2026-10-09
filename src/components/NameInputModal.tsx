@@ -4,26 +4,6 @@ import { useSession } from 'next-auth/react';
 import { useFocusTrap } from '@/hooks/useFocusTrap';
 import { logger } from '@/lib/logger';
 
-// Custom hook for time of day
-const useTimeOfDay = () => {
-  const [isDay, setIsDay] = useState(true);
-  
-  useEffect(() => {
-    const checkTimeOfDay = () => {
-      const now = new Date();
-      const hour = now.getHours();
-      setIsDay(hour >= 6 && hour < 18); // Day is 6:00 to 17:59
-    };
-    
-    checkTimeOfDay();
-    const interval = setInterval(checkTimeOfDay, 60000); // Check every minute
-    
-    return () => clearInterval(interval);
-  }, []);
-  
-  return isDay;
-};
-
 interface NameInputModalProps {
   onClose: () => void;
 }
@@ -38,9 +18,6 @@ export default function NameInputModal({ onClose }: Readonly<NameInputModalProps
   const [bsyId, setBsyId] = useState('');
   const modalRef = useRef<HTMLDivElement>(null);
   useFocusTrap(modalRef, { isActive: needsNameInput, onClose });
-  
-  // Use the time of day hook
-  const isDay = useTimeOfDay();
 
   useEffect(() => {
     // Check if user needs to set their name
@@ -148,9 +125,7 @@ export default function NameInputModal({ onClose }: Readonly<NameInputModalProps
         role="dialog"
         aria-modal="true"
         aria-labelledby="name-modal-title"
-        className={`relative rounded-lg shadow-lg max-w-md w-full p-6 transition-all duration-300 ${
-          isDay ? 'bg-[#F5F0E1] text-[#4A2E1B]' : 'bg-[#2D1E1A] text-[#F5F0E1]'
-        }`}
+        className="relative rounded-lg shadow-lg max-w-md w-full p-6 transition-all duration-300 bg-canvas text-ink"
       >
         <h2 id="name-modal-title" className="text-xl font-bold mb-6">Completa tu perfil</h2>
 
@@ -170,11 +145,7 @@ export default function NameInputModal({ onClose }: Readonly<NameInputModalProps
               id="modal-name"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className={`w-full px-4 py-3 border-2 rounded-lg focus:outline-none focus:ring-2 transition-colors duration-300 ${
-                isDay
-                  ? 'bg-white border-[#4A2E1B] focus:ring-[#4A2E1B]/30 text-[#4A2E1B]'
-                  : 'bg-[#3A2723] border-[#F5F0E1] focus:ring-[#F5F0E1]/30 text-[#F5F0E1]'
-              }`}
+              className="w-full px-4 py-3 border-2 rounded-lg focus:outline-none focus:ring-2 transition-colors duration-300 bg-field border-ink focus:ring-ink/30 text-ink"
               placeholder="Escribe tu nombre"
               maxLength={50}
               aria-required="true"
@@ -198,11 +169,7 @@ export default function NameInputModal({ onClose }: Readonly<NameInputModalProps
             <button
               type="button"
               onClick={onClose}
-              className={`px-6 py-3 font-medium rounded-lg transition-all duration-300 ${
-                isDay
-                  ? 'bg-[#4A2E1B]/10 text-[#4A2E1B] hover:bg-[#4A2E1B]/20'
-                  : 'bg-[#F5F0E1]/10 text-[#F5F0E1] hover:bg-[#F5F0E1]/20'
-              }`}
+              className="px-6 py-3 font-medium rounded-lg transition-all duration-300 bg-ink/10 text-ink hover:bg-ink/20"
               disabled={loading}
             >
               Omitir
@@ -213,11 +180,7 @@ export default function NameInputModal({ onClose }: Readonly<NameInputModalProps
                 loading
                   ? 'opacity-50 cursor-not-allowed'
                   : 'hover:shadow-md active:scale-[0.98]'
-              } ${
-                isDay
-                  ? 'bg-[#4A2E1B] text-[#F5F0E1]'
-                  : 'bg-[#F5F0E1] text-[#2D1E1A]'
-              }`}
+              } bg-ink text-canvas`}
               disabled={loading}
             >
               {loading ? 'Guardando...' : 'Guardar nombre'}

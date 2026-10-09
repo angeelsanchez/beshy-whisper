@@ -8,7 +8,6 @@ interface DmInboxProps {
   readonly conversations: ReadonlyArray<ConversationListItem>;
   readonly loading: boolean;
   readonly error: string | null;
-  readonly isDay: boolean;
   readonly onSelectConversation: (conversation: ConversationListItem) => void;
 }
 
@@ -31,7 +30,6 @@ export default function DmInbox({
   conversations,
   loading,
   error,
-  isDay,
   onSelectConversation,
 }: DmInboxProps): React.ReactElement {
   if (loading) {
@@ -45,7 +43,7 @@ export default function DmInbox({
   if (error) {
     return (
       <div className="flex flex-col items-center justify-center h-64 gap-2">
-        <p className={`text-sm ${isDay ? 'text-[#4A2E1B]/60' : 'text-[#F5F0E1]/60'}`}>
+        <p className="text-sm text-ink/60">
           {error}
         </p>
       </div>
@@ -56,19 +54,17 @@ export default function DmInbox({
     return (
       <div className="flex flex-col items-center justify-center h-64 gap-3">
         <div
-          className={`w-16 h-16 rounded-full flex items-center justify-center ${
-            isDay ? 'bg-[#4A2E1B]/10' : 'bg-[#F5F0E1]/10'
-          }`}
+          className="w-16 h-16 rounded-full flex items-center justify-center bg-ink/10"
         >
           <MessageCircle
-            className={`w-8 h-8 ${isDay ? 'text-[#4A2E1B]/40' : 'text-[#F5F0E1]/40'}`}
+            className="w-8 h-8 text-ink/40"
             strokeWidth={1.5}
           />
         </div>
-        <p className={`text-sm ${isDay ? 'text-[#4A2E1B]/60' : 'text-[#F5F0E1]/60'}`}>
+        <p className="text-sm text-ink/60">
           No tienes conversaciones
         </p>
-        <p className={`text-xs ${isDay ? 'text-[#4A2E1B]/40' : 'text-[#F5F0E1]/40'}`}>
+        <p className="text-xs text-ink/40">
           Envia un mensaje a alguien que sigas y te siga
         </p>
       </div>
@@ -86,9 +82,7 @@ export default function DmInbox({
           <button
             key={conv.id}
             onClick={() => onSelectConversation(conv)}
-            className={`w-full flex items-center gap-3 px-4 py-3 transition-colors text-left ${
-              isDay ? 'hover:bg-[#4A2E1B]/5' : 'hover:bg-[#F5F0E1]/5'
-            }`}
+            className="w-full flex items-center gap-3 px-4 py-3 transition-colors text-left hover:bg-ink/5"
           >
             <div className="relative shrink-0">
               <Avatar
@@ -107,20 +101,14 @@ export default function DmInbox({
                 <p
                   className={`font-medium truncate ${
                     hasUnread
-                      ? isDay
-                        ? 'text-[#4A2E1B]'
-                        : 'text-[#F5F0E1]'
-                      : isDay
-                        ? 'text-[#4A2E1B]/80'
-                        : 'text-[#F5F0E1]/80'
+                      ? 'text-ink'
+                      : 'text-ink/80'
                   }`}
                 >
                   {displayName}
                 </p>
                 <span
-                  className={`text-xs shrink-0 ${
-                    isDay ? 'text-[#4A2E1B]/40' : 'text-[#F5F0E1]/40'
-                  }`}
+                  className="text-xs shrink-0 text-ink/40"
                 >
                   {formatRelativeTime(conv.lastMessageAt)}
                 </span>
@@ -128,12 +116,8 @@ export default function DmInbox({
               <p
                 className={`text-sm truncate ${
                   hasUnread
-                    ? isDay
-                      ? 'text-[#4A2E1B]/80 font-medium'
-                      : 'text-[#F5F0E1]/80 font-medium'
-                    : isDay
-                      ? 'text-[#4A2E1B]/50'
-                      : 'text-[#F5F0E1]/50'
+                    ? 'font-medium text-ink/80'
+                    : 'text-ink/50'
                 }`}
               >
                 {conv.lastMessage?.senderId === conv.otherUser.id ? '' : 'Tu: '}

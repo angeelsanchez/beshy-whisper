@@ -78,11 +78,11 @@ export default function HabitChartsSimple({ isDay }: HabitChartsSimpleProps) {
     }
   };
 
-  const text = isDay ? 'text-[#4A2E1B]' : 'text-[#F5F0E1]';
-  const textMuted = isDay ? 'text-[#4A2E1B]/60' : 'text-[#F5F0E1]/60';
-  const bg = isDay ? 'bg-[#4A2E1B]/5' : 'bg-[#F5F0E1]/5';
-  const bgHover = isDay ? 'hover:bg-[#4A2E1B]/10' : 'hover:bg-[#F5F0E1]/10';
-  const bgActive = isDay ? 'bg-[#4A2E1B]/15' : 'bg-[#F5F0E1]/15';
+  const text = 'text-ink';
+  const textMuted = 'text-ink/60';
+  const bg = 'bg-ink/5';
+  const bgHover = 'hover:bg-ink/10';
+  const bgActive = 'bg-ink/15';
 
   if (loading) {
     return (
@@ -161,23 +161,23 @@ export default function HabitChartsSimple({ isDay }: HabitChartsSimpleProps) {
               <XAxis
                 dataKey="label"
                 tick={{ fontSize: 12 }}
-                stroke={isDay ? '#4A2E1B' : '#F5F0E1'}
+                stroke={'rgb(var(--ink-rgb))'}
               />
               <YAxis
                 tick={{ fontSize: 12 }}
-                stroke={isDay ? '#4A2E1B' : '#F5F0E1'}
+                stroke={'rgb(var(--ink-rgb))'}
                 domain={[0, 100]}
               />
               <Tooltip
                 contentStyle={{
-                  backgroundColor: isDay ? '#F5F0E1' : '#2D1E1A',
+                  backgroundColor: 'rgb(var(--canvas-rgb))',
                   border: `1px solid ${isDay ? '#4A2E1B' : '#F5F0E1'}`,
                   borderRadius: '8px',
                 }}
-                labelStyle={{ color: isDay ? '#4A2E1B' : '#F5F0E1' }}
+                labelStyle={{ color: 'rgb(var(--ink-rgb))' }}
                 formatter={(value: number | undefined) => [`${value ?? 0}%`, 'Cumplimiento']}
               />
-              <Bar dataKey="percentage" name="Cumplimiento" fill={isDay ? '#4A2E1B' : '#F5F0E1'} radius={[8, 8, 0, 0]} />
+              <Bar dataKey="percentage" name="Cumplimiento" fill={'rgb(var(--ink-rgb))'} radius={[8, 8, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
         )}
@@ -212,20 +212,20 @@ export default function HabitChartsSimple({ isDay }: HabitChartsSimpleProps) {
                 <XAxis
                   dataKey="label"
                   tick={{ fontSize: 12 }}
-                  stroke={isDay ? '#4A2E1B' : '#F5F0E1'}
+                  stroke={'rgb(var(--ink-rgb))'}
                 />
                 <YAxis
                   tick={{ fontSize: 12 }}
-                  stroke={isDay ? '#4A2E1B' : '#F5F0E1'}
+                  stroke={'rgb(var(--ink-rgb))'}
                   domain={[0, 100]}
                 />
                 <Tooltip
                   contentStyle={{
-                    backgroundColor: isDay ? '#F5F0E1' : '#2D1E1A',
+                    backgroundColor: 'rgb(var(--canvas-rgb))',
                     border: `1px solid ${isDay ? '#4A2E1B' : '#F5F0E1'}`,
                     borderRadius: '8px',
                   }}
-                  labelStyle={{ color: isDay ? '#4A2E1B' : '#F5F0E1' }}
+                  labelStyle={{ color: 'rgb(var(--ink-rgb))' }}
                   formatter={(value: number | undefined) => [`${value ?? 0}%`]}
                 />
                 <Legend />

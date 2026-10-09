@@ -438,7 +438,7 @@ export default function Feed() {
 
   if (loading) {
     return (
-      <div className={`w-full max-w-[600px] mx-auto px-4 py-8 text-center font-montserrat ${isDay ? 'text-[#4A2E1B]' : 'text-[#F5F0E1]'}`}>
+      <div className="w-full max-w-[600px] mx-auto px-4 py-8 text-center font-montserrat text-ink">
         <div className="animate-pulse flex justify-center">
           <div className="h-6 w-24 bg-neutral-400 rounded"></div>
         </div>
@@ -458,17 +458,16 @@ export default function Feed() {
   }
 
   return (
-    <div className={`w-full max-w-[600px] mx-auto px-4 py-8 font-montserrat ${isDay ? 'text-[#4A2E1B]' : 'text-[#F5F0E1]'}`}>
+    <div className="w-full max-w-[600px] mx-auto px-4 py-8 font-montserrat text-ink">
       <h2 className="text-xl mb-6 text-center flex items-center justify-center gap-1">
         <span className="font-bold"><WhisperLogo className="h-6 w-auto" isDay={isDay} /></span> de la comunidad
       </h2>
 
-      <NightReflectionCard isDay={isDay} />
+      <NightReflectionCard />
 
       <FeedFilter
         filter={feedFilter}
         onFilterChange={(f) => { setFeedFilter(f); setVisibleCount(10); }}
-        isDay={isDay}
         isAuthenticated={isAuthenticated}
       />
 
@@ -486,11 +485,11 @@ export default function Feed() {
       )}
       
       {followingLoading && feedFilter === 'following' ? (
-        <div className={`w-full text-center py-8 ${isDay ? 'text-[#4A2E1B]' : 'text-[#F5F0E1]'}`}>
+        <div className="w-full text-center py-8 text-ink">
           <p className="opacity-80">Cargando whispers de quienes sigues...</p>
         </div>
       ) : (feedFilter === 'all' ? allEntries.length : followingEntries.length) === 0 ? (
-        <div className={`${isDay ? 'bg-[#F5F0E1]' : 'bg-[#2D1E1A]'} p-4 text-center rounded-lg shadow-md transition-all duration-300`}>
+        <div className="bg-canvas p-4 text-center rounded-lg shadow-md transition-all duration-300">
           <p className="flex items-center justify-center gap-2">
             {feedFilter === 'following'
               ? 'No hay whispers de quienes sigues. Sigue a alguien para ver sus publicaciones aqui.'
@@ -505,9 +504,7 @@ export default function Feed() {
             .map((entry) => (
             <div key={entry.id}>
               {entry.is_repost && entry.reposted_by && (
-                <div className={`flex items-center gap-1.5 text-xs mb-1.5 ml-1 ${
-                  isDay ? 'text-[#4A2E1B]/60' : 'text-[#F5F0E1]/60'
-                }`}>
+                <div className="flex items-center gap-1.5 text-xs mb-1.5 ml-1 text-ink/60">
                   <Repeat2 size={12} />
                   <span>
                     <Link
@@ -522,11 +519,7 @@ export default function Feed() {
               )}
             <article
               aria-label={`Whisper de ${entry.display_name}`}
-              className={`relative overflow-hidden ${
-                isDay
-                  ? 'bg-[#F5F0E1] shadow-[0_4px_12px_rgba(74,46,27,0.1)]'
-                  : 'bg-[#2D1E1A] shadow-[0_4px_12px_rgba(0,0,0,0.3)]'
-              } p-6 rounded-lg transition-all duration-300 hover:shadow-lg`}
+              className={`relative overflow-hidden bg-canvas ${isDay ? 'shadow-[0_4px_12px_rgba(74,46,27,0.1)]' : 'shadow-[0_4px_12px_rgba(0,0,0,0.3)]'} p-6 rounded-lg transition-all duration-300 hover:shadow-lg`}
             >
               {challengeEntryIds.has(entry.id) && (
                 <>
@@ -575,11 +568,7 @@ export default function Feed() {
                   <textarea
                     value={editingMessage}
                     onChange={(e) => setEditingMessage(e.target.value)}
-                    className={`w-full p-3 rounded-lg border-2 focus:outline-none focus:ring-2 resize-none transition-all duration-300 ${
-                      isDay 
-                        ? 'bg-white border-[#4A2E1B] focus:ring-[#4A2E1B]/30' 
-                        : 'bg-[#3A2723] border-[#F5F0E1] focus:ring-[#F5F0E1]/30'
-                    }`}
+                    className="w-full p-3 rounded-lg border-2 focus:outline-none focus:ring-2 resize-none transition-all duration-300 bg-field border-ink focus:ring-ink/30"
                     rows={3}
                     maxLength={300}
                   />
@@ -600,11 +589,7 @@ export default function Feed() {
                       </button>
                       <button
                         onClick={() => saveEditedPost(entry.id)}
-                        className={`px-3 py-1 rounded-md text-sm ${
-                          isDay 
-                            ? 'bg-[#4A2E1B] text-[#F5F0E1] hover:opacity-90' 
-                            : 'bg-[#F5F0E1] text-[#2D1E1A] hover:opacity-90'
-                        }`}
+                        className="px-3 py-1 rounded-md text-sm hover:opacity-90 bg-ink text-canvas"
                       >
                         Guardar
                       </button>
@@ -628,13 +613,12 @@ export default function Feed() {
                 <ObjectivesList
                   entryId={entry.id}
                   authorId={entry.user_id}
-                  isDay={isDay}
                   isEditing={editingPostId === entry.id}
                 />
               )}
 
               {entry.franja === 'NOCHE' && (
-                <EntryHabitsDisplay entryId={entry.id} isDay={isDay} />
+                <EntryHabitsDisplay entryId={entry.id} />
               )}
 
               {/* Action buttons (Like, Share, and Delete if own post) */}
@@ -659,11 +643,7 @@ export default function Feed() {
                     <div className="relative">
                       <button
                         onClick={() => setShowOptionsMenu(showOptionsMenu === entry.id ? null : entry.id)}
-                        className={`p-2 rounded-full transition-colors ${
-                          isDay 
-                            ? 'hover:bg-[#4A2E1B]/10' 
-                            : 'hover:bg-[#F5F0E1]/10'
-                        }`}
+                        className="p-2 rounded-full transition-colors hover:bg-ink/10"
                         aria-label="Opciones"
                         title="Opciones"
                       >
@@ -673,15 +653,11 @@ export default function Feed() {
                       {/* Menú desplegable de opciones */}
                       {showOptionsMenu === entry.id && (
                         <div role="menu" aria-label="Opciones del whisper" className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 rounded-lg shadow-lg z-10 w-48 overflow-hidden">
-                          <div className={`${isDay ? 'bg-[#F5F0E1]' : 'bg-[#2D1E1A]'}`}>
+                          <div className="bg-canvas">
                             <button
                               role="menuitem"
                               onClick={() => startEditingPost(entry)}
-                              className={`flex items-center gap-2 w-full px-4 py-3 text-left text-sm ${
-                                isDay
-                                  ? 'text-[#4A2E1B] hover:bg-[#4A2E1B]/10'
-                                  : 'text-[#F5F0E1] hover:bg-[#F5F0E1]/10'
-                              } transition-colors`}
+                              className="flex items-center gap-2 w-full px-4 py-3 text-left text-sm text-ink hover:bg-ink/10 transition-colors"
                             >
                               <EditIcon /> Editar
                             </button>
@@ -693,9 +669,7 @@ export default function Feed() {
                               className={`flex items-center gap-2 w-full px-4 py-3 text-left text-sm ${
                                 privacyLoading === entry.id
                                   ? 'opacity-50 cursor-not-allowed'
-                                  : isDay
-                                    ? 'text-[#4A2E1B] hover:bg-[#4A2E1B]/10'
-                                    : 'text-[#F5F0E1] hover:bg-[#F5F0E1]/10'
+                                  : 'text-ink hover:bg-ink/10'
                               } transition-colors`}
                             >
                               {entry.is_private ? <GlobeIcon /> : <LockIcon />}
@@ -710,11 +684,7 @@ export default function Feed() {
                             <button
                               role="menuitem"
                               onClick={() => setDeleteConfirmation(entry.id)}
-                              className={`flex items-center gap-2 w-full px-4 py-3 text-left text-sm text-red-500 ${
-                                isDay
-                                  ? 'hover:bg-[#4A2E1B]/10'
-                                  : 'hover:bg-[#F5F0E1]/10'
-                              } transition-colors`}
+                              className="flex items-center gap-2 w-full px-4 py-3 text-left text-sm text-red-500 hover:bg-ink/10 transition-colors"
                             >
                               <DeleteIcon /> Eliminar
                             </button>
@@ -730,23 +700,15 @@ export default function Feed() {
                             role="alertdialog"
                             aria-modal="true"
                             aria-label="Confirmar eliminación"
-                            className={`fixed sm:absolute bottom-auto sm:bottom-full left-1/2 -translate-x-1/2 top-1/2 sm:top-auto -translate-y-1/2 sm:translate-y-0 sm:mb-2 p-4 rounded-lg shadow-lg z-50 w-[90vw] max-w-xs sm:w-64 ${
-                              isDay ? 'bg-[#F5F0E1]' : 'bg-[#2D1E1A]'
-                            }`}
+                            className="fixed sm:absolute bottom-auto sm:bottom-full left-1/2 -translate-x-1/2 top-1/2 sm:top-auto -translate-y-1/2 sm:translate-y-0 sm:mb-2 p-4 rounded-lg shadow-lg z-50 w-[90vw] max-w-xs sm:w-64 bg-canvas"
                           >
-                            <p className={`text-xs mb-3 ${
-                              isDay ? 'text-[#4A2E1B]' : 'text-[#F5F0E1]'
-                            }`}>
+                            <p className="text-xs mb-3 text-ink">
                               ¿Estás seguro de que quieres eliminar este post? Esta acción no se puede deshacer.
                             </p>
                             <div className="flex justify-end gap-3">
                               <button
                                 onClick={() => setDeleteConfirmation(null)}
-                                className={`px-3 py-2 text-xs rounded-md transition-colors ${
-                                  isDay 
-                                    ? 'bg-[#4A2E1B]/10 text-[#4A2E1B] hover:bg-[#4A2E1B]/20' 
-                                    : 'bg-[#F5F0E1]/10 text-[#F5F0E1] hover:bg-[#F5F0E1]/20'
-                                }`}
+                                className="px-3 py-2 text-xs rounded-md transition-colors bg-ink/10 text-ink hover:bg-ink/20"
                               >
                                 Cancelar
                               </button>
@@ -774,11 +736,7 @@ export default function Feed() {
                 {/* Share button */}
                 <button
                   onClick={() => openSocialShare(entry)}
-                  className={`px-3 py-2 rounded-lg transition-all duration-300 flex items-center gap-2 mt-4 ${
-                    isDay 
-                      ? 'bg-[#4A2E1B] text-[#F5F0E1]' 
-                      : 'bg-[#F5F0E1] text-[#2D1E1A]'
-                  } hover:opacity-90`}
+                  className="px-3 py-2 rounded-lg transition-all duration-300 flex items-center gap-2 mt-4 bg-ink text-canvas hover:opacity-90"
                   aria-label="Compartir este whisper"
                 >
                   <span className="text-xs font-medium">Compartir</span>
@@ -793,9 +751,7 @@ export default function Feed() {
             <div className="flex justify-center mt-6">
               <button
                 onClick={loadMore}
-                className={`px-6 py-2 rounded-lg transition-all duration-300 font-montserrat ${
-                  isDay ? 'bg-[#4A2E1B] text-[#F5F0E1]' : 'bg-[#F5F0E1] text-[#2D1E1A]'
-                } hover:opacity-90`}
+                className="px-6 py-2 rounded-lg transition-all duration-300 font-montserrat bg-ink text-canvas hover:opacity-90"
                 aria-label="Cargar más whispers"
               >
                 Ver más
@@ -811,7 +767,6 @@ export default function Feed() {
           isOpen={socialShareModal.isOpen}
           onClose={() => setSocialShareModal({ isOpen: false, entry: null })}
           entry={socialShareModal.entry}
-          isDay={isDay}
         />
       )}
     </div>

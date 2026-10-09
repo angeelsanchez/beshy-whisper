@@ -78,9 +78,7 @@ export default function InitiativeChat({
   if (loading) {
     return (
       <div className="flex flex-col items-center justify-center flex-1 min-h-0">
-        <div className={`w-6 h-6 border-2 rounded-full animate-spin ${
-          isDay ? 'border-[#4A2E1B]/20 border-t-[#4A2E1B]' : 'border-[#F5F0E1]/20 border-t-[#F5F0E1]'
-        }`} />
+        <div className="w-6 h-6 border-2 rounded-full animate-spin border-ink/20 border-t-ink" />
       </div>
     );
   }
@@ -101,11 +99,7 @@ export default function InitiativeChat({
             <button
               onClick={loadMore}
               disabled={loadingMore}
-              className={`text-xs px-3 py-1.5 rounded-full transition-colors ${
-                isDay
-                  ? 'bg-[#4A2E1B]/10 text-[#4A2E1B]/60 hover:bg-[#4A2E1B]/15'
-                  : 'bg-[#F5F0E1]/10 text-[#F5F0E1]/60 hover:bg-[#F5F0E1]/15'
-              }`}
+              className="text-xs px-3 py-1.5 rounded-full transition-colors bg-ink/10 text-ink/60 hover:bg-ink/15"
             >
               {loadingMore ? 'Cargando...' : 'Cargar más'}
             </button>
@@ -115,14 +109,10 @@ export default function InitiativeChat({
         {messages.length === 0 ? (
           <div className="flex flex-col items-center justify-center h-full gap-3">
             <span className="text-4xl">💬</span>
-            <p className={`text-sm ${
-              isDay ? 'text-[#4A2E1B]/50' : 'text-[#F5F0E1]/50'
-            }`}>
+            <p className="text-sm text-ink/50">
               Todavía no hay mensajes
             </p>
-            <p className={`text-xs ${
-              isDay ? 'text-[#4A2E1B]/30' : 'text-[#F5F0E1]/30'
-            }`}>
+            <p className="text-xs text-ink/30">
               Sé el primero en escribir
             </p>
           </div>
@@ -145,7 +135,6 @@ export default function InitiativeChat({
       </div>
 
       <InitiativeChatInput
-        isDay={isDay}
         sending={sending}
         onSend={handleSend}
       />

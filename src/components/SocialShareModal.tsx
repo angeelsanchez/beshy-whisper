@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useFocusTrap } from '@/hooks/useFocusTrap';
+import { useTheme } from '@/context/ThemeContext';
 
 interface Objective {
   id: string;
@@ -22,7 +23,6 @@ interface SocialShareModalProps {
     display_id: string;
     profile_photo_url?: string | null;
   };
-  isDay: boolean;
 }
 
 type ImageMode = 'normal' | 'bubble' | 'sticker';
@@ -30,9 +30,9 @@ type ImageMode = 'normal' | 'bubble' | 'sticker';
 export default function SocialShareModal({
   isOpen,
   onClose,
-  entry,
-  isDay
+  entry
 }: Readonly<SocialShareModalProps>) {
+  const { isDay } = useTheme();
   const [isGenerating, setIsGenerating] = useState(false);
   const [activeMode, setActiveMode] = useState<ImageMode | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -155,9 +155,9 @@ export default function SocialShareModal({
 
   if (!isOpen) return null;
 
-  const borderColor = isDay ? 'border-[#4A2E1B]/10' : 'border-[#F5F0E1]/10';
-  const subtleText = isDay ? 'text-[#4A2E1B]/50' : 'text-[#F5F0E1]/50';
-  const hoverBg = isDay ? 'hover:bg-[#4A2E1B]/5' : 'hover:bg-[#F5F0E1]/5';
+  const borderColor = 'border-ink/10';
+  const subtleText = 'text-ink/50';
+  const hoverBg = 'hover:bg-ink/5';
 
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center">
@@ -174,7 +174,7 @@ export default function SocialShareModal({
         aria-labelledby="share-modal-title"
         className={`
         relative m-0 p-0 border-none
-        ${isDay ? 'bg-[#F5F0E1] text-[#4A2E1B]' : 'bg-[#2D1E1A] text-[#F5F0E1]'}
+        bg-canvas text-ink
         rounded-t-2xl sm:rounded-2xl w-full sm:max-w-[340px] sm:mx-4
         shadow-2xl
         ${isDay ? 'shadow-[0_-4px_32px_rgba(74,46,27,0.15)]' : 'shadow-[0_-4px_32px_rgba(0,0,0,0.5)]'}
@@ -217,7 +217,6 @@ export default function SocialShareModal({
                 </svg>
               }
               label="Burbuja"
-              isDay={isDay}
               isLoading={isGenerating && activeMode === 'bubble'}
               disabled={isGenerating}
               onClick={() => handleShare('bubble')}
@@ -229,7 +228,6 @@ export default function SocialShareModal({
                 </svg>
               }
               label="Sticker"
-              isDay={isDay}
               isLoading={isGenerating && activeMode === 'sticker'}
               disabled={isGenerating}
               onClick={() => handleShare('sticker')}
@@ -241,7 +239,6 @@ export default function SocialShareModal({
                 </svg>
               }
               label="Story"
-              isDay={isDay}
               isLoading={isGenerating && activeMode === 'normal'}
               disabled={isGenerating}
               onClick={() => handleShare('normal')}
@@ -250,9 +247,9 @@ export default function SocialShareModal({
 
           {/* Divider */}
           <div className="flex items-center gap-3 mb-4">
-            <div className={`flex-1 h-px ${isDay ? 'bg-[#4A2E1B]/10' : 'bg-[#F5F0E1]/10'}`} />
+            <div className="flex-1 h-px bg-ink/10" />
             <span className={`text-[10px] uppercase tracking-wider ${subtleText}`}>o solo texto</span>
-            <div className={`flex-1 h-px ${isDay ? 'bg-[#4A2E1B]/10' : 'bg-[#F5F0E1]/10'}`} />
+            <div className="flex-1 h-px bg-ink/10" />
           </div>
 
           {/* Text actions */}
@@ -261,10 +258,7 @@ export default function SocialShareModal({
               onClick={handleCopyText}
               className={`
                 flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl text-xs font-medium transition-all
-                ${isDay
-                  ? 'bg-[#4A2E1B]/5 hover:bg-[#4A2E1B]/10 active:bg-[#4A2E1B]/15'
-                  : 'bg-[#F5F0E1]/5 hover:bg-[#F5F0E1]/10 active:bg-[#F5F0E1]/15'
-                }
+                bg-ink/5 hover:bg-ink/10 active:bg-ink/15
               `}
             >
               {copied ? (
@@ -302,14 +296,12 @@ export default function SocialShareModal({
 function FormatButton({
   icon,
   label,
-  isDay,
   isLoading,
   disabled,
   onClick
 }: {
   readonly icon: React.ReactNode;
   readonly label: string;
-  readonly isDay: boolean;
   readonly isLoading: boolean;
   readonly disabled: boolean;
   readonly onClick: () => void;
@@ -320,17 +312,12 @@ function FormatButton({
       disabled={disabled}
       className={`
         relative flex flex-col items-center justify-center gap-1.5 py-4 rounded-xl transition-all
-        ${isDay
-          ? 'bg-[#4A2E1B] text-[#F5F0E1] hover:bg-[#3A1E0B] active:scale-95'
-          : 'bg-[#F5F0E1] text-[#2D1E1A] hover:bg-[#E8E0D0] active:scale-95'
-        }
+        active:scale-95 bg-ink text-canvas hover:bg-ink-hover
         disabled:opacity-40 disabled:scale-100
       `}
     >
       {isLoading ? (
-        <div className={`animate-spin rounded-full h-5 w-5 border-2 border-t-transparent ${
-          isDay ? 'border-[#F5F0E1]' : 'border-[#2D1E1A]'
-        }`} />
+        <div className="animate-spin rounded-full h-5 w-5 border-2 border-t-transparent border-canvas" />
       ) : (
         icon
       )}

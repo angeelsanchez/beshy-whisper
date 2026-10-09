@@ -20,7 +20,6 @@ interface HabitSnapshot {
 
 interface EntryHabitsDisplayProps {
   readonly entryId: string;
-  readonly isDay: boolean;
 }
 
 function formatSnapshotValue(value: number | null, unit: string | null): string {
@@ -29,7 +28,7 @@ function formatSnapshotValue(value: number | null, unit: string | null): string 
   return unit ? `${rounded} ${unit}` : rounded;
 }
 
-export default function EntryHabitsDisplay({ entryId, isDay }: EntryHabitsDisplayProps): React.ReactElement | null {
+export default function EntryHabitsDisplay({ entryId }: EntryHabitsDisplayProps): React.ReactElement | null {
   const [snapshots, setSnapshots] = useState<HabitSnapshot[]>([]);
   const [loading, setLoading] = useState(true);
   const [expanded, setExpanded] = useState(false);
@@ -72,11 +71,7 @@ export default function EntryHabitsDisplay({ entryId, isDay }: EntryHabitsDispla
     <div className="mb-3">
       <button
         onClick={() => setExpanded(prev => !prev)}
-        className={`flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium transition-all ${
-          isDay
-            ? 'bg-[#4A2E1B]/8 text-[#4A2E1B]/70 hover:bg-[#4A2E1B]/12'
-            : 'bg-[#F5F0E1]/8 text-[#F5F0E1]/70 hover:bg-[#F5F0E1]/12'
-        }`}
+        className="flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium transition-all bg-ink/8 text-ink/70 hover:bg-ink/12"
       >
         <Target className="w-3.5 h-3.5" strokeWidth={2} />
         <span>{completedCount}/{snapshots.length} hábitos</span>
@@ -87,15 +82,11 @@ export default function EntryHabitsDisplay({ entryId, isDay }: EntryHabitsDispla
       </button>
 
       {expanded && (
-        <div className={`mt-2 rounded-lg p-2.5 space-y-1.5 ${
-          isDay ? 'bg-[#4A2E1B]/5' : 'bg-[#F5F0E1]/5'
-        }`}>
+        <div className="mt-2 rounded-lg p-2.5 space-y-1.5 bg-ink/5">
           {snapshots.map(snap => (
             <div
               key={snap.id}
-              className={`flex items-center gap-2.5 px-2 py-1.5 rounded-md text-xs ${
-                isDay ? 'text-[#4A2E1B]' : 'text-[#F5F0E1]'
-              }`}
+              className="flex items-center gap-2.5 px-2 py-1.5 rounded-md text-xs text-ink"
             >
               <span
                 className="w-5 h-5 rounded flex items-center justify-center flex-shrink-0"
@@ -115,9 +106,7 @@ export default function EntryHabitsDisplay({ entryId, isDay }: EntryHabitsDispla
               </span>
 
               {snap.tracking_type !== 'binary' && snap.completed_value !== null && snap.completed_value > 0 && (
-                <span className={`tabular-nums flex-shrink-0 ${
-                  isDay ? 'text-[#4A2E1B]/50' : 'text-[#F5F0E1]/50'
-                }`}>
+                <span className="tabular-nums flex-shrink-0 text-ink/50">
                   {formatSnapshotValue(snap.completed_value, snap.unit)}
                   {snap.target_value ? `/${formatSnapshotValue(snap.target_value, null)}` : ''}
                 </span>

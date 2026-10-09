@@ -13,7 +13,6 @@ interface InitiativeCheckinButtonProps {
   readonly isCheckedIn: boolean;
   readonly checking: boolean;
   readonly color: string;
-  readonly isDay: boolean;
   readonly onCheckin: (value?: number) => void;
 }
 
@@ -27,18 +26,16 @@ function BinaryCheckin({
   isCheckedIn,
   checking,
   color,
-  isDay,
   onCheckin,
 }: {
   readonly isCheckedIn: boolean;
   readonly checking: boolean;
   readonly color: string;
-  readonly isDay: boolean;
   readonly onCheckin: () => void;
 }): React.ReactElement {
   const textOnColor = '#FFFFFF';
-  const uncheckedBg = isDay ? 'bg-[#4A2E1B]/5' : 'bg-[#F5F0E1]/5';
-  const uncheckedText = isDay ? 'text-[#4A2E1B]' : 'text-[#F5F0E1]';
+  const uncheckedBg = 'bg-ink/5';
+  const uncheckedText = 'text-ink';
 
   return (
     <button
@@ -70,7 +67,6 @@ function QuantityCheckin({
   unit,
   color,
   checking,
-  isDay,
   onCheckin,
 }: {
   readonly currentValue: number;
@@ -78,14 +74,13 @@ function QuantityCheckin({
   readonly unit: string;
   readonly color: string;
   readonly checking: boolean;
-  readonly isDay: boolean;
   readonly onCheckin: (value: number) => void;
 }): React.ReactElement {
   const progressPct = Math.min((currentValue / Math.max(targetValue, 1)) * 100, 100);
   const isComplete = currentValue >= targetValue;
-  const bgTrack = isDay ? 'bg-[#4A2E1B]/10' : 'bg-[#F5F0E1]/10';
-  const textColor = isDay ? 'text-[#4A2E1B]' : 'text-[#F5F0E1]';
-  const btnBg = isDay ? 'bg-[#4A2E1B]/10' : 'bg-[#F5F0E1]/10';
+  const bgTrack = 'bg-ink/10';
+  const textColor = 'text-ink';
+  const btnBg = 'bg-ink/10';
 
   return (
     <div className="space-y-3">
@@ -139,7 +134,6 @@ function TimerCheckin({
   targetValue,
   unit,
   color,
-  isDay,
   onCheckin,
 }: {
   readonly initiativeId: string;
@@ -147,7 +141,6 @@ function TimerCheckin({
   readonly targetValue: number;
   readonly unit: string;
   readonly color: string;
-  readonly isDay: boolean;
   readonly onCheckin: (value: number) => void;
 }): React.ReactElement {
   const { isRunning, elapsedSeconds, start, stop } = useTimer();
@@ -156,9 +149,9 @@ function TimerCheckin({
   const elapsedMinutes = Math.floor(elapsedSeconds / 60);
   const displayValue = currentValue + elapsedMinutes;
   const progressPct = Math.min((displayValue / Math.max(targetValue, 1)) * 100, 100);
-  const bgTrack = isDay ? 'bg-[#4A2E1B]/10' : 'bg-[#F5F0E1]/10';
-  const textColor = isDay ? 'text-[#4A2E1B]' : 'text-[#F5F0E1]';
-  const subtextColor = isDay ? 'text-[#4A2E1B]/60' : 'text-[#F5F0E1]/60';
+  const bgTrack = 'bg-ink/10';
+  const textColor = 'text-ink';
+  const subtextColor = 'text-ink/60';
 
   const handleToggleTimer = useCallback((): void => {
     if (running) {
@@ -196,9 +189,7 @@ function TimerCheckin({
         className={`w-full py-3 rounded-xl font-semibold text-sm transition-all active:scale-[0.98] ${
           running
             ? 'bg-red-500/20 text-red-500'
-            : isDay
-              ? 'bg-[#4A2E1B]/10 text-[#4A2E1B]'
-              : 'bg-[#F5F0E1]/10 text-[#F5F0E1]'
+            : 'bg-ink/10 text-ink'
         }`}
         aria-label={running ? 'Detener temporizador' : 'Iniciar temporizador'}
       >
@@ -217,7 +208,6 @@ export default function InitiativeCheckinButton({
   isCheckedIn,
   checking,
   color,
-  isDay,
   onCheckin,
 }: InitiativeCheckinButtonProps): React.ReactElement {
   if (trackingType === 'timer' && targetValue !== null && unit !== null) {
@@ -228,7 +218,6 @@ export default function InitiativeCheckinButton({
         targetValue={targetValue}
         unit={unit}
         color={color}
-        isDay={isDay}
         onCheckin={onCheckin}
       />
     );
@@ -242,7 +231,6 @@ export default function InitiativeCheckinButton({
         unit={unit}
         color={color}
         checking={checking}
-        isDay={isDay}
         onCheckin={onCheckin}
       />
     );
@@ -253,7 +241,6 @@ export default function InitiativeCheckinButton({
       isCheckedIn={isCheckedIn}
       checking={checking}
       color={color}
-      isDay={isDay}
       onCheckin={() => onCheckin()}
     />
   );

@@ -188,9 +188,7 @@ export default function ProfileEditForm({
             type="button"
             onClick={() => fileInputRef.current?.click()}
             disabled={uploading}
-            className={`text-sm font-medium ${
-              isDay ? 'text-[#4A2E1B]' : 'text-[#F5F0E1]'
-            } hover:underline disabled:opacity-50`}
+            className="text-sm font-medium text-ink hover:underline disabled:opacity-50"
           >
             Cambiar foto
           </button>
@@ -210,9 +208,7 @@ export default function ProfileEditForm({
       <div>
         <label
           htmlFor="bio-input"
-          className={`block text-sm font-medium mb-1 ${
-            isDay ? 'text-[#4A2E1B]' : 'text-[#F5F0E1]'
-          }`}
+          className="block text-sm font-medium mb-1 text-ink"
         >
           Bio
         </label>
@@ -226,11 +222,7 @@ export default function ProfileEditForm({
           maxLength={BIO_MAX}
           rows={3}
           placeholder="Cuéntanos algo sobre ti..."
-          className={`w-full rounded-lg px-3 py-2 text-sm resize-none border transition-colors ${
-            isDay
-              ? 'bg-white border-[#4A2E1B]/20 text-[#4A2E1B] placeholder-[#8A7B6C] focus:border-[#4A2E1B]/50'
-              : 'bg-[#382723] border-[#F5F0E1]/20 text-[#F5F0E1] placeholder-[#8A7B6C] focus:border-[#F5F0E1]/50'
-          } focus:outline-none`}
+          className={`w-full rounded-lg px-3 py-2 text-sm resize-none border transition-colors placeholder-[#8A7B6C] border-ink/20 text-ink focus:border-ink/50 ${isDay ? 'bg-white' : 'bg-[#382723]'} focus:outline-none`}
         />
         <div className="flex items-center justify-between mt-1">
           <span className={`text-xs ${
@@ -243,11 +235,7 @@ export default function ProfileEditForm({
               type="button"
               onClick={handleSaveBio}
               disabled={savingBio || bio.length > BIO_MAX}
-              className={`text-sm font-medium px-3 py-1 rounded-lg transition-colors disabled:opacity-50 ${
-                isDay
-                  ? 'bg-[#4A2E1B] text-[#F5F0E1] hover:bg-[#3A1E0B]'
-                  : 'bg-[#F5F0E1] text-[#4A2E1B] hover:bg-[#E5E0D1]'
-              }`}
+              className={`text-sm font-medium px-3 py-1 rounded-lg transition-colors disabled:opacity-50 bg-ink hover:bg-ink-hover ${isDay ? 'text-[#F5F0E1]' : 'text-[#4A2E1B]'}`}
             >
               {savingBio ? 'Guardando...' : 'Guardar'}
             </button>

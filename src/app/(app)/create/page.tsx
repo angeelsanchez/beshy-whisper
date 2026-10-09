@@ -8,16 +8,18 @@ import DailyQuote from '@/components/DailyQuote';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useDailyPostStatus } from '@/hooks/useDailyPostStatus';
+import { useTheme } from '@/context/ThemeContext';
+import { isDaytimeHour } from '@/lib/theme';
 
-// Custom hook for time of day
-const useTimeOfDay = () => {
+// Real time of day (message slot). The visual theme comes from ThemeContext.
+const useIsDaytime = () => {
   const [isDay, setIsDay] = useState(true);
   
   useEffect(() => {
     const checkTimeOfDay = () => {
       const now = new Date();
       const hour = now.getHours();
-      setIsDay(hour >= 6 && hour < 18);
+      setIsDay(isDaytimeHour(hour));
     };
     
     checkTimeOfDay();
@@ -33,7 +35,8 @@ export default function CreatePage() {
   const { session, status } = useAuthSession();
   const [isGuest, setIsGuest] = useState(false);
   const router = useRouter();
-  const isDay = useTimeOfDay();
+  const { isDay } = useTheme();
+  const isDaytime = useIsDaytime();
   const { hasDayPost, hasNightPost, contextualMissingCount, loading: statusLoading } = useDailyPostStatus();
   
   useEffect(() => {
@@ -63,11 +66,9 @@ export default function CreatePage() {
   // Show loading while checking auth
   if (status === 'loading') {
     return (
-      <div className={`w-full max-w-[600px] mx-auto px-4 py-8 text-center font-montserrat ${
-        isDay ? 'text-[#4A2E1B] bg-[#F5F0E1]' : 'text-[#F5F0E1] bg-[#2D1E1A]'
-      } min-h-screen`}>
+      <div className="w-full max-w-[600px] mx-auto px-4 py-8 text-center font-montserrat text-ink bg-canvas min-h-screen">
         <div className="animate-pulse flex justify-center">
-          <div className={`h-6 w-24 ${isDay ? 'bg-[#4A2E1B]/20' : 'bg-[#F5F0E1]/20'} rounded-md`}></div>
+          <div className="h-6 w-24 bg-ink/20 rounded-md"></div>
         </div>
         <p className="mt-2 opacity-80">Cargando...</p>
       </div>
@@ -81,20 +82,14 @@ export default function CreatePage() {
   }
   
   return (
-    <main className={`min-h-screen transition-all duration-300 ${
-      isDay ? 'bg-[#F5F0E1] text-[#4A2E1B]' : 'bg-[#2D1E1A] text-[#F5F0E1]'
-    }`}>
+    <main className="min-h-screen transition-all duration-300 bg-canvas text-ink">
       <div className="max-w-[600px] mx-auto px-4 py-8 sm:max-w-[600px]">
         {/* Header */}
         <header className="flex flex-col items-center mb-8">
           <div className="mb-2 flex flex-col items-center justify-center gap-3">
             {/* Speech bubble with logo-bw */}
             <div className="relative">
-              <div className={`rounded-full border-4 border-white p-4 transition-all duration-300 ${
-                isDay 
-                  ? 'bg-[#F5F0E1] shadow-[0_4px_12px_rgba(74,46,27,0.15)]' 
-                  : 'bg-[#2D1E1A] shadow-[0_4px_12px_rgba(0,0,0,0.4)]'
-              }`}>
+              <div className={`rounded-full border-4 border-white p-4 transition-all duration-300 bg-canvas ${isDay ? 'shadow-[0_4px_12px_rgba(74,46,27,0.15)]' : 'shadow-[0_4px_12px_rgba(0,0,0,0.4)]'}`}>
                 <Image
                   src="/w.svg"
                   alt="Crear Whisper"
@@ -109,15 +104,9 @@ export default function CreatePage() {
                 />
               </div>
               {/* Three oval bubbles */}
-              <div className={`absolute top-full left-[5%] -translate-x-1/2 -mt-3.5 w-3 h-2 rounded-full border-2 border-white transition-all duration-300 ${
-                isDay ? 'bg-[#F5F0E1]' : 'bg-[#2D1E1A]'
-              }`}></div>
-              <div className={`absolute top-full left-[-10%] -translate-x-1/2 -mt-2 w-2.5 h-1.5 rounded-full border-2 border-white transition-all duration-300 ${
-                isDay ? 'bg-[#F5F0E1]' : 'bg-[#2D1E1A]'
-              }`}></div>
-              <div className={`absolute top-full left-[-20%] -translate-x-1/2 -mt-0.5 w-2 h-1 rounded-full border-2 border-white transition-all duration-300 ${
-                isDay ? 'bg-[#F5F0E1]' : 'bg-[#2D1E1A]'
-              }`}></div>
+              <div className="absolute top-full left-[5%] -translate-x-1/2 -mt-3.5 w-3 h-2 rounded-full border-2 border-white transition-all duration-300 bg-canvas"></div>
+              <div className="absolute top-full left-[-10%] -translate-x-1/2 -mt-2 w-2.5 h-1.5 rounded-full border-2 border-white transition-all duration-300 bg-canvas"></div>
+              <div className="absolute top-full left-[-20%] -translate-x-1/2 -mt-0.5 w-2 h-1 rounded-full border-2 border-white transition-all duration-300 bg-canvas"></div>
             </div>
             
             {/* Create title */}
@@ -135,22 +124,14 @@ export default function CreatePage() {
           <div className="flex items-center justify-between w-full">
             {session ? (
               <div className="flex items-center justify-between w-full">
-                <Link href="/profile" className={`flex items-center gap-2 px-4 py-2.5 rounded-full transition-all duration-300 ${
-                  isDay 
-                    ? 'bg-[#4A2E1B] text-[#F5F0E1] hover:bg-[#3A1E0B] shadow-[0_2px_8px_rgba(74,46,27,0.2)]' 
-                    : 'bg-[#F5F0E1] text-[#2D1E1A] hover:bg-[#E5E0D1] shadow-[0_2px_8px_rgba(0,0,0,0.2)]'
-                } hover:shadow-lg hover:scale-[1.02] active:scale-[0.98]`}>
+                <Link href="/profile" className={`flex items-center gap-2 px-4 py-2.5 rounded-full transition-all duration-300 bg-ink text-canvas hover:bg-ink-hover ${isDay ? 'shadow-[0_2px_8px_rgba(74,46,27,0.2)]' : 'shadow-[0_2px_8px_rgba(0,0,0,0.2)]'} hover:shadow-lg hover:scale-[1.02] active:scale-[0.98]`}>
                   <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16" className="flex-shrink-0">
                     <path d="M3 14s-1 0-1-1 1-4 6-4 6 3 6 4-1 1-1 1H3Zm5-6a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z"/>
                   </svg>
                   <span className="font-medium">Mi perfil</span>
                 </Link>
                 
-                <Link href="/feed" className={`flex items-center gap-2 px-4 py-2.5 rounded-full transition-all duration-300 ${
-                  isDay 
-                    ? 'bg-[#4A2E1B] text-[#F5F0E1] hover:bg-[#3A1E0B] shadow-[0_2px_8px_rgba(74,46,27,0.2)]' 
-                    : 'bg-[#F5F0E1] text-[#2D1E1A] hover:bg-[#E5E0D1] shadow-[0_2px_8px_rgba(0,0,0,0.2)]'
-                } hover:shadow-lg hover:scale-[1.02] active:scale-[0.98]`}>
+                <Link href="/feed" className={`flex items-center gap-2 px-4 py-2.5 rounded-full transition-all duration-300 bg-ink text-canvas hover:bg-ink-hover ${isDay ? 'shadow-[0_2px_8px_rgba(74,46,27,0.2)]' : 'shadow-[0_2px_8px_rgba(0,0,0,0.2)]'} hover:shadow-lg hover:scale-[1.02] active:scale-[0.98]`}>
                   <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16" className="flex-shrink-0">
                     <path d="M14.5 3a.5.5 0 0 1 .5.5v9a.5.5 0 0 1-.5.5h-13a.5.5 0 0 1-.5-.5v-9a.5.5 0 0 1 .5-.5h13zm-13-1A1.5 1.5 0 0 0 0 3.5v9A1.5 1.5 0 0 0 1.5 14h13a1.5 1.5 0 0 0 1.5-1.5v-9A1.5 1.5 0 0 0 14.5 2h-13z"/>
                     <path d="M3 5.5a.5.5 0 0 1 .5-.5h9a.5.5 0 0 1 0 1h-9a.5.5 0 0 1-.5-.5zM3 8a.5.5 0 0 1 .5-.5h9a.5.5 0 0 1 0 1h-9A.5.5 0 0 1 3 8zm0 2.5a.5.5 0 0 1 .5-.5h6a.5.5 0 0 1 0 1h-6a.5.5 0 0 1-.5-.5z"/>
@@ -188,7 +169,7 @@ export default function CreatePage() {
               : 'bg-amber-900/20 border-amber-500 text-amber-200'
           }`}>
             <div className="flex items-center gap-2">
-              {isDay ? (
+              {isDaytime ? (
                 <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
                   <path d="M8 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM8 0a.5.5 0 0 1 .5.5v2a.5.5 0 0 1-1 0v-2A.5.5 0 0 1 8 0zm0 13a.5.5 0 0 1 .5.5v2a.5.5 0 0 1-1 0v-2A.5.5 0 0 1 8 13zm8-5a.5.5 0 0 1-.5.5h-2a.5.5 0 0 1 0-1h2a.5.5 0 0 1 .5.5zM3 8a.5.5 0 0 1-.5.5h-2a.5.5 0 0 1 0-1h2A.5.5 0 0 1 3 8zm10.657-5.657a.5.5 0 0 1 0 .707l-1.414 1.415a.5.5 0 1 1-.707-.708l1.414-1.414a.5.5 0 0 1 .707 0zm-9.193 9.193a.5.5 0 0 1 0 .707L3.05 13.657a.5.5 0 0 1-.707-.707l1.414-1.414a.5.5 0 0 1 .707 0zm9.193 2.121a.5.5 0 0 1-.707 0l-1.414-1.414a.5.5 0 0 1 .707-.707l1.414 1.414a.5.5 0 0 1 0 .707zM4.464 4.465a.5.5 0 0 1-.707 0L2.343 3.05a.5.5 0 1 1 .707-.707l1.414 1.414a.5.5 0 0 1 0 .708z"/>
                 </svg>
@@ -199,14 +180,14 @@ export default function CreatePage() {
               )}
               <div className="text-sm">
                 {!hasDayPost && !hasNightPost ? (
-                  <span>¡Aún no has compartido tus whispers de hoy! Comienza con tu reflexión {isDay ? 'matutina' : 'nocturna'}.</span>
-                ) : isDay && !hasDayPost ? (
+                  <span>¡Aún no has compartido tus whispers de hoy! Comienza con tu reflexión {isDaytime ? 'matutina' : 'nocturna'}.</span>
+                ) : isDaytime && !hasDayPost ? (
                   <span>Te falta tu whisper de día. ¿Qué objetivos o logros quieres compartir?</span>
-                ) : !isDay && !hasNightPost ? (
+                ) : !isDaytime && !hasNightPost ? (
                   <span>Te falta tu whisper de noche. ¿Qué reflexiones o aprendizajes tienes para hoy?</span>
-                ) : isDay && !hasNightPost ? (
+                ) : isDaytime && !hasNightPost ? (
                   <span>¡Perfecto! Ya tienes tu whisper de día. Recuerda volver por la noche para tu reflexión nocturna.</span>
-                ) : !isDay && !hasDayPost ? (
+                ) : !isDaytime && !hasDayPost ? (
                   <span>¡Perfecto! Ya tienes tu whisper de noche. No olvides tu whisper matutino para mañana.</span>
                 ) : null}
               </div>
@@ -218,11 +199,7 @@ export default function CreatePage() {
         <WhisperForm />
 
         {/* Inspirational Message Section */}
-        <div className={`mb-8 mt-8 p-6 rounded-xl shadow-lg transition-all duration-300 ${
-          isDay
-            ? 'bg-white/80 border border-[#4A2E1B]/10'
-            : 'bg-[#2D1E1A]/80 border border-[#F5F0E1]/10'
-        }`}>
+        <div className={`mb-8 mt-8 p-6 rounded-xl shadow-lg transition-all duration-300 border border-ink/10 ${isDay ? 'bg-white/80' : 'bg-[#2D1E1A]/80'}`}>
           <div className="text-center mb-4">
             <div className="flex items-center justify-center gap-2 mb-3">
               <Image
@@ -308,7 +285,7 @@ export default function CreatePage() {
         </div>
 
         {/* Daily Quote */}
-        <DailyQuote isDay={isDay} />
+        <DailyQuote />
         
         {/* Footer */}
         <footer className="text-center mt-10 text-xs opacity-70">

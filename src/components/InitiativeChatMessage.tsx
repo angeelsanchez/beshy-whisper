@@ -45,9 +45,7 @@ export default function InitiativeChatMessage({
           >
             <p className="text-sm whitespace-pre-wrap break-words">{message.content}</p>
           </div>
-          <p className={`text-[10px] text-right mt-0.5 ${
-            isDay ? 'text-[#4A2E1B]/40' : 'text-[#F5F0E1]/40'
-          }`}>
+          <p className="text-[10px] text-right mt-0.5 text-ink/40">
             {formatTime(message.created_at)}
           </p>
         </div>
@@ -68,24 +66,16 @@ export default function InitiativeChatMessage({
       </div>
       <div className="max-w-[75%]">
         {showHeader && (
-          <p className={`text-xs font-medium mb-0.5 ${
-            isDay ? 'text-[#4A2E1B]/70' : 'text-[#F5F0E1]/70'
-          }`}>
+          <p className="text-xs font-medium mb-0.5 text-ink/70">
             {displayName}
           </p>
         )}
         <div
-          className={`px-3 py-2 rounded-2xl rounded-bl-md ${
-            isDay
-              ? 'bg-[#4A2E1B]/10 text-[#4A2E1B]'
-              : 'bg-[#F5F0E1]/10 text-[#F5F0E1]'
-          }`}
+          className="px-3 py-2 rounded-2xl rounded-bl-md bg-ink/10 text-ink"
         >
           <p className="text-sm whitespace-pre-wrap break-words">{message.content}</p>
         </div>
-        <p className={`text-[10px] mt-0.5 ${
-          isDay ? 'text-[#4A2E1B]/40' : 'text-[#F5F0E1]/40'
-        }`}>
+        <p className="text-[10px] mt-0.5 text-ink/40">
           {formatTime(message.created_at)}
         </p>
       </div>

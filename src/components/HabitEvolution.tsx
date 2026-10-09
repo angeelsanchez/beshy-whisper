@@ -5,10 +5,10 @@ import { useHabitLevels } from '@/hooks/useHabitLevels';
 import type { EvolutionPeriod } from '@/hooks/useHabitLevels';
 import { TrendingUp, ChevronUp, ChevronDown, Award } from 'lucide-react';
 import { logger } from '@/lib/logger';
+import { useTheme } from '@/context/ThemeContext';
 
 interface HabitEvolutionProps {
   readonly habitId: string;
-  readonly isDay: boolean;
   readonly shouldSuggestAdvance: boolean;
   readonly currentLevel: number;
   readonly maxLevel: number;
@@ -18,23 +18,21 @@ interface HabitEvolutionProps {
 
 function PeriodBar({
   period,
-  isDay,
   isCurrent,
 }: {
   readonly period: EvolutionPeriod;
-  readonly isDay: boolean;
   readonly isCurrent: boolean;
 }): React.ReactElement {
-  const muted = isDay ? 'text-[#4A2E1B]/50' : 'text-[#F5F0E1]/50';
-  const text = isDay ? 'text-[#4A2E1B]' : 'text-[#F5F0E1]';
-  const barBg = isDay ? 'bg-[#4A2E1B]/10' : 'bg-[#F5F0E1]/10';
+  const muted = 'text-ink/50';
+  const text = 'text-ink';
+  const barBg = 'bg-ink/10';
 
   return (
     <div className="flex items-center gap-3">
       <div className={`flex-shrink-0 w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold ${
         isCurrent
-          ? (isDay ? 'bg-[#4A2E1B] text-[#F5F0E1]' : 'bg-[#F5F0E1] text-[#2D1E1A]')
-          : (isDay ? 'bg-[#4A2E1B]/15 text-[#4A2E1B]' : 'bg-[#F5F0E1]/15 text-[#F5F0E1]')
+          ? ('bg-ink text-canvas')
+          : ('bg-ink/15 text-ink')
       }`}>
         {period.levelNumber}
       </div>
@@ -66,13 +64,13 @@ function PeriodBar({
 
 export default function HabitEvolution({
   habitId,
-  isDay,
   shouldSuggestAdvance,
   currentLevel,
   maxLevel,
   onAdvanced,
   onDecreased,
 }: HabitEvolutionProps): React.ReactElement | null {
+  const { isDay } = useTheme();
   const { evolution, fetchEvolution, advanceLevel } = useHabitLevels(habitId);
   const [advancing, setAdvancing] = useState(false);
   const [decreasing, setDecreasing] = useState(false);
@@ -128,13 +126,13 @@ export default function HabitEvolution({
     }
   };
 
-  const text = isDay ? 'text-[#4A2E1B]' : 'text-[#F5F0E1]';
-  const muted = isDay ? 'text-[#4A2E1B]/50' : 'text-[#F5F0E1]/50';
+  const text = 'text-ink';
+  const muted = 'text-ink/50';
   const isMaxLevel = currentLevel >= maxLevel;
   const canDecrease = currentLevel > 1;
 
   const suggestedAdvanceColor = isDay ? 'bg-green-600/10 text-green-700 hover:bg-green-600/20' : 'bg-green-400/10 text-green-400 hover:bg-green-400/20';
-  const defaultButtonColor = isDay ? 'bg-[#4A2E1B]/5 text-[#4A2E1B]/60 hover:bg-[#4A2E1B]/10 hover:text-[#4A2E1B]/80' : 'bg-[#F5F0E1]/5 text-[#F5F0E1]/60 hover:bg-[#F5F0E1]/10 hover:text-[#F5F0E1]/80';
+  const defaultButtonColor = 'bg-ink/5 text-ink/60 hover:bg-ink/10 hover:text-ink/80';
   const advanceButtonClass = shouldSuggestAdvance ? suggestedAdvanceColor : defaultButtonColor;
 
   const confirmDecreaseColor = isDay ? 'bg-red-600/10 text-red-700 hover:bg-red-600/20' : 'bg-red-400/10 text-red-400 hover:bg-red-400/20';
@@ -160,7 +158,6 @@ export default function HabitEvolution({
             <PeriodBar
               key={period.levelNumber}
               period={period}
-              isDay={isDay}
               isCurrent={period.levelNumber === currentLevel}
             />
           ))}

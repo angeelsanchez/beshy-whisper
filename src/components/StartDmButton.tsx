@@ -6,13 +6,11 @@ import { MessageCircle, Loader2 } from 'lucide-react';
 
 interface StartDmButtonProps {
   readonly targetUserId: string;
-  readonly isDay: boolean;
   readonly className?: string;
 }
 
 export default function StartDmButton({
   targetUserId,
-  isDay,
   className = '',
 }: StartDmButtonProps): React.ReactElement {
   const router = useRouter();
@@ -42,11 +40,7 @@ export default function StartDmButton({
     <button
       onClick={handleClick}
       disabled={loading}
-      className={`flex items-center justify-center gap-2 px-4 py-2 rounded-full text-sm font-medium transition-all ${
-        isDay
-          ? 'bg-[#4A2E1B]/10 text-[#4A2E1B] hover:bg-[#4A2E1B]/20 active:scale-95'
-          : 'bg-[#F5F0E1]/10 text-[#F5F0E1] hover:bg-[#F5F0E1]/20 active:scale-95'
-      } ${loading ? 'opacity-50' : ''} ${className}`}
+      className={`flex items-center justify-center gap-2 px-4 py-2 rounded-full text-sm font-medium transition-all active:scale-95 bg-ink/10 text-ink hover:bg-ink/20 ${loading ? 'opacity-50' : ''} ${className}`}
       aria-label="Enviar mensaje"
     >
       {loading ? (

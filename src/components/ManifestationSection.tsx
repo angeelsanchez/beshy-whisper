@@ -148,11 +148,9 @@ export default function ManifestationSection({
   if (loading) return null;
 
   const selectedCount = selectedIds.size;
-  const textColor = isDay ? 'text-[#4A2E1B]' : 'text-[#F5F0E1]';
-  const bgButton = isDay
-    ? 'bg-[#4A2E1B]/8 hover:bg-[#4A2E1B]/12'
-    : 'bg-[#F5F0E1]/8 hover:bg-[#F5F0E1]/12';
-  const bgExpanded = isDay ? 'bg-[#4A2E1B]/5' : 'bg-[#F5F0E1]/5';
+  const textColor = 'text-ink';
+  const bgButton = 'bg-ink/8 hover:bg-ink/12';
+  const bgExpanded = 'bg-ink/5';
 
   return (
     <div className="mb-4">
@@ -184,7 +182,7 @@ export default function ManifestationSection({
 
       {expanded && (
         <div className={`mt-2 rounded-lg p-3 space-y-1 ${bgExpanded}`}>
-          <p className={`text-[11px] mb-2 ${isDay ? 'text-[#4A2E1B]/50' : 'text-[#F5F0E1]/50'}`}>
+          <p className="text-[11px] mb-2 text-ink/50">
             Selecciona las manifestaciones que quieres reafirmar esta noche
           </p>
 
@@ -201,7 +199,7 @@ export default function ManifestationSection({
           ))}
 
           {manifestations.length === 0 && !showCreateForm && (
-            <p className={`text-xs text-center py-3 ${isDay ? 'text-[#4A2E1B]/40' : 'text-[#F5F0E1]/40'}`}>
+            <p className="text-xs text-center py-3 text-ink/40">
               Aún no tienes manifestaciones activas
             </p>
           )}
@@ -214,11 +212,7 @@ export default function ManifestationSection({
                 placeholder="Escribe lo que quieres manifestar..."
                 maxLength={200}
                 rows={2}
-                className={`w-full px-3 py-2 text-xs rounded-lg border resize-none ${
-                  isDay
-                    ? 'bg-white border-[#4A2E1B]/20 text-[#4A2E1B] placeholder-[#4A2E1B]/40'
-                    : 'bg-[#2D1E1A] border-[#F5F0E1]/20 text-[#F5F0E1] placeholder-[#F5F0E1]/40'
-                }`}
+                className={`w-full px-3 py-2 text-xs rounded-lg border resize-none border-ink/20 text-ink placeholder-ink/40 ${isDay ? 'bg-white' : 'bg-[#2D1E1A]'}`}
                 autoFocus
               />
               <div className="flex items-center gap-2 mt-2">
@@ -230,11 +224,7 @@ export default function ManifestationSection({
                     !newContent.trim() || creating
                       ? 'opacity-50 cursor-not-allowed'
                       : ''
-                  } ${
-                    isDay
-                      ? 'bg-[#4A2E1B] text-white'
-                      : 'bg-[#F5F0E1] text-[#2D1E1A]'
-                  }`}
+                  } bg-ink ${isDay ? 'text-white' : 'text-[#2D1E1A]'}`}
                 >
                   {creating ? 'Creando...' : 'Crear manifestación'}
                 </button>
@@ -250,7 +240,7 @@ export default function ManifestationSection({
                   <X className="w-4 h-4" strokeWidth={2} />
                 </button>
               </div>
-              <p className={`text-[10px] mt-1 ${isDay ? 'text-[#4A2E1B]/40' : 'text-[#F5F0E1]/40'}`}>
+              <p className="text-[10px] mt-1 text-ink/40">
                 {newContent.length}/200 caracteres
               </p>
             </div>

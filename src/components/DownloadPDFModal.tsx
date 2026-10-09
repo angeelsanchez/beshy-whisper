@@ -133,7 +133,7 @@ export default function DownloadPDFModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="pdf-modal-title"
-        className={`relative w-full max-w-md p-6 rounded-lg shadow-lg ${isDay ? 'bg-[#F5F0E1] text-[#4A2E1B]' : 'bg-[#2D1E1A] text-[#F5F0E1]'}`}
+        className="relative w-full max-w-md p-6 rounded-lg shadow-lg bg-canvas text-ink"
       >
         <h2 id="pdf-modal-title" className="text-xl font-bold mb-4">Descargar mis pensamientos</h2>
 
@@ -165,11 +165,7 @@ export default function DownloadPDFModal({
           <button
             onClick={onClose}
             disabled={isGenerating}
-            className={`px-4 py-2 rounded-md transition-colors cursor-pointer ${
-              isDay
-                ? 'bg-[#4A2E1B]/10 hover:bg-[#4A2E1B]/20 text-[#4A2E1B]'
-                : 'bg-[#F5F0E1]/10 hover:bg-[#F5F0E1]/20 text-[#F5F0E1]'
-            } disabled:opacity-50 disabled:cursor-not-allowed`}
+            className="px-4 py-2 rounded-md transition-colors cursor-pointer bg-ink/10 hover:bg-ink/20 text-ink disabled:opacity-50 disabled:cursor-not-allowed"
             aria-label="Cancelar descarga"
           >
             Cancelar
@@ -178,11 +174,7 @@ export default function DownloadPDFModal({
           <button
             onClick={generatePDF}
             disabled={isGenerating}
-            className={`px-4 py-2 rounded-md transition-all duration-200 cursor-pointer ${
-              isDay
-                ? 'bg-[#4A2E1B] text-[#F5F0E1] hover:bg-[#3A1E0B]'
-                : 'bg-[#F5F0E1] text-[#2D1E1A] hover:bg-[#E5E0D1]'
-            } disabled:opacity-50 disabled:cursor-not-allowed active:scale-95 shadow-sm hover:shadow-md`}
+            className="px-4 py-2 rounded-md transition-all duration-200 cursor-pointer bg-ink text-canvas hover:bg-ink-hover disabled:opacity-50 disabled:cursor-not-allowed active:scale-95 shadow-sm hover:shadow-md"
             style={{ cursor: isGenerating ? 'wait' : 'pointer' }}
             aria-label="Descargar PDF con mis pensamientos"
           >

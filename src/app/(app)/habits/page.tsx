@@ -75,7 +75,7 @@ function renderTabContent({
   if (activeTab === 'tracker') {
     if (habitsLoading) {
       return (
-        <div className={`text-center py-12 text-sm ${isDay ? 'text-[#4A2E1B]/60' : 'text-[#F5F0E1]/60'}`}>
+        <div className="text-center py-12 text-sm text-ink/60">
           Cargando hábitos...
         </div>
       );
@@ -84,7 +84,6 @@ function renderTabContent({
       <HabitTrackerTab
         habits={habits}
         stats={stats}
-        isDay={isDay}
         isCompleted={isCompleted}
         getValue={getValue}
         toggling={toggling}
@@ -114,7 +113,7 @@ function renderTabContent({
     );
   }
 
-  return <CommunityTab isDay={isDay} />;
+  return <CommunityTab />;
 }
 
 export default function HabitsPage(): React.ReactElement | null {
@@ -180,10 +179,8 @@ export default function HabitsPage(): React.ReactElement | null {
 
   if (authLoading) {
     return (
-      <div className={`min-h-screen flex items-center justify-center ${
-        isDay ? 'bg-[#F5F0E1]' : 'bg-[#2D1E1A]'
-      }`}>
-        <p className={`text-sm ${isDay ? 'text-[#4A2E1B]/60' : 'text-[#F5F0E1]/60'}`}>
+      <div className="min-h-screen flex items-center justify-center bg-canvas">
+        <p className="text-sm text-ink/60">
           Cargando...
         </p>
       </div>
@@ -195,20 +192,14 @@ export default function HabitsPage(): React.ReactElement | null {
     return null;
   }
 
-  const tabActiveClass = isDay
-    ? 'bg-[#4A2E1B]/10 text-[#4A2E1B]'
-    : 'bg-[#F5F0E1]/10 text-[#F5F0E1]';
-  const tabInactiveClass = isDay
-    ? 'text-[#4A2E1B]/50'
-    : 'text-[#F5F0E1]/50';
+  const tabActiveClass = 'bg-ink/10 text-ink';
+  const tabInactiveClass = 'text-ink/50';
 
   return (
-    <div className={`min-h-screen pb-24 lg:pb-8 lg:pl-20 ${
-      isDay ? 'bg-[#F5F0E1]' : 'bg-[#2D1E1A]'
-    }`}>
+    <div className="min-h-screen pb-24 lg:pb-8 lg:pl-20 bg-canvas">
       <div className="max-w-lg mx-auto px-4 pt-6 space-y-4">
         <div className="flex items-center justify-between">
-          <h1 className={`text-xl font-bold ${isDay ? 'text-[#4A2E1B]' : 'text-[#F5F0E1]'}`}>
+          <h1 className="text-xl font-bold text-ink">
             Hábitos
           </h1>
         </div>

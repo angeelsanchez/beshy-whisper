@@ -20,7 +20,7 @@ function legendFormatter(value: string, _entry: unknown, textColor: string) {
 }
 
 export default function MoodDistributionChart({ data, isDay }: MoodDistributionChartProps) {
-  const textColor = isDay ? '#4A2E1B' : '#F5F0E1';
+  const textColor = 'rgb(var(--ink-rgb))';
   const tooltipBg = isDay ? '#FFFFFF' : '#3A2723';
 
   if (data.length === 0) return null;

@@ -1,7 +1,6 @@
 'use client';
 
 import { Sunrise, Sun, Moon, type LucideIcon } from 'lucide-react';
-import { useTheme } from '@/context/ThemeContext';
 import { useReminderSlot } from '@/hooks/useReminderSlot';
 import { REMINDER_SLOTS, REMINDER_SLOT_CONFIG, type ReminderSlot } from '@/lib/reminder-slot';
 
@@ -12,14 +11,13 @@ const SLOT_ICONS: Readonly<Record<ReminderSlot, LucideIcon>> = {
 };
 
 export default function ReminderSlotSelector() {
-  const { isDay } = useTheme();
   const { slot, loading, saving, error, changeSlot } = useReminderSlot();
 
-  const textColor = isDay ? 'text-[#4A2E1B]' : 'text-[#F5F0E1]';
-  const mutedColor = isDay ? 'text-[#4A2E1B]/60' : 'text-[#F5F0E1]/60';
+  const textColor = 'text-ink';
+  const mutedColor = 'text-ink/60';
 
   return (
-    <div className={`rounded-lg px-4 py-3 ${isDay ? 'bg-[#4A2E1B]/5' : 'bg-[#F5F0E1]/5'}`}>
+    <div className="rounded-lg px-4 py-3 bg-ink/5">
       <p className={`text-sm font-semibold ${textColor}`}>Tu momento para escribir</p>
       <p className={`text-xs mb-3 ${mutedColor}`}>
         Un solo recordatorio al día, a la hora que elijas, y solo si aún no has escrito.
@@ -29,12 +27,8 @@ export default function ReminderSlotSelector() {
           const Icon = SLOT_ICONS[option];
           const config = REMINDER_SLOT_CONFIG[option];
           const selected = option === slot;
-          const selectedClasses = isDay
-            ? 'bg-[#4A2E1B] text-[#F5F0E1] border-[#4A2E1B]'
-            : 'bg-[#F5F0E1] text-[#2D1E1A] border-[#F5F0E1]';
-          const idleClasses = isDay
-            ? 'border-[#4A2E1B]/20 text-[#4A2E1B]'
-            : 'border-[#F5F0E1]/20 text-[#F5F0E1]';
+          const selectedClasses = 'bg-ink text-canvas border-ink';
+          const idleClasses = 'border-ink/20 text-ink';
           return (
             <button
               key={option}

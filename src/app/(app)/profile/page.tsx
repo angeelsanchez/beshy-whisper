@@ -25,6 +25,7 @@ import { isMood, getMoodEmoji } from '@/types/mood';
 import { Repeat2, Gift } from 'lucide-react';
 import Link from 'next/link';
 import StatsSection from '@/components/StatsSection';
+import { useTheme } from '@/context/ThemeContext';
 
 const ProfileEditForm = dynamic(() => import('@/components/ProfileEditForm'), {
   ssr: false,
@@ -48,102 +49,83 @@ const DownloadPDFModal = dynamic(() => import('@/components/DownloadPDFModal'), 
   ssr: false,
 });
 
-// Custom hook for time of day
-const useTimeOfDay = () => {
-  const [isDay, setIsDay] = useState(true);
-  
-  useEffect(() => {
-    const checkTimeOfDay = () => {
-      const now = new Date();
-      const hour = now.getHours();
-      setIsDay(hour >= 6 && hour < 18); // Day is 6:00 to 17:59
-    };
-    
-    checkTimeOfDay();
-    const interval = setInterval(checkTimeOfDay, 60000); // Check every minute
-    
-    return () => clearInterval(interval);
-  }, []);
-  
-  return isDay;
-};
 
 // SVG icons
-const SunIcon = ({ isDay }: { isDay: boolean }) => (
-  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill={isDay ? "#4A2E1B" : "#F5F0E1"} viewBox="0 0 16 16">
+const SunIcon = () => (
+  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill={'rgb(var(--ink-rgb))'} viewBox="0 0 16 16">
     <path d="M8 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM8 0a.5.5 0 0 1 .5.5v2a.5.5 0 0 1-1 0v-2A.5.5 0 0 1 8 0zm0 13a.5.5 0 0 1 .5.5v2a.5.5 0 0 1-1 0v-2A.5.5 0 0 1 8 13zm8-5a.5.5 0 0 1-.5.5h-2a.5.5 0 0 1 0-1h2a.5.5 0 0 1 .5.5zM3 8a.5.5 0 0 1-.5.5h-2a.5.5 0 0 1 0-1h2A.5.5 0 0 1 3 8zm10.657-5.657a.5.5 0 0 1 0 .707l-1.414 1.415a.5.5 0 1 1-.707-.708l1.414-1.414a.5.5 0 0 1 .707 0zm-9.193 9.193a.5.5 0 0 1 0 .707L3.05 13.657a.5.5 0 0 1-.707-.707l1.414-1.414a.5.5 0 0 1 .707 0zm9.193 2.121a.5.5 0 0 1-.707 0l-1.414-1.414a.5.5 0 0 1 .707-.707l1.414 1.414a.5.5 0 0 1 0 .707zM4.464 4.465a.5.5 0 0 1-.707 0L2.343 3.05a.5.5 0 1 1 .707-.707l1.414 1.414a.5.5 0 0 1 0 .708z"/>
   </svg>
 );
 
-const MoonIcon = ({ isDay }: { isDay: boolean }) => (
-  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill={isDay ? "#4A2E1B" : "#F5F0E1"} viewBox="0 0 16 16">
+const MoonIcon = () => (
+  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill={'rgb(var(--ink-rgb))'} viewBox="0 0 16 16">
     <path d="M6 .278a.768.768 0 0 1 .08.858 7.208 7.208 0 0 0-.878 3.46c0 4.021 3.278 7.277 7.318 7.277.527 0 1.04-.055 1.533-.16a.787.787 0 0 1 .81.316.733.733 0 0 1-.031.893A8.349 8.349 0 0 1 8.344 16C3.734 16 0 12.286 0 7.71 0 4.266 2.114 1.312 5.124.06A.752.752 0 0 1 6 .278z"/>
   </svg>
 );
 
 // Heart icon for likes
-const HeartIcon = ({ isDay }: { isDay: boolean }) => (
-  <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill={isDay ? "#4A2E1B" : "#F5F0E1"} viewBox="0 0 16 16">
+const HeartIcon = () => (
+  <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill={'rgb(var(--ink-rgb))'} viewBox="0 0 16 16">
     <path fillRule="evenodd" d="M8 1.314C12.438-3.248 23.534 4.735 8 15-7.534 4.736 3.562-3.248 8 1.314z"/>
   </svg>
 );
 
 // Post icon for publications count
-const PostIcon = ({ isDay }: { isDay: boolean }) => (
-  <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill={isDay ? "#4A2E1B" : "#F5F0E1"} viewBox="0 0 16 16">
+const PostIcon = () => (
+  <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill={'rgb(var(--ink-rgb))'} viewBox="0 0 16 16">
     <path d="M14.5 3a.5.5 0 0 1 .5.5v9a.5.5 0 0 1-.5.5h-13a.5.5 0 0 1-.5-.5v-9a.5.5 0 0 1 .5-.5h13zm-13-1A1.5 1.5 0 0 0 0 3.5v9A1.5 1.5 0 0 0 1.5 14h13a1.5 1.5 0 0 0 1.5-1.5v-9A1.5 1.5 0 0 0 14.5 2h-13z"/>
     <path d="M3 5.5a.5.5 0 0 1 .5-.5h9a.5.5 0 0 1 0 1h-9a.5.5 0 0 1-.5-.5zM3 8a.5.5 0 0 1 .5-.5h9a.5.5 0 0 1 0 1h-9A.5.5 0 0 1 3 8zm0 2.5a.5.5 0 0 1 .5-.5h6a.5.5 0 0 1 0 1h-6a.5.5 0 0 1-.5-.5z"/>
   </svg>
 );
 
 // Edit icon for profile editing
-const EditIcon = ({ isDay }: { isDay: boolean }) => (
-  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill={isDay ? "#4A2E1B" : "#F5F0E1"} viewBox="0 0 16 16">
+const EditIcon = () => (
+  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill={'rgb(var(--ink-rgb))'} viewBox="0 0 16 16">
     <path d="M12.854.146a.5.5 0 0 0-.707 0L10.5 1.793 14.207 5.5l1.647-1.646a.5.5 0 0 0 0-.708l-3-3zm.646 6.061L9.793 2.5 3.293 9H3.5a.5.5 0 0 1 .5.5v.5h.5a.5.5 0 0 1 .5.5v.5h.5a.5.5 0 0 1 .5.5v.5h.5a.5.5 0 0 1 .5.5v.207l6.5-6.5zm-7.468 7.468A.5.5 0 0 1 6 13.5V13h-.5a.5.5 0 0 1-.5-.5V12h-.5a.5.5 0 0 1-.5-.5V11h-.5a.5.5 0 0 1-.5-.5V10h-.5a.499.499 0 0 1-.175-.032l-.179.178a.5.5 0 0 0-.11.168l-2 5a.5.5 0 0 0 .65.65l5-2a.5.5 0 0 0 .168-.11l.178-.178z"/>
   </svg>
 );
 
 // Logout icon for signing out
-const LogoutIcon = ({ isDay }: { isDay: boolean }) => (
-  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill={isDay ? "#4A2E1B" : "#F5F0E1"} viewBox="0 0 16 16">
+const LogoutIcon = () => (
+  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill={'rgb(var(--ink-rgb))'} viewBox="0 0 16 16">
     <path fillRule="evenodd" d="M10 12.5a.5.5 0 0 1-.5.5h-8a.5.5 0 0 1-.5-.5v-9a.5.5 0 0 1 .5-.5h8a.5.5 0 0 1 .5.5v2a.5.5 0 0 0 1 0v-2A1.5 1.5 0 0 0 9.5 2h-8A1.5 1.5 0 0 0 0 3.5v9A1.5 1.5 0 0 0 1.5 14h8a1.5 1.5 0 0 0 1.5-1.5v-2a.5.5 0 0 0-1 0v2z"/>
     <path fillRule="evenodd" d="M15.854 8.354a.5.5 0 0 0 0-.708l-3-3a.5.5 0 0 0-.708.708L14.293 7.5H5.5a.5.5 0 0 0 0 1h8.793l-2.147 2.146a.5.5 0 0 0 .708.708l3-3z"/>
   </svg>
 );
 
 // Delete icon for trash button
-const DeleteIcon = ({ isDay }: { isDay: boolean }) => (
-  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill={isDay ? "#4A2E1B" : "#F5F0E1"} viewBox="0 0 16 16">
+const DeleteIcon = () => (
+  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill={'rgb(var(--ink-rgb))'} viewBox="0 0 16 16">
     <path d="M5.5 5.5A.5.5 0 0 1 6 6v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5zm2.5 0a.5.5 0 0 1 .5.5v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5zm3 .5a.5.5 0 0 0-1 0v6a.5.5 0 0 0 1 0V6z"/>
     <path fillRule="evenodd" d="M14.5 3a1 1 0 0 1-1 1H13v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4h-.5a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1H6a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1h3.5a1 1 0 0 1 1 1v1zM4.118 4 4 4.059V13a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V4.059L11.882 4H4.118zM2.5 3V2h11v1h-11z"/>
   </svg>
 );
 
 // Objetivo icon para el contador de objetivos completados
-const ObjectiveIcon = ({ isDay }: { isDay: boolean }) => (
-  <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill={isDay ? "#4A2E1B" : "#F5F0E1"} viewBox="0 0 16 16">
+const ObjectiveIcon = () => (
+  <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill={'rgb(var(--ink-rgb))'} viewBox="0 0 16 16">
     <path d="M14 1a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1h12zM2 0a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V2a2 2 0 0 0-2-2H2z"/>
     <path d="M10.97 4.97a.75.75 0 0 1 1.071 1.05l-3.992 4.99a.75.75 0 0 1-1.08.02L4.324 8.384a.75.75 0 1 1 1.06-1.06l2.094 2.093 3.473-4.425a.235.235 0 0 1 .02-.022z"/>
   </svg>
 );
 
 // Lock icon for private posts
-const LockIcon = ({ isDay }: { isDay: boolean }) => (
-  <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill={isDay ? "#4A2E1B" : "#F5F0E1"} viewBox="0 0 16 16">
+const LockIcon = () => (
+  <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill={'rgb(var(--ink-rgb))'} viewBox="0 0 16 16">
     <path d="M8 1a2 2 0 0 1 2 2v4H6V3a2 2 0 0 1 2-2zm3 6V3a3 3 0 0 0-6 0v4a2 2 0 0 0-2 2v5a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2z"/>
   </svg>
 );
 
 // Three dots menu icon
-const MenuDotsIcon = ({ isDay }: { isDay: boolean }) => (
-  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill={isDay ? "#4A2E1B" : "#F5F0E1"} viewBox="0 0 16 16">
+const MenuDotsIcon = () => (
+  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill={'rgb(var(--ink-rgb))'} viewBox="0 0 16 16">
     <path d="M3 9.5a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm5 0a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm5 0a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3z"/>
   </svg>
 );
 
 // Globe icon for public posts
-const GlobeIcon = ({ isDay }: { isDay: boolean }) => (
-  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill={isDay ? "#4A2E1B" : "#F5F0E1"} viewBox="0 0 16 16">
+const GlobeIcon = () => (
+  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill={'rgb(var(--ink-rgb))'} viewBox="0 0 16 16">
     <path d="M0 8a8 8 0 1 1 16 0A8 8 0 0 1 0 8zm7.5-6.923c-.67.204-1.335.82-1.887 1.855A7.97 7.97 0 0 0 5.145 4H7.5V1.077zM4.09 4a9.267 9.267 0 0 1 .64-1.539 6.7 6.7 0 0 1 .597-.933A7.025 7.025 0 0 0 2.255 4H4.09zm-.582 3.5c.03-.877.138-1.718.312-2.5H1.674a6.958 6.958 0 0 0-.656 2.5h2.49zM4.847 5a12.5 12.5 0 0 0-.338 2.5H7.5V5H4.847zM8.5 5v2.5h2.99a12.495 12.495 0 0 0-.337-2.5H8.5zM4.51 8.5a12.5 12.5 0 0 0 .337 2.5H7.5V8.5H4.51zm3.99 0V11h2.653c.187-.765.306-1.608.338-2.5H8.5zM5.145 12c.138.386.295.744.468 1.068.552 1.035 1.218 1.65 1.887 1.855V12H5.145zm.182 2.472a6.696 6.696 0 0 1-.597-.933A9.268 9.268 0 0 1 4.09 12H2.255a7.024 7.024 0 0 0 3.072 2.472zM3.82 11a13.652 13.652 0 0 1-.312-2.5h-2.49c.062.89.291 1.733.656 2.5H3.82zm6.853 3.472A7.024 7.024 0 0 0 13.745 12H11.91a9.27 9.27 0 0 1-.64 1.539 6.688 6.688 0 0 1-.597.933zM8.5 12v2.923c.67-.204 1.335-.82 1.887-1.855.173-.324.33-.682.468-1.068H8.5zm3.68-1h2.146c.365-.767.594-1.61.656-2.5h-2.49a13.65 13.65 0 0 1-.312 2.5zm.312-3.5h2.49c-.062-.89-.291-1.733-.656-2.5H12.18c.174.782.282 1.623.312 2.5zM11.27 2.461c.247.464.462.98.64 1.539h1.835a7.024 7.024 0 0 0-3.072-2.472c.218.284.418.598.597.933zM10.855 4a7.966 7.966 0 0 0-.468-1.068C9.835 1.897 9.17 1.282 8.5 1.077V4h2.355z"/>
   </svg>
 );
@@ -227,7 +209,7 @@ export default function Profile() {
   }, [session?.user?.id, userId]);
   
   // Use custom hook for time of day
-  const isDay = useTimeOfDay();
+  const { isDay } = useTheme();
 
   useEffect(() => {
     if (activeProfileTab !== 'reposts' || !userId) return;
@@ -673,10 +655,10 @@ export default function Profile() {
 
   if (loading) {
     return (
-      <div className={`w-full max-w-[600px] mx-auto px-4 py-8 text-center font-montserrat ${isDay ? 'text-[#4A2E1B]' : 'text-[#F5F0E1]'}`}
-           style={{ backgroundColor: isDay ? '#F5F0E1' : '#2D1E1A' }}>
+      <div className="w-full max-w-[600px] mx-auto px-4 py-8 text-center font-montserrat text-ink"
+           style={{ backgroundColor: 'rgb(var(--canvas-rgb))' }}>
         <div className="animate-pulse flex justify-center">
-          <div className={`h-6 w-24 ${isDay ? 'bg-[#4A2E1B]/20' : 'bg-[#F5F0E1]/20'} rounded-md`}></div>
+          <div className="h-6 w-24 bg-ink/20 rounded-md"></div>
         </div>
         <p className="mt-2 opacity-80">Cargando susurros...</p>
       </div>
@@ -685,8 +667,8 @@ export default function Profile() {
 
   if (error) {
     return (
-      <div className={`w-full max-w-[600px] mx-auto px-4 py-8 font-montserrat ${isDay ? 'text-[#4A2E1B]' : 'text-[#F5F0E1]'}`}
-           style={{ backgroundColor: isDay ? '#F5F0E1' : '#2D1E1A' }}>
+      <div className="w-full max-w-[600px] mx-auto px-4 py-8 font-montserrat text-ink"
+           style={{ backgroundColor: 'rgb(var(--canvas-rgb))' }}>
         <div className="p-4 bg-red-100 text-red-700 rounded-lg">
           <p className="font-bold mb-1">Error</p>
           <p>{error}</p>
@@ -696,12 +678,12 @@ export default function Profile() {
   }
 
   return (
-    <div className="w-full min-h-screen overflow-x-hidden" style={{ backgroundColor: isDay ? '#F5F0E1' : '#2D1E1A' }}>
+    <div className="w-full min-h-screen overflow-x-hidden" style={{ backgroundColor: 'rgb(var(--canvas-rgb))' }}>
       <Suspense fallback={null}>
         <SearchParamsWrapper onUserIdChange={setUserId} defaultUserId={session?.user?.id} />
       </Suspense>
-      <PullToRefresh onRefresh={handleRefresh} isDay={isDay}>
-        <div className={`w-full max-w-[600px] mx-auto px-4 py-8 font-montserrat ${isDay ? 'text-[#4A2E1B]' : 'text-[#F5F0E1]'}`}>
+      <PullToRefresh onRefresh={handleRefresh}>
+        <div className="w-full max-w-[600px] mx-auto px-4 py-8 font-montserrat text-ink">
       {/* Header */}
       <header className="flex flex-col items-center mb-4">
         <div className="mb-2 flex flex-col items-center justify-center gap-3">
@@ -717,15 +699,9 @@ export default function Profile() {
                 size="lg"
               />
             </div>
-            <div className={`absolute top-full left-[5%] -translate-x-1/2 -mt-3.5 w-3 h-2 rounded-full border-2 border-white transition-all duration-300 ${
-              isDay ? 'bg-[#F5F0E1]' : 'bg-[#2D1E1A]'
-            }`}></div>
-            <div className={`absolute top-full left-[-10%] -translate-x-1/2 -mt-2 w-2.5 h-1.5 rounded-full border-2 border-white transition-all duration-300 ${
-              isDay ? 'bg-[#F5F0E1]' : 'bg-[#2D1E1A]'
-            }`}></div>
-            <div className={`absolute top-full left-[-20%] -translate-x-1/2 -mt-0.5 w-2 h-1 rounded-full border-2 border-white transition-all duration-300 ${
-              isDay ? 'bg-[#F5F0E1]' : 'bg-[#2D1E1A]'
-            }`}></div>
+            <div className="absolute top-full left-[5%] -translate-x-1/2 -mt-3.5 w-3 h-2 rounded-full border-2 border-white transition-all duration-300 bg-canvas"></div>
+            <div className="absolute top-full left-[-10%] -translate-x-1/2 -mt-2 w-2.5 h-1.5 rounded-full border-2 border-white transition-all duration-300 bg-canvas"></div>
+            <div className="absolute top-full left-[-20%] -translate-x-1/2 -mt-0.5 w-2 h-1 rounded-full border-2 border-white transition-all duration-300 bg-canvas"></div>
           </div>
 
           <div>
@@ -760,14 +736,13 @@ export default function Profile() {
           <div className="flex flex-col items-center gap-3 mb-2">
             <FollowCounts
               userId={userId}
-              isDay={isDay}
               onFollowersClick={() => setFollowListModal({ isOpen: true, type: 'followers' })}
               onFollowingClick={() => setFollowListModal({ isOpen: true, type: 'following' })}
             />
             {!isOwnProfile && (
               <div className="flex items-center gap-2">
-                <FollowButton targetUserId={userId} isDay={isDay} />
-                <StartDmButton targetUserId={userId} isDay={isDay} />
+                <FollowButton targetUserId={userId} />
+                <StartDmButton targetUserId={userId} />
               </div>
             )}
           </div>
@@ -779,24 +754,18 @@ export default function Profile() {
               onClick={toggleEditForm}
               className={`w-full px-4 py-2.5 rounded-lg flex items-center justify-center gap-2 text-sm font-medium transition-all duration-200 ${
                 isEditFormExpanded
-                  ? isDay ? 'bg-[#4A2E1B] text-[#F5F0E1]' : 'bg-[#F5F0E1] text-[#2D1E1A]'
-                  : isDay
-                    ? 'bg-[#4A2E1B] text-[#F5F0E1] hover:bg-[#3A1E0B]'
-                    : 'bg-[#F5F0E1] text-[#2D1E1A] hover:bg-[#E5E0D1]'
+                  ? 'bg-ink text-canvas'
+                  : 'bg-ink text-canvas hover:bg-ink-hover'
               }`}
               aria-label="Editar perfil"
             >
-              <EditIcon isDay={isEditFormExpanded ? !isDay : isDay} />
+              <EditIcon />
               <span>{isEditFormExpanded ? 'Cerrar editor' : 'Editar Perfil'}</span>
             </button>
 
             <Link
               href="/invitar"
-              className={`w-full px-4 py-2.5 rounded-lg flex items-center justify-center gap-2 text-sm font-medium transition-all duration-200 ${
-                isDay
-                  ? 'bg-[#4A2E1B]/10 hover:bg-[#4A2E1B]/20 text-[#4A2E1B]'
-                  : 'bg-[#F5F0E1]/10 hover:bg-[#F5F0E1]/20 text-[#F5F0E1]'
-              }`}
+              className="w-full px-4 py-2.5 rounded-lg flex items-center justify-center gap-2 text-sm font-medium transition-all duration-200 bg-ink/10 hover:bg-ink/20 text-ink"
             >
               <Gift className="w-4 h-4" strokeWidth={2} />
               <span>Invitar amigos</span>
@@ -806,10 +775,8 @@ export default function Profile() {
               onClick={() => setIsNotificationsExpanded(prev => !prev)}
               className={`w-full px-4 py-2.5 rounded-lg flex items-center justify-center gap-2 text-sm font-medium transition-all duration-200 ${
                 isNotificationsExpanded
-                  ? isDay ? 'bg-[#4A2E1B] text-[#F5F0E1]' : 'bg-[#F5F0E1] text-[#2D1E1A]'
-                  : isDay
-                    ? 'bg-[#4A2E1B]/10 hover:bg-[#4A2E1B]/20 text-[#4A2E1B]'
-                    : 'bg-[#F5F0E1]/10 hover:bg-[#F5F0E1]/20 text-[#F5F0E1]'
+                  ? 'bg-ink text-canvas'
+                  : 'bg-ink/10 hover:bg-ink/20 text-ink'
               }`}
               aria-label="Configurar notificaciones"
             >
@@ -824,10 +791,8 @@ export default function Profile() {
               onClick={() => setIsPrivacyExpanded(prev => !prev)}
               className={`w-full px-4 py-2.5 rounded-lg flex items-center justify-center gap-2 text-sm font-medium transition-all duration-200 ${
                 isPrivacyExpanded
-                  ? isDay ? 'bg-[#4A2E1B] text-[#F5F0E1]' : 'bg-[#F5F0E1] text-[#2D1E1A]'
-                  : isDay
-                    ? 'bg-[#4A2E1B]/10 hover:bg-[#4A2E1B]/20 text-[#4A2E1B]'
-                    : 'bg-[#F5F0E1]/10 hover:bg-[#F5F0E1]/20 text-[#F5F0E1]'
+                  ? 'bg-ink text-canvas'
+                  : 'bg-ink/10 hover:bg-ink/20 text-ink'
               }`}
               aria-label="Configurar privacidad"
             >
@@ -866,14 +831,10 @@ export default function Profile() {
                 ) : (
                   <button
                     onClick={() => setShowLogoutConfirmation(true)}
-                    className={`w-full px-3 py-2 rounded-lg flex items-center justify-center gap-2 text-sm transition-colors ${
-                      isDay
-                        ? 'bg-[#4A2E1B]/10 hover:bg-[#4A2E1B]/20 text-[#4A2E1B]'
-                        : 'bg-[#F5F0E1]/10 hover:bg-[#F5F0E1]/20 text-[#F5F0E1]'
-                    }`}
+                    className="w-full px-3 py-2 rounded-lg flex items-center justify-center gap-2 text-sm transition-colors bg-ink/10 hover:bg-ink/20 text-ink"
                     aria-label="Cerrar sesión"
                   >
-                    <LogoutIcon isDay={isDay} />
+                    <LogoutIcon />
                     <span>Cerrar sesión</span>
                   </button>
                 )}
@@ -882,14 +843,10 @@ export default function Profile() {
               {entries.length > 0 && (
                 <button
                   onClick={() => setIsPDFModalOpen(true)}
-                  className={`flex-1 px-3 py-2 rounded-lg flex items-center justify-center gap-2 text-sm transition-colors ${
-                    isDay
-                      ? 'bg-[#4A2E1B]/10 hover:bg-[#4A2E1B]/20 text-[#4A2E1B]'
-                      : 'bg-[#F5F0E1]/10 hover:bg-[#F5F0E1]/20 text-[#F5F0E1]'
-                  }`}
+                  className="flex-1 px-3 py-2 rounded-lg flex items-center justify-center gap-2 text-sm transition-colors bg-ink/10 hover:bg-ink/20 text-ink"
                   aria-label="Descargar mis pensamientos en PDF"
                 >
-                  <DownloadIcon isDay={isDay} />
+                  <DownloadIcon />
                   <span>Descargar PDF</span>
                 </button>
               )}
@@ -932,7 +889,7 @@ export default function Profile() {
           <div className="mt-4 pt-4 border-t border-current/10">
             <NameUpdateForm
               onNameUpdated={handleNameUpdated}
-              className={`${isDay ? 'text-[#4A2E1B]' : 'text-[#F5F0E1]'}`}
+              className="text-ink"
               isExpanded={true}
               onToggleExpand={toggleEditForm}
             />
@@ -954,10 +911,10 @@ export default function Profile() {
 
       {/* Total likes count and publications count */}
       {userProfile && (
-        <div className={`flex justify-around mb-8 p-4 rounded-lg shadow-md ${isDay ? 'bg-[#F5F0E1]' : 'bg-[#2D1E1A]'}`}>
+        <div className="flex justify-around mb-8 p-4 rounded-lg shadow-md bg-canvas">
           <div className="flex flex-col items-center">
             <div className="mb-1">
-              <HeartIcon isDay={isDay} />
+              <HeartIcon />
             </div>
             <span className="font-bold text-lg">
               {formatLikeCount(userProfile.total_likes)}
@@ -966,7 +923,7 @@ export default function Profile() {
           </div>
           <div className="flex flex-col items-center">
             <div className="mb-1">
-              <PostIcon isDay={isDay} />
+              <PostIcon />
             </div>
             <span className="font-bold text-lg">
               {entries.length}
@@ -975,7 +932,7 @@ export default function Profile() {
           </div>
           <div className="flex flex-col items-center">
             <div className="mb-1">
-              <ObjectiveIcon isDay={isDay} />
+              <ObjectiveIcon />
             </div>
             <span className="font-bold text-lg">
               {userProfile.completed_objectives}
@@ -992,7 +949,7 @@ export default function Profile() {
 
       {/* On This Day - memories from same date in past */}
       {isOwnProfile && userProfile && (
-        <OnThisDaySection userId={userId} isDay={isDay} />
+        <OnThisDaySection userId={userId} />
       )}
 
       {/* Profile Tabs */}
@@ -1005,12 +962,8 @@ export default function Profile() {
             onClick={() => setActiveProfileTab(tab)}
             className={`flex-1 py-2.5 px-4 rounded-lg text-sm font-medium transition-all duration-200 flex items-center justify-center gap-1.5 ${
               activeProfileTab === tab
-                ? isDay
-                  ? 'bg-[#4A2E1B] text-[#F5F0E1] shadow-sm'
-                  : 'bg-[#F5F0E1] text-[#2D1E1A] shadow-sm'
-                : isDay
-                  ? 'text-[#4A2E1B]/60 hover:bg-[#4A2E1B]/10'
-                  : 'text-[#F5F0E1]/60 hover:bg-[#F5F0E1]/10'
+                ? 'shadow-sm bg-ink text-canvas'
+                : 'text-ink/60 hover:bg-ink/10'
             }`}
           >
             {tab === 'reposts' && <Repeat2 size={14} />}
@@ -1023,7 +976,7 @@ export default function Profile() {
       {activeProfileTab === 'whispers' && (
       <>
       {entries.length === 0 ? (
-        <div className={`bg-white/10 p-6 text-center rounded-lg shadow-md transition-all duration-300`}>
+        <div className="bg-white/10 p-6 text-center rounded-lg shadow-md transition-all duration-300">
           <p className="font-montserrat">
             {isOwnProfile ? 'No has publicado susurros aún.' : 'Este usuario no ha publicado susurros aún.'}
           </p>
@@ -1036,7 +989,7 @@ export default function Profile() {
           {entries.map((entry) => (
             <div
               key={entry.id}
-              className={`bg-white/10 p-4 rounded-lg shadow-md transition-all duration-300`}
+              className="bg-white/10 p-4 rounded-lg shadow-md transition-all duration-300"
             >
               <div className="flex items-center justify-between mb-3 border-b pb-2 border-opacity-20 border-current">
                 <span className="font-bold text-sm">
@@ -1049,11 +1002,11 @@ export default function Profile() {
                   <span>
                     {formatTime(entry.fecha)} {formatDate(entry.fecha)}
                   </span>
-                  {entry.franja === 'DIA' ? <SunIcon isDay={isDay} /> : <MoonIcon isDay={isDay} />}
+                  {entry.franja === 'DIA' ? <SunIcon /> : <MoonIcon />}
                   {entry.mood && isMood(entry.mood) && (
                     <span className="text-sm" title={entry.mood}>{getMoodEmoji(entry.mood)}</span>
                   )}
-                  {entry.is_private && <LockIcon isDay={isDay} />}
+                  {entry.is_private && <LockIcon />}
                 </div>
               </div>
               
@@ -1063,11 +1016,7 @@ export default function Profile() {
                   <textarea
                     value={editingMessage}
                     onChange={(e) => setEditingMessage(e.target.value)}
-                    className={`w-full p-3 rounded-lg border-2 focus:outline-none focus:ring-2 resize-none transition-all duration-300 ${
-                      isDay 
-                        ? 'bg-white border-[#4A2E1B] focus:ring-[#4A2E1B]/30' 
-                        : 'bg-[#3A2723] border-[#F5F0E1] focus:ring-[#F5F0E1]/30'
-                    }`}
+                    className="w-full p-3 rounded-lg border-2 focus:outline-none focus:ring-2 resize-none transition-all duration-300 bg-field border-ink focus:ring-ink/30"
                     rows={3}
                     maxLength={300}
                   />
@@ -1088,11 +1037,7 @@ export default function Profile() {
                       </button>
                       <button
                         onClick={() => saveEditedPost(entry.id)}
-                        className={`px-3 py-1 rounded-md text-sm ${
-                          isDay 
-                            ? 'bg-[#4A2E1B] text-[#F5F0E1] hover:opacity-90' 
-                            : 'bg-[#F5F0E1] text-[#2D1E1A] hover:opacity-90'
-                        }`}
+                        className="px-3 py-1 rounded-md text-sm hover:opacity-90 bg-ink text-canvas"
                       >
                         Guardar
                       </button>
@@ -1108,7 +1053,6 @@ export default function Profile() {
                 <ObjectivesList 
                   entryId={entry.id} 
                   authorId={userId || null}
-                  isDay={isDay}
                 />
               )}
               
@@ -1130,31 +1074,23 @@ export default function Profile() {
                     <div className="relative">
                       <button
                         onClick={() => setShowOptionsMenu(showOptionsMenu === entry.id ? null : entry.id)}
-                        className={`p-2 rounded-full transition-colors ${
-                          isDay 
-                            ? 'hover:bg-[#4A2E1B]/10' 
-                            : 'hover:bg-[#F5F0E1]/10'
-                        }`}
+                        className="p-2 rounded-full transition-colors hover:bg-ink/10"
                         aria-label="Opciones"
                         title="Opciones"
                       >
-                        <MenuDotsIcon isDay={isDay} />
+                        <MenuDotsIcon />
                       </button>
                       
                       {/* Menú desplegable de opciones */}
                       {showOptionsMenu === entry.id && (
                         <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 rounded-lg shadow-lg z-10 w-48 overflow-hidden">
-                          <div className={`${isDay ? 'bg-[#F5F0E1]' : 'bg-[#2D1E1A]'}`}>
+                          <div className="bg-canvas">
                             {/* Opción de editar */}
                             <button
                               onClick={() => startEditingPost(entry)}
-                              className={`flex items-center gap-2 w-full px-4 py-3 text-left text-sm ${
-                                isDay 
-                                  ? 'text-[#4A2E1B] hover:bg-[#4A2E1B]/10' 
-                                  : 'text-[#F5F0E1] hover:bg-[#F5F0E1]/10'
-                              } transition-colors`}
+                              className="flex items-center gap-2 w-full px-4 py-3 text-left text-sm text-ink hover:bg-ink/10 transition-colors"
                             >
-                              <EditIcon isDay={isDay} /> Editar
+                              <EditIcon /> Editar
                             </button>
                             
                             {/* Opción de privacidad */}
@@ -1164,12 +1100,10 @@ export default function Profile() {
                               className={`flex items-center gap-2 w-full px-4 py-3 text-left text-sm ${
                                 privacyLoading === entry.id
                                   ? 'opacity-50 cursor-not-allowed'
-                                  : isDay 
-                                    ? 'text-[#4A2E1B] hover:bg-[#4A2E1B]/10' 
-                                    : 'text-[#F5F0E1] hover:bg-[#F5F0E1]/10'
+                                  : 'text-ink hover:bg-ink/10'
                               } transition-colors`}
                             >
-                              {entry.is_private ? <GlobeIcon isDay={isDay} /> : <LockIcon isDay={isDay} />}
+                              {entry.is_private ? <GlobeIcon /> : <LockIcon />}
                               {privacyLoading === entry.id 
                                 ? 'Cambiando...' 
                                 : entry.is_private 
@@ -1181,13 +1115,9 @@ export default function Profile() {
                             {/* Opción de eliminar */}
                             <button
                               onClick={() => setDeleteConfirmation(entry.id)}
-                              className={`flex items-center gap-2 w-full px-4 py-3 text-left text-sm text-red-500 ${
-                                isDay 
-                                  ? 'hover:bg-[#4A2E1B]/10' 
-                                  : 'hover:bg-[#F5F0E1]/10'
-                              } transition-colors`}
+                              className="flex items-center gap-2 w-full px-4 py-3 text-left text-sm text-red-500 hover:bg-ink/10 transition-colors"
                             >
-                              <DeleteIcon isDay={isDay} /> Eliminar
+                              <DeleteIcon /> Eliminar
                             </button>
                           </div>
                         </div>
@@ -1234,7 +1164,7 @@ export default function Profile() {
       {activeProfileTab === 'reposts' && (
         <>
           {repostsLoading ? (
-            <div className={`w-full text-center py-8 ${isDay ? 'text-[#4A2E1B]' : 'text-[#F5F0E1]'}`}>
+            <div className="w-full text-center py-8 text-ink">
               <p className="opacity-80">Cargando reposts...</p>
             </div>
           ) : repostedEntries.length === 0 ? (
@@ -1254,9 +1184,7 @@ export default function Profile() {
                   key={`repost-${entry.id}`}
                   className="bg-white/10 p-4 rounded-lg shadow-md transition-all duration-300"
                 >
-                  <div className={`flex items-center gap-1.5 text-xs mb-2 ${
-                    isDay ? 'text-[#4A2E1B]/60' : 'text-[#F5F0E1]/60'
-                  }`}>
+                  <div className="flex items-center gap-1.5 text-xs mb-2 text-ink/60">
                     <Repeat2 size={12} />
                     <span>
                       {isOwnProfile ? 'Reposteaste' : `${userProfile?.name || 'Usuario'} reposteó`}
@@ -1277,7 +1205,7 @@ export default function Profile() {
                         {' '}
                         {new Date(entry.fecha).toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit', year: '2-digit' })}
                       </span>
-                      {entry.franja === 'DIA' ? <SunIcon isDay={isDay} /> : <MoonIcon isDay={isDay} />}
+                      {entry.franja === 'DIA' ? <SunIcon /> : <MoonIcon />}
                       {entry.mood && isMood(entry.mood) && (
                         <span className="text-sm" title={entry.mood}>{getMoodEmoji(entry.mood)}</span>
                       )}
@@ -1310,7 +1238,6 @@ export default function Profile() {
           onClose={() => setFollowListModal(prev => ({ ...prev, isOpen: false }))}
           userId={userId}
           type={followListModal.type}
-          isDay={isDay}
         />
       )}
     </div>
@@ -1318,8 +1245,8 @@ export default function Profile() {
 } 
 
 // Nuevo icono para el botón de descarga
-const DownloadIcon = ({ isDay }: { isDay: boolean }) => (
-  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill={isDay ? "#4A2E1B" : "#F5F0E1"} viewBox="0 0 16 16">
+const DownloadIcon = () => (
+  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill={'rgb(var(--ink-rgb))'} viewBox="0 0 16 16">
     <path d="M.5 9.9a.5.5 0 0 1 .5.5v2.5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-2.5a.5.5 0 0 1 1 0v2.5a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2v-2.5a.5.5 0 0 1 .5-.5z"/>
     <path d="M7.646 11.854a.5.5 0 0 0 .708 0l3-3a.5.5 0 0 0-.708-.708L8.5 10.293V1.5a.5.5 0 0 0-1 0v8.793L5.354 8.146a.5.5 0 1 0-.708.708l3 3z"/>
   </svg>

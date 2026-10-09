@@ -3,6 +3,7 @@
 import { HabitStatData } from '@/hooks/useHabitStats';
 import { Flame, Link2, Play, Square } from 'lucide-react';
 import AppIcon from '@/components/AppIcon';
+import { useTheme } from '@/context/ThemeContext';
 
 interface HabitCardProps {
   readonly habit: {
@@ -21,7 +22,6 @@ interface HabitCardProps {
   readonly currentValue: number;
   readonly toggling: boolean;
   readonly stat?: HabitStatData;
-  readonly isDay: boolean;
   readonly isDueToday?: boolean;
   readonly isTimerRunning?: boolean;
   readonly elapsedSeconds?: number;
@@ -68,18 +68,14 @@ function BinaryToggle({
   isCompleted,
   toggling,
   color,
-  isDay,
   onToggle,
 }: {
   readonly isCompleted: boolean;
   readonly toggling: boolean;
   readonly color: string;
-  readonly isDay: boolean;
   readonly onToggle: () => void;
 }): React.ReactElement {
-  const uncheckedBorder = isDay
-    ? 'border-[#4A2E1B]/30 hover:border-[#4A2E1B]/60'
-    : 'border-[#F5F0E1]/30 hover:border-[#F5F0E1]/60';
+  const uncheckedBorder = 'border-ink/30 hover:border-ink/60';
   const borderCls = isCompleted ? 'border-transparent' : uncheckedBorder;
 
   return (
@@ -107,7 +103,6 @@ function QuantityControls({
   unit,
   color,
   toggling,
-  isDay,
   onIncrement,
 }: {
   readonly currentValue: number;
@@ -115,7 +110,6 @@ function QuantityControls({
   readonly unit: string;
   readonly color: string;
   readonly toggling: boolean;
-  readonly isDay: boolean;
   readonly onIncrement: (amount: number) => void;
 }): React.ReactElement {
   const progressPct = Math.min((currentValue / Math.max(targetValue, 1)) * 100, 100);
@@ -123,17 +117,13 @@ function QuantityControls({
   return (
     <div className="flex items-center gap-2 mt-1.5">
       <div className="flex-1 flex items-center gap-2 min-w-0">
-        <div className={`flex-1 h-1.5 rounded-full overflow-hidden ${
-          isDay ? 'bg-[#4A2E1B]/10' : 'bg-[#F5F0E1]/10'
-        }`}>
+        <div className="flex-1 h-1.5 rounded-full overflow-hidden bg-ink/10">
           <div
             className="h-full rounded-full transition-all duration-300"
             style={{ width: `${progressPct}%`, backgroundColor: color }}
           />
         </div>
-        <span className={`text-[10px] tabular-nums flex-shrink-0 ${
-          isDay ? 'text-[#4A2E1B]/50' : 'text-[#F5F0E1]/50'
-        }`}>
+        <span className="text-[10px] tabular-nums flex-shrink-0 text-ink/50">
           {currentValue}/{targetValue} {unit}
         </span>
       </div>
@@ -146,7 +136,7 @@ function QuantityControls({
             toggling || currentValue <= 0
               ? 'opacity-30 cursor-not-allowed'
               : 'active:scale-90'
-          } ${isDay ? 'bg-[#4A2E1B]/10 text-[#4A2E1B]' : 'bg-[#F5F0E1]/10 text-[#F5F0E1]'}`}
+          } bg-ink/10 text-ink`}
           aria-label="Decrementar"
         >
           −
@@ -156,7 +146,7 @@ function QuantityControls({
           disabled={toggling}
           className={`w-7 h-7 rounded-lg flex items-center justify-center text-sm font-bold transition-all ${
             toggling ? 'opacity-30 cursor-not-allowed' : 'active:scale-90'
-          } ${isDay ? 'bg-[#4A2E1B]/10 text-[#4A2E1B]' : 'bg-[#F5F0E1]/10 text-[#F5F0E1]'}`}
+          } bg-ink/10 text-ink`}
           aria-label="Incrementar"
         >
           +
@@ -177,7 +167,6 @@ function TimerControls({
   targetValue,
   unit,
   color,
-  isDay,
   isRunning,
   elapsedSeconds,
   onStart,
@@ -187,7 +176,6 @@ function TimerControls({
   readonly targetValue: number;
   readonly unit: string;
   readonly color: string;
-  readonly isDay: boolean;
   readonly isRunning: boolean;
   readonly elapsedSeconds: number;
   readonly onStart: () => void;
@@ -200,26 +188,20 @@ function TimerControls({
   return (
     <div className="flex items-center gap-2 mt-1.5">
       <div className="flex-1 flex items-center gap-2 min-w-0">
-        <div className={`flex-1 h-1.5 rounded-full overflow-hidden ${
-          isDay ? 'bg-[#4A2E1B]/10' : 'bg-[#F5F0E1]/10'
-        }`}>
+        <div className="flex-1 h-1.5 rounded-full overflow-hidden bg-ink/10">
           <div
             className="h-full rounded-full transition-all duration-300"
             style={{ width: `${progressPct}%`, backgroundColor: color }}
           />
         </div>
-        <span className={`text-[10px] tabular-nums flex-shrink-0 ${
-          isDay ? 'text-[#4A2E1B]/50' : 'text-[#F5F0E1]/50'
-        }`}>
+        <span className="text-[10px] tabular-nums flex-shrink-0 text-ink/50">
           {displayValue}/{targetValue} {unit}
         </span>
       </div>
 
       <div className="flex items-center gap-1.5 flex-shrink-0">
         {isRunning && (
-          <span className={`text-xs font-mono tabular-nums ${
-            isDay ? 'text-[#4A2E1B]/70' : 'text-[#F5F0E1]/70'
-          }`}>
+          <span className="text-xs font-mono tabular-nums text-ink/70">
             {formatTimerDisplay(elapsedSeconds)}
           </span>
         )}
@@ -228,9 +210,7 @@ function TimerControls({
           className={`w-7 h-7 rounded-lg flex items-center justify-center text-sm transition-all active:scale-90 ${
             isRunning
               ? 'bg-red-500/20 text-red-500'
-              : isDay
-                ? 'bg-[#4A2E1B]/10 text-[#4A2E1B]'
-                : 'bg-[#F5F0E1]/10 text-[#F5F0E1]'
+              : 'bg-ink/10 text-ink'
           }`}
           aria-label={isRunning ? 'Detener temporizador' : 'Iniciar temporizador'}
         >
@@ -244,16 +224,12 @@ function TimerControls({
 function StatsDisplay({
   completionRate,
   currentStreak,
-  isDay,
 }: {
   readonly completionRate: number;
   readonly currentStreak: number;
-  readonly isDay: boolean;
 }): React.ReactElement {
   return (
-    <div className={`flex items-center gap-2.5 flex-shrink-0 text-[11px] tabular-nums ${
-      isDay ? 'text-[#4A2E1B]/50' : 'text-[#F5F0E1]/50'
-    }`}>
+    <div className="flex items-center gap-2.5 flex-shrink-0 text-[11px] tabular-nums text-ink/50">
       <span>{completionRate}%</span>
       {currentStreak > 0 && (
         <span className="flex items-center gap-0.5">
@@ -279,7 +255,6 @@ export default function HabitCard({
   currentValue,
   toggling,
   stat,
-  isDay,
   isDueToday = true,
   isTimerRunning = false,
   elapsedSeconds = 0,
@@ -291,6 +266,7 @@ export default function HabitCard({
   onTimerStop,
   onEdit,
 }: HabitCardProps): React.ReactElement {
+  const { isDay } = useTheme();
   const completionRate = stat?.completionRateWeekly ?? 0;
   const currentStreak = stat?.currentStreak ?? 0;
   const totalReps = stat?.totalRepetitions ?? 0;
@@ -311,9 +287,7 @@ export default function HabitCard({
 
   return (
     <div
-      className={`p-3 rounded-xl transition-all duration-200 ${
-        isDay ? 'bg-[#4A2E1B]/5' : 'bg-[#F5F0E1]/5'
-      } ${borderClass} ${opacityClass} ${
+      className={`p-3 rounded-xl transition-all duration-200 bg-ink/5 ${borderClass} ${opacityClass} ${
         !isDueToday ? 'opacity-50' : ''
       } ${milestoneRing}`}
     >
@@ -323,7 +297,6 @@ export default function HabitCard({
             isCompleted={isCompleted}
             toggling={toggling}
             color={habit.color}
-            isDay={isDay}
             onToggle={onToggle}
           />
         ) : (
@@ -332,7 +305,7 @@ export default function HabitCard({
 
         <button
           onClick={onEdit}
-          className={`flex-1 min-w-0 text-left ${isDay ? 'text-[#4A2E1B]' : 'text-[#F5F0E1]'}`}
+          className="flex-1 min-w-0 text-left text-ink"
         >
           <div className="flex items-center gap-1.5">
             {isBinary && habit.icon && (
@@ -356,25 +329,20 @@ export default function HabitCard({
               </span>
             )}
             {hasActiveLink && (
-              <Link2 className={`w-3.5 h-3.5 flex-shrink-0 ${
-                isDay ? 'text-[#4A2E1B]/40' : 'text-[#F5F0E1]/40'
-              }`} strokeWidth={2} />
+              <Link2 className="w-3.5 h-3.5 flex-shrink-0 text-ink/40" strokeWidth={2} />
             )}
           </div>
         </button>
 
         <div className="flex items-center gap-2 flex-shrink-0">
           {isWeeklyCount && habit.weekly_target !== null && (
-            <span className={`text-[10px] tabular-nums px-1.5 py-0.5 rounded ${
-              isDay ? 'bg-[#4A2E1B]/10 text-[#4A2E1B]/60' : 'bg-[#F5F0E1]/10 text-[#F5F0E1]/60'
-            }`}>
+            <span className="text-[10px] tabular-nums px-1.5 py-0.5 rounded bg-ink/10 text-ink/60">
               {weekCompletionCount ?? 0}/{habit.weekly_target} sem
             </span>
           )}
           <StatsDisplay
             completionRate={completionRate}
             currentStreak={currentStreak}
-            isDay={isDay}
           />
         </div>
       </div>
@@ -387,7 +355,6 @@ export default function HabitCard({
               targetValue={targetValue}
               unit={unit}
               color={habit.color}
-              isDay={isDay}
               isRunning={isTimerRunning}
               elapsedSeconds={elapsedSeconds}
               onStart={onTimerStart ?? (() => {})}
@@ -400,7 +367,6 @@ export default function HabitCard({
               unit={unit}
               color={habit.color}
               toggling={toggling}
-              isDay={isDay}
               onIncrement={onIncrement}
             />
           )}

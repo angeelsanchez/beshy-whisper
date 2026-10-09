@@ -10,7 +10,6 @@ import { getWeekCompletionCount } from '@/utils/habit-helpers';
 interface HabitTrackerTabProps {
   readonly habits: Habit[];
   readonly stats: HabitStatData[];
-  readonly isDay: boolean;
   readonly isCompleted: (habitId: string, date: string) => boolean;
   readonly getValue: (habitId: string, date: string) => number;
   readonly toggling: boolean;
@@ -29,7 +28,6 @@ interface HabitTrackerTabProps {
 export default function HabitTrackerTab({
   habits,
   stats,
-  isDay,
   isCompleted,
   getValue,
   toggling,
@@ -76,17 +74,17 @@ export default function HabitTrackerTab({
   const dailyHabits = habits.filter((_) => _.frequency === 'daily');
   const weeklyHabits = habits.filter((_) => _.frequency === 'weekly');
 
-  const text = isDay ? 'text-[#4A2E1B]' : 'text-[#F5F0E1]';
-  const textMuted = isDay ? 'text-[#4A2E1B]/60' : 'text-[#F5F0E1]/60';
-  const bg = isDay ? 'bg-[#4A2E1B]/5' : 'bg-[#F5F0E1]/5';
-  const activeBgColor = isDay ? 'bg-[#4A2E1B] text-[#F5F0E1]' : 'bg-[#F5F0E1] text-[#2D1E1A]';
+  const text = 'text-ink';
+  const textMuted = 'text-ink/60';
+  const bg = 'bg-ink/5';
+  const activeBgColor = 'bg-ink text-canvas';
 
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-2">
         <button
           onClick={handlePrevDay}
-          className={`p-2 rounded-lg ${isDay ? 'hover:bg-[#4A2E1B]/10' : 'hover:bg-[#F5F0E1]/10'}`}
+          className="p-2 rounded-lg hover:bg-ink/10"
         >
           <ChevronLeft className="w-4 h-4" />
         </button>
@@ -105,7 +103,7 @@ export default function HabitTrackerTab({
         <button
           onClick={handleNextDay}
           disabled={displayDate >= today}
-          className={`p-2 rounded-lg ${displayDate >= today ? 'opacity-50 cursor-not-allowed' : isDay ? 'hover:bg-[#4A2E1B]/10' : 'hover:bg-[#F5F0E1]/10'}`}
+          className={`p-2 rounded-lg ${displayDate >= today ? 'opacity-50 cursor-not-allowed' : 'hover:bg-ink/10'}`}
         >
           <ChevronRight className="w-4 h-4" />
         </button>
@@ -143,7 +141,6 @@ export default function HabitTrackerTab({
                 stat={stats.find(s => s.habitId === habit.id)}
                 isCompleted={isCompleted(habit.id, displayDate)}
                 currentValue={getValue(habit.id, displayDate)}
-                isDay={isDay}
                 toggling={toggling}
                 isTimerRunning={activeTimerHabitId === habit.id}
                 elapsedSeconds={elapsedSeconds}
@@ -175,7 +172,6 @@ export default function HabitTrackerTab({
                   stat={stats.find(s => s.habitId === habit.id)}
                   isCompleted={isCompleted(habit.id, displayDate)}
                   currentValue={getValue(habit.id, displayDate)}
-                  isDay={isDay}
                   toggling={toggling}
                   isTimerRunning={activeTimerHabitId === habit.id}
                   elapsedSeconds={elapsedSeconds}
@@ -194,11 +190,7 @@ export default function HabitTrackerTab({
 
       <button
         onClick={onAdd}
-        className={`w-full py-3 rounded-lg border-2 border-dashed flex items-center justify-center gap-2 transition-all ${
-          isDay
-            ? 'border-[#4A2E1B]/20 text-[#4A2E1B]/50 hover:bg-[#4A2E1B]/5 hover:text-[#4A2E1B]/70'
-            : 'border-[#F5F0E1]/20 text-[#F5F0E1]/50 hover:bg-[#F5F0E1]/5 hover:text-[#F5F0E1]/70'
-        }`}
+        className="w-full py-3 rounded-lg border-2 border-dashed flex items-center justify-center gap-2 transition-all border-ink/20 text-ink/50 hover:bg-ink/5 hover:text-ink/70"
       >
         <Plus className="w-4 h-4" />
         <span className="text-sm font-medium">Nuevo hábito</span>

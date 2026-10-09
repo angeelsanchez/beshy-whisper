@@ -26,9 +26,9 @@ export default function HabitLinkPendingList({
 
   if (pendingReceived.length === 0 && pendingSent.length === 0) return null;
 
-  const text = isDay ? 'text-[#4A2E1B]' : 'text-[#F5F0E1]';
-  const muted = isDay ? 'text-[#4A2E1B]/50' : 'text-[#F5F0E1]/50';
-  const cardBg = isDay ? 'bg-[#4A2E1B]/5' : 'bg-[#F5F0E1]/5';
+  const text = 'text-ink';
+  const muted = 'text-ink/50';
+  const cardBg = 'bg-ink/5';
 
   const handleAccept = async (linkId: string): Promise<void> => {
     setProcessingId(linkId);
@@ -79,9 +79,7 @@ export default function HabitLinkPendingList({
             )}
           </div>
         </div>
-        <div className={`w-6 h-6 rounded-full flex items-center justify-center ${
-          isDay ? 'bg-[#4A2E1B]/10' : 'bg-[#F5F0E1]/10'
-        }`}>
+        <div className="w-6 h-6 rounded-full flex items-center justify-center bg-ink/10">
           {expanded
             ? <ChevronUp className="w-3.5 h-3.5" strokeWidth={2.5} />
             : <ChevronDown className="w-3.5 h-3.5" strokeWidth={2.5} />
@@ -102,9 +100,7 @@ export default function HabitLinkPendingList({
                 return (
                   <div
                     key={link.id}
-                    className={`p-3 rounded-xl border ${
-                      isDay ? 'border-[#4A2E1B]/10 bg-white/50' : 'border-[#F5F0E1]/10 bg-[#3A2723]/30'
-                    }`}
+                    className={`p-3 rounded-xl border border-ink/10 ${isDay ? 'bg-white/50' : 'bg-[#3A2723]/30'}`}
                   >
                     <div className="flex items-start gap-3 mb-3">
                       <Avatar
@@ -125,9 +121,7 @@ export default function HabitLinkPendingList({
                       </div>
                     </div>
 
-                    <div className={`flex items-center gap-3 p-3 mb-3 rounded-lg ${
-                      isDay ? 'bg-[#4A2E1B]/5' : 'bg-[#F5F0E1]/5'
-                    }`}>
+                    <div className="flex items-center gap-3 p-3 mb-3 rounded-lg bg-ink/5">
                       <div
                         className="w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0"
                         style={{ backgroundColor: habit.color }}
@@ -166,7 +160,7 @@ export default function HabitLinkPendingList({
                         disabled={isProcessing}
                         className={`px-4 py-2.5 rounded-lg text-xs font-medium transition-all ${
                           isProcessing ? 'opacity-40' : 'hover:opacity-90'
-                        } ${isDay ? 'bg-[#4A2E1B]/10 text-[#4A2E1B]' : 'bg-[#F5F0E1]/10 text-[#F5F0E1]'}`}
+                        } bg-ink/10 text-ink`}
                       >
                         <X className="w-3.5 h-3.5" strokeWidth={2.5} />
                       </button>
@@ -186,9 +180,7 @@ export default function HabitLinkPendingList({
                 return (
                   <div
                     key={link.id}
-                    className={`flex items-center gap-3 p-3 rounded-xl border opacity-70 ${
-                      isDay ? 'border-[#4A2E1B]/10 bg-white/30' : 'border-[#F5F0E1]/10 bg-[#3A2723]/20'
-                    }`}
+                    className={`flex items-center gap-3 p-3 rounded-xl border opacity-70 border-ink/10 ${isDay ? 'bg-white/30' : 'bg-[#3A2723]/20'}`}
                   >
                     <Avatar
                       src={link.responder.profile_photo_url}

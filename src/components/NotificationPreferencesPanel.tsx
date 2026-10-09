@@ -1,7 +1,6 @@
 'use client';
 
 import { Users, Bell, Flag, Trophy, Loader2, type LucideIcon } from 'lucide-react';
-import { useTheme } from '@/context/ThemeContext';
 import { useNotificationPreferences } from '@/hooks/useNotificationPreferences';
 import { NOTIFICATION_CATEGORIES } from '@/types/notification-preferences';
 import ReminderSlotSelector from '@/components/ReminderSlotSelector';
@@ -22,17 +21,16 @@ interface ToggleSwitchProps {
 }
 
 function ToggleSwitch({ enabled, onChange, disabled, indeterminate }: ToggleSwitchProps) {
-  const { isDay } = useTheme();
 
   const trackColor = enabled
-    ? isDay ? 'bg-[#4A2E1B]' : 'bg-[#F5F0E1]'
+    ? 'bg-ink'
     : indeterminate
-      ? isDay ? 'bg-[#4A2E1B]/50' : 'bg-[#F5F0E1]/50'
-      : isDay ? 'bg-[#4A2E1B]/20' : 'bg-[#F5F0E1]/20';
+      ? 'bg-ink/50'
+      : 'bg-ink/20';
 
   const thumbColor = enabled || indeterminate
-    ? isDay ? 'bg-[#F5F0E1]' : 'bg-[#2D1E1A]'
-    : isDay ? 'bg-[#4A2E1B]/40' : 'bg-[#F5F0E1]/40';
+    ? 'bg-canvas'
+    : 'bg-ink/40';
 
   return (
     <button
@@ -55,7 +53,6 @@ function ToggleSwitch({ enabled, onChange, disabled, indeterminate }: ToggleSwit
 }
 
 export default function NotificationPreferencesPanel() {
-  const { isDay } = useTheme();
   const {
     loading,
     saving,
@@ -71,7 +68,7 @@ export default function NotificationPreferencesPanel() {
     return (
       <div className="flex items-center justify-center py-8">
         <Loader2
-          className={`w-5 h-5 animate-spin ${isDay ? 'text-[#4A2E1B]' : 'text-[#F5F0E1]'}`}
+          className="w-5 h-5 animate-spin text-ink"
           strokeWidth={2}
         />
       </div>
@@ -94,23 +91,21 @@ export default function NotificationPreferencesPanel() {
         return (
           <div
             key={category.id}
-            className={`rounded-lg overflow-hidden ${
-              isDay ? 'bg-[#4A2E1B]/5' : 'bg-[#F5F0E1]/5'
-            }`}
+            className="rounded-lg overflow-hidden bg-ink/5"
           >
             <div className="flex items-center justify-between px-4 py-3">
               <div className="flex items-center gap-2.5">
                 {Icon && (
                   <Icon
-                    className={`w-5 h-5 ${isDay ? 'text-[#4A2E1B]' : 'text-[#F5F0E1]'}`}
+                    className="w-5 h-5 text-ink"
                     strokeWidth={2}
                   />
                 )}
                 <div>
-                  <p className={`text-sm font-semibold ${isDay ? 'text-[#4A2E1B]' : 'text-[#F5F0E1]'}`}>
+                  <p className="text-sm font-semibold text-ink">
                     {category.label}
                   </p>
-                  <p className={`text-xs ${isDay ? 'text-[#4A2E1B]/60' : 'text-[#F5F0E1]/60'}`}>
+                  <p className="text-xs text-ink/60">
                     {category.description}
                   </p>
                 </div>
@@ -123,19 +118,17 @@ export default function NotificationPreferencesPanel() {
               />
             </div>
 
-            <div className={`border-t ${isDay ? 'border-[#4A2E1B]/10' : 'border-[#F5F0E1]/10'}`}>
+            <div className="border-t border-ink/10">
               {category.types.map(notifType => (
                 <div
                   key={notifType.type}
-                  className={`flex items-center justify-between px-4 py-2.5 pl-12 ${
-                    isDay ? 'hover:bg-[#4A2E1B]/5' : 'hover:bg-[#F5F0E1]/5'
-                  }`}
+                  className="flex items-center justify-between px-4 py-2.5 pl-12 hover:bg-ink/5"
                 >
                   <div className="pr-3">
-                    <p className={`text-sm ${isDay ? 'text-[#4A2E1B]' : 'text-[#F5F0E1]'}`}>
+                    <p className="text-sm text-ink">
                       {notifType.label}
                     </p>
-                    <p className={`text-xs ${isDay ? 'text-[#4A2E1B]/50' : 'text-[#F5F0E1]/50'}`}>
+                    <p className="text-xs text-ink/50">
                       {notifType.description}
                     </p>
                   </div>

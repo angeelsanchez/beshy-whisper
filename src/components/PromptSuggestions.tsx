@@ -5,11 +5,10 @@ import { getPromptsForFranja } from '@/data/writing-prompts';
 
 interface PromptSuggestionsProps {
   readonly franja: 'DIA' | 'NOCHE';
-  readonly isDay: boolean;
   readonly onSelect: (text: string) => void;
 }
 
-export default function PromptSuggestions({ franja, isDay, onSelect }: PromptSuggestionsProps) {
+export default function PromptSuggestions({ franja, onSelect }: PromptSuggestionsProps) {
   const prompts = useMemo(() => getPromptsForFranja(franja), [franja]);
 
   return (
@@ -21,11 +20,7 @@ export default function PromptSuggestions({ franja, isDay, onSelect }: PromptSug
             key={prompt.text}
             type="button"
             onClick={() => onSelect(prompt.text)}
-            className={`text-xs px-3 py-2 rounded-full border transition-all duration-200 min-h-[44px] ${
-              isDay
-                ? 'border-[#4A2E1B]/30 hover:bg-[#4A2E1B]/10 active:bg-[#4A2E1B]/20'
-                : 'border-[#F5F0E1]/30 hover:bg-[#F5F0E1]/10 active:bg-[#F5F0E1]/20'
-            }`}
+            className="text-xs px-3 py-2 rounded-full border transition-all duration-200 min-h-[44px] border-ink/30 hover:bg-ink/10 active:bg-ink/20"
           >
             {prompt.text}
           </button>

@@ -11,14 +11,13 @@ import {
 } from './constants';
 import { arraysEqual } from './utils';
 import type { FormState, FieldUpdater, FrequencyMode } from './types';
+import { useTheme } from '@/context/ThemeContext';
 
 function TrackingTypeToggle({
   value,
-  isDay,
   onChange,
 }: {
   readonly value: TrackingType;
-  readonly isDay: boolean;
   readonly onChange: (val: TrackingType) => void;
 }): React.ReactElement {
   const options: { key: TrackingType; label: string }[] = [
@@ -29,12 +28,10 @@ function TrackingTypeToggle({
 
   return (
     <div>
-      <span className={`block text-sm font-medium mb-1 ${isDay ? 'text-[#4A2E1B]' : 'text-[#F5F0E1]'}`}>
+      <span className="block text-sm font-medium mb-1 text-ink">
         Tipo de seguimiento
       </span>
-      <div className={`flex rounded-lg overflow-hidden border ${
-        isDay ? 'border-[#4A2E1B]/20' : 'border-[#F5F0E1]/20'
-      }`}>
+      <div className="flex rounded-lg overflow-hidden border border-ink/20">
         {options.map(opt => (
           <button
             key={opt.key}
@@ -42,8 +39,8 @@ function TrackingTypeToggle({
             onClick={() => onChange(opt.key)}
             className={`flex-1 py-2.5 text-sm font-medium transition-colors ${
               value === opt.key
-                ? isDay ? 'bg-[#4A2E1B] text-[#F5F0E1]' : 'bg-[#F5F0E1] text-[#2D1E1A]'
-                : isDay ? 'text-[#4A2E1B]/60' : 'text-[#F5F0E1]/60'
+                ? 'bg-ink text-canvas'
+                : 'text-ink/60'
             }`}
           >
             {opt.label}
@@ -57,7 +54,6 @@ function TrackingTypeToggle({
 function QuantityFields({
   targetValueStr,
   unit,
-  isDay,
   inputCls,
   labelCls,
   onTargetChange,
@@ -65,7 +61,6 @@ function QuantityFields({
 }: {
   readonly targetValueStr: string;
   readonly unit: string;
-  readonly isDay: boolean;
   readonly inputCls: string;
   readonly labelCls: string;
   readonly onTargetChange: (val: string) => void;
@@ -107,8 +102,8 @@ function QuantityFields({
             onClick={() => onUnitChange(u)}
             className={`px-2.5 py-1 rounded-md text-xs transition-colors ${
               unit === u
-                ? isDay ? 'bg-[#4A2E1B]/20 text-[#4A2E1B] font-medium' : 'bg-[#F5F0E1]/20 text-[#F5F0E1] font-medium'
-                : isDay ? 'bg-[#4A2E1B]/5 text-[#4A2E1B]/60' : 'bg-[#F5F0E1]/5 text-[#F5F0E1]/60'
+                ? 'font-medium bg-ink/20 text-ink'
+                : 'bg-ink/5 text-ink/60'
             }`}
           >
             {u}
@@ -121,13 +116,11 @@ function QuantityFields({
 
 function TimerFields({
   targetValueStr,
-  isDay,
   inputCls,
   labelCls,
   onTargetChange,
 }: {
   readonly targetValueStr: string;
-  readonly isDay: boolean;
   readonly inputCls: string;
   readonly labelCls: string;
   readonly onTargetChange: (val: string) => void;
@@ -155,8 +148,8 @@ function TimerFields({
             onClick={() => onTargetChange(String(mins))}
             className={`px-2.5 py-1 rounded-md text-xs transition-colors ${
               targetValueStr === String(mins)
-                ? isDay ? 'bg-[#4A2E1B]/20 text-[#4A2E1B] font-medium' : 'bg-[#F5F0E1]/20 text-[#F5F0E1] font-medium'
-                : isDay ? 'bg-[#4A2E1B]/5 text-[#4A2E1B]/60' : 'bg-[#F5F0E1]/5 text-[#F5F0E1]/60'
+                ? 'font-medium bg-ink/20 text-ink'
+                : 'bg-ink/5 text-ink/60'
             }`}
           >
             {mins} min
@@ -169,16 +162,14 @@ function TimerFields({
 
 function CategorySelector({
   value,
-  isDay,
   onChange,
 }: {
   readonly value: HabitCategory | null;
-  readonly isDay: boolean;
   readonly onChange: (val: HabitCategory | null) => void;
 }): React.ReactElement {
   return (
     <div>
-      <span className={`block text-sm font-medium mb-2 ${isDay ? 'text-[#4A2E1B]' : 'text-[#F5F0E1]'}`}>
+      <span className="block text-sm font-medium mb-2 text-ink">
         Categoría
       </span>
       <div className="flex flex-wrap gap-1.5">
@@ -192,8 +183,8 @@ function CategorySelector({
               onClick={() => onChange(isSelected ? null : key)}
               className={`flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors ${
                 isSelected
-                  ? isDay ? 'bg-[#4A2E1B] text-[#F5F0E1]' : 'bg-[#F5F0E1] text-[#2D1E1A]'
-                  : isDay ? 'bg-[#4A2E1B]/5 text-[#4A2E1B]/60' : 'bg-[#F5F0E1]/5 text-[#F5F0E1]/60'
+                  ? 'bg-ink text-canvas'
+                  : 'bg-ink/5 text-ink/60'
               }`}
             >
               <AppIcon identifier={cat.icon} type="category" className="w-3.5 h-3.5" />
@@ -208,18 +199,16 @@ function CategorySelector({
 
 function DaySelector({
   targetDays,
-  isDay,
   onToggle,
   onPreset,
 }: {
   readonly targetDays: readonly number[];
-  readonly isDay: boolean;
   readonly onToggle: (day: number) => void;
   readonly onPreset: (days: number[]) => void;
 }): React.ReactElement {
   return (
     <div>
-      <span className={`block text-sm font-medium mb-2 ${isDay ? 'text-[#4A2E1B]' : 'text-[#F5F0E1]'}`}>
+      <span className="block text-sm font-medium mb-2 text-ink">
         Días
       </span>
       <div className="flex gap-1.5 mb-2">
@@ -232,8 +221,8 @@ function DaySelector({
               onClick={() => onToggle(dayIndex)}
               className={`flex-1 py-2 rounded-lg text-xs font-semibold transition-all ${
                 isSelected
-                  ? isDay ? 'bg-[#4A2E1B] text-[#F5F0E1]' : 'bg-[#F5F0E1] text-[#2D1E1A]'
-                  : isDay ? 'bg-[#4A2E1B]/10 text-[#4A2E1B]/50' : 'bg-[#F5F0E1]/10 text-[#F5F0E1]/50'
+                  ? 'bg-ink text-canvas'
+                  : 'bg-ink/10 text-ink/50'
               }`}
             >
               {label}
@@ -249,8 +238,8 @@ function DaySelector({
             onClick={() => onPreset([...preset.days])}
             className={`px-3 py-1 rounded-md text-xs font-medium transition-colors ${
               arraysEqual(targetDays, preset.days)
-                ? isDay ? 'bg-[#4A2E1B]/20 text-[#4A2E1B]' : 'bg-[#F5F0E1]/20 text-[#F5F0E1]'
-                : isDay ? 'bg-[#4A2E1B]/5 text-[#4A2E1B]/60' : 'bg-[#F5F0E1]/5 text-[#F5F0E1]/60'
+                ? 'bg-ink/20 text-ink'
+                : 'bg-ink/5 text-ink/60'
             }`}
           >
             {preset.label}
@@ -263,13 +252,11 @@ function DaySelector({
 
 function FrequencySection({
   form,
-  isDay,
   onChange,
   onDayToggle,
   onDayPreset,
 }: {
   readonly form: FormState;
-  readonly isDay: boolean;
   readonly onChange: FieldUpdater;
   readonly onDayToggle: (day: number) => void;
   readonly onDayPreset: (days: number[]) => void;
@@ -281,7 +268,7 @@ function FrequencySection({
 
   return (
     <div>
-      <span className={`block text-sm font-medium mb-2 ${isDay ? 'text-[#4A2E1B]' : 'text-[#F5F0E1]'}`}>
+      <span className="block text-sm font-medium mb-2 text-ink">
         Frecuencia
       </span>
       <div className="flex gap-1.5 mb-3">
@@ -292,8 +279,8 @@ function FrequencySection({
             onClick={() => onChange('frequencyMode', opt.value)}
             className={`flex-1 py-2 rounded-lg text-xs font-semibold transition-all ${
               form.frequencyMode === opt.value
-                ? isDay ? 'bg-[#4A2E1B] text-[#F5F0E1]' : 'bg-[#F5F0E1] text-[#2D1E1A]'
-                : isDay ? 'bg-[#4A2E1B]/10 text-[#4A2E1B]/50' : 'bg-[#F5F0E1]/10 text-[#F5F0E1]/50'
+                ? 'bg-ink text-canvas'
+                : 'bg-ink/10 text-ink/50'
             }`}
           >
             {opt.label}
@@ -304,13 +291,12 @@ function FrequencySection({
       {form.frequencyMode === 'specific_days' ? (
         <DaySelector
           targetDays={form.targetDays}
-          isDay={isDay}
           onToggle={onDayToggle}
           onPreset={onDayPreset}
         />
       ) : (
         <div>
-          <span className={`block text-xs mb-2 ${isDay ? 'text-[#4A2E1B]/60' : 'text-[#F5F0E1]/60'}`}>
+          <span className="block text-xs mb-2 text-ink/60">
             Cumple cualquier día de la semana
           </span>
           <div className="flex gap-1.5">
@@ -321,8 +307,8 @@ function FrequencySection({
                 onClick={() => onChange('weeklyTargetStr', n.toString())}
                 className={`flex-1 py-2 rounded-lg text-xs font-semibold transition-all ${
                   form.weeklyTargetStr === n.toString()
-                    ? isDay ? 'bg-[#4A2E1B] text-[#F5F0E1]' : 'bg-[#F5F0E1] text-[#2D1E1A]'
-                    : isDay ? 'bg-[#4A2E1B]/10 text-[#4A2E1B]/50' : 'bg-[#F5F0E1]/10 text-[#F5F0E1]/50'
+                    ? 'bg-ink text-canvas'
+                    : 'bg-ink/10 text-ink/50'
                 }`}
               >
                 {n}
@@ -337,16 +323,14 @@ function FrequencySection({
 
 function ColorPicker({
   value,
-  isDay,
   onChange,
 }: {
   readonly value: string;
-  readonly isDay: boolean;
   readonly onChange: (val: string) => void;
 }): React.ReactElement {
   return (
     <div>
-      <span className={`block text-sm font-medium mb-2 ${isDay ? 'text-[#4A2E1B]' : 'text-[#F5F0E1]'}`}>
+      <span className="block text-sm font-medium mb-2 text-ink">
         Color
       </span>
       <div className="flex flex-wrap gap-2">
@@ -371,16 +355,14 @@ function ColorPicker({
 
 function IconPicker({
   value,
-  isDay,
   onChange,
 }: {
   readonly value: string;
-  readonly isDay: boolean;
   readonly onChange: (val: string) => void;
 }): React.ReactElement {
   return (
     <div>
-      <span className={`block text-sm font-medium mb-2 ${isDay ? 'text-[#4A2E1B]' : 'text-[#F5F0E1]'}`}>
+      <span className="block text-sm font-medium mb-2 text-ink">
         Icono
       </span>
       <div className="flex flex-wrap gap-2">
@@ -391,8 +373,8 @@ function IconPicker({
             onClick={() => onChange(value === iconId ? '' : iconId)}
             className={`w-9 h-9 rounded-lg flex items-center justify-center transition-all ${
               value === iconId
-                ? isDay ? 'bg-[#4A2E1B]/15 scale-110' : 'bg-[#F5F0E1]/15 scale-110'
-                : isDay ? 'bg-[#4A2E1B]/5 hover:bg-[#4A2E1B]/10' : 'bg-[#F5F0E1]/5 hover:bg-[#F5F0E1]/10'
+                ? 'scale-110 bg-ink/15'
+                : 'bg-ink/5 hover:bg-ink/10'
             }`}
           >
             <AppIcon identifier={iconId} type="habit" className="w-5 h-5" />
@@ -405,7 +387,6 @@ function IconPicker({
 
 function ConfigureStep({
   form,
-  isDay,
   error,
   onChange,
   onDayToggle,
@@ -413,19 +394,15 @@ function ConfigureStep({
   onNext,
 }: {
   readonly form: FormState;
-  readonly isDay: boolean;
   readonly error: string | null;
   readonly onChange: FieldUpdater;
   readonly onDayToggle: (day: number) => void;
   readonly onDayPreset: (days: number[]) => void;
   readonly onNext: () => void;
 }): React.ReactElement {
-  const inputCls = `w-full px-3 py-2 rounded-lg border text-sm ${
-    isDay
-      ? 'bg-white/60 border-[#4A2E1B]/20 text-[#4A2E1B] placeholder:text-[#4A2E1B]/40'
-      : 'bg-white/5 border-[#F5F0E1]/20 text-[#F5F0E1] placeholder:text-[#F5F0E1]/40'
-  }`;
-  const labelCls = `block text-sm font-medium mb-1 ${isDay ? 'text-[#4A2E1B]' : 'text-[#F5F0E1]'}`;
+  const { isDay } = useTheme();
+  const inputCls = `w-full px-3 py-2 rounded-lg border text-sm border-ink/20 text-ink placeholder:text-ink/40 ${isDay ? 'bg-white/60' : 'bg-white/5'}`;
+  const labelCls = `block text-sm font-medium mb-1 text-ink`;
 
   return (
     <div className="space-y-4">
@@ -461,7 +438,7 @@ function ConfigureStep({
       </div>
 
       <div className={`p-3 rounded-lg space-y-3 ${isDay ? 'bg-[#EFE7D3]' : 'bg-[#3A2A22]'}`}>
-        <p className={`text-xs ${isDay ? 'text-[#4A2E1B]/70' : 'text-[#F5F0E1]/70'}`}>
+        <p className="text-xs text-ink/70">
           Los hábitos se quedan cuando sabes exactamente cuándo y qué vas a hacer.
         </p>
         <div>
@@ -490,7 +467,6 @@ function ConfigureStep({
 
       <TrackingTypeToggle
         value={form.trackingType}
-        isDay={isDay}
         onChange={val => onChange('trackingType', val)}
       />
 
@@ -498,7 +474,6 @@ function ConfigureStep({
         <QuantityFields
           targetValueStr={form.targetValueStr}
           unit={form.unit}
-          isDay={isDay}
           inputCls={inputCls}
           labelCls={labelCls}
           onTargetChange={val => onChange('targetValueStr', val)}
@@ -509,7 +484,6 @@ function ConfigureStep({
       {form.trackingType === 'timer' && (
         <TimerFields
           targetValueStr={form.targetValueStr}
-          isDay={isDay}
           inputCls={inputCls}
           labelCls={labelCls}
           onTargetChange={val => onChange('targetValueStr', val)}
@@ -518,13 +492,11 @@ function ConfigureStep({
 
       <CategorySelector
         value={form.category}
-        isDay={isDay}
         onChange={val => onChange('category', val)}
       />
 
       <FrequencySection
         form={form}
-        isDay={isDay}
         onChange={onChange}
         onDayToggle={onDayToggle}
         onDayPreset={onDayPreset}
@@ -532,13 +504,11 @@ function ConfigureStep({
 
       <ColorPicker
         value={form.color}
-        isDay={isDay}
         onChange={val => onChange('color', val)}
       />
 
       <IconPicker
         value={form.icon}
-        isDay={isDay}
         onChange={val => onChange('icon', val)}
       />
 
@@ -548,7 +518,7 @@ function ConfigureStep({
         disabled={!form.name.trim()}
         className={`w-full py-3 rounded-lg text-sm font-semibold transition-all ${
           !form.name.trim() ? 'opacity-50 cursor-not-allowed' : 'hover:opacity-90 active:scale-[0.98]'
-        } ${isDay ? 'bg-[#4A2E1B] text-[#F5F0E1]' : 'bg-[#F5F0E1] text-[#2D1E1A]'}`}
+        } bg-ink text-canvas`}
       >
         Siguiente
       </button>

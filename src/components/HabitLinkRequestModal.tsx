@@ -18,7 +18,6 @@ interface SearchedUser {
 
 interface HabitLinkRequestModalProps {
   readonly isOpen: boolean;
-  readonly isDay: boolean;
   readonly myHabits: Habit[];
   readonly preSelectedHabitId?: string;
   readonly onClose: () => void;
@@ -27,7 +26,6 @@ interface HabitLinkRequestModalProps {
 
 export default function HabitLinkRequestModal({
   isOpen,
-  isDay,
   myHabits,
   preSelectedHabitId,
   onClose,
@@ -97,9 +95,9 @@ export default function HabitLinkRequestModal({
 
   if (!isOpen) return null;
 
-  const bg = isDay ? 'bg-[#F5F0E1]' : 'bg-[#2D1E1A]';
-  const text = isDay ? 'text-[#4A2E1B]' : 'text-[#F5F0E1]';
-  const inputBg = isDay ? 'bg-white border-[#4A2E1B]/20' : 'bg-[#3A2723] border-[#F5F0E1]/20';
+  const bg = 'bg-canvas';
+  const text = 'text-ink';
+  const inputBg = 'bg-field border-ink/20';
 
   const handleSubmit = async (): Promise<void> => {
     if (!selectedUser || !selectedHabitId) return;
@@ -143,9 +141,7 @@ export default function HabitLinkRequestModal({
         </div>
 
         {preSelectedHabit && (
-          <div className={`flex items-center gap-2 p-2.5 mb-4 rounded-lg ${
-            isDay ? 'bg-[#4A2E1B]/5' : 'bg-[#F5F0E1]/5'
-          }`}>
+          <div className="flex items-center gap-2 p-2.5 mb-4 rounded-lg bg-ink/5">
             <div
               className="w-6 h-6 rounded-md flex items-center justify-center"
               style={{ backgroundColor: preSelectedHabit.color }}
@@ -181,9 +177,7 @@ export default function HabitLinkRequestModal({
                 <button
                   key={user.id}
                   onClick={() => setSelectedUser(user)}
-                  className={`flex items-center gap-2.5 w-full p-2.5 rounded-lg text-left text-xs transition-all ${
-                    isDay ? 'hover:bg-[#4A2E1B]/8' : 'hover:bg-[#F5F0E1]/8'
-                  }`}
+                  className="flex items-center gap-2.5 w-full p-2.5 rounded-lg text-left text-xs transition-all hover:bg-ink/8"
                 >
                   <Avatar src={user.profile_photo_url} name={user.name || user.alias} size="sm" />
                   <div className="flex-1 min-w-0">
@@ -202,9 +196,7 @@ export default function HabitLinkRequestModal({
           </div>
         ) : (
           <div className="space-y-3">
-            <div className={`flex items-center gap-2 p-2.5 rounded-lg ${
-              isDay ? 'bg-[#4A2E1B]/5' : 'bg-[#F5F0E1]/5'
-            }`}>
+            <div className="flex items-center gap-2 p-2.5 rounded-lg bg-ink/5">
               <Avatar src={selectedUser.profile_photo_url} name={selectedUser.name || selectedUser.alias} size="sm" />
               <span className="text-xs font-medium flex-1">{selectedUser.name || selectedUser.alias}</span>
               <button
@@ -256,9 +248,7 @@ export default function HabitLinkRequestModal({
             <button
               onClick={handleSubmit}
               disabled={submitting || !selectedHabitId}
-              className={`w-full py-2.5 rounded-lg text-xs font-bold transition-all ${
-                isDay ? 'bg-[#4A2E1B] text-[#F5F0E1]' : 'bg-[#F5F0E1] text-[#2D1E1A]'
-              } disabled:opacity-40 flex items-center justify-center gap-2`}
+              className="w-full py-2.5 rounded-lg text-xs font-bold transition-all bg-ink text-canvas disabled:opacity-40 flex items-center justify-center gap-2"
             >
               {submitting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Link2 className="w-3.5 h-3.5" />}
               Enviar solicitud

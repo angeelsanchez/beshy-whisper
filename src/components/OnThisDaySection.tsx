@@ -8,7 +8,6 @@ import AppIcon from '@/components/AppIcon';
 
 interface OnThisDaySectionProps {
   readonly userId: string | null | undefined;
-  readonly isDay: boolean;
 }
 
 function formatMemoryDate(fecha: string): string {
@@ -22,25 +21,19 @@ function formatMemoryDate(fecha: string): string {
 
 function MemoryGroupCard({
   group,
-  isDay,
   expanded,
   onToggle,
 }: {
   readonly group: MemoryGroup;
-  readonly isDay: boolean;
   readonly expanded: boolean;
   readonly onToggle: () => void;
 }) {
   return (
-    <div className={`rounded-lg border transition-all duration-200 ${
-      isDay ? 'border-[#4A2E1B]/10' : 'border-[#F5F0E1]/10'
-    }`}>
+    <div className="rounded-lg border transition-all duration-200 border-ink/10">
       <button
         type="button"
         onClick={onToggle}
-        className={`w-full flex items-center justify-between p-3 text-left min-h-[44px] ${
-          isDay ? 'hover:bg-[#4A2E1B]/5' : 'hover:bg-[#F5F0E1]/5'
-        } rounded-lg transition-colors`}
+        className="w-full flex items-center justify-between p-3 text-left min-h-[44px] hover:bg-ink/5 rounded-lg transition-colors"
         aria-expanded={expanded}
       >
         <span className="text-sm font-medium">{group.label}</span>
@@ -61,9 +54,7 @@ function MemoryGroupCard({
           {group.memories.map((memory) => (
             <div
               key={memory.id}
-              className={`p-3 rounded-md text-sm ${
-                isDay ? 'bg-[#4A2E1B]/5' : 'bg-[#F5F0E1]/5'
-              }`}
+              className="p-3 rounded-md text-sm bg-ink/5"
             >
               <div className="flex items-center gap-2 mb-1 opacity-60 text-xs">
                 <span className="flex items-center">
@@ -85,7 +76,7 @@ function MemoryGroupCard({
   );
 }
 
-export default function OnThisDaySection({ userId, isDay }: OnThisDaySectionProps) {
+export default function OnThisDaySection({ userId }: OnThisDaySectionProps) {
   const { groups, loading } = useOnThisDay(userId);
   const [expandedGroups, setExpandedGroups] = useState<Set<number>>(new Set());
 
@@ -105,9 +96,7 @@ export default function OnThisDaySection({ userId, isDay }: OnThisDaySectionProp
 
   return (
     <div className="mb-6">
-      <h3 className={`text-sm font-semibold mb-3 flex items-center gap-2 ${
-        isDay ? 'text-[#4A2E1B]' : 'text-[#F5F0E1]'
-      }`}>
+      <h3 className="text-sm font-semibold mb-3 flex items-center gap-2 text-ink">
         <Calendar className="w-4 h-4" strokeWidth={2} />
         En este día...
       </h3>
@@ -116,7 +105,6 @@ export default function OnThisDaySection({ userId, isDay }: OnThisDaySectionProp
           <MemoryGroupCard
             key={group.monthsAgo}
             group={group}
-            isDay={isDay}
             expanded={expandedGroups.has(group.monthsAgo)}
             onToggle={() => toggleGroup(group.monthsAgo)}
           />

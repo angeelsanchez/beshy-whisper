@@ -6,24 +6,21 @@ import InitiativeEmptyState from './InitiativeEmptyState';
 interface InitiativeDiscoverListProps {
   readonly initiatives: ReadonlyArray<InitiativeListItem>;
   readonly joining: string | null;
-  readonly isDay: boolean;
   readonly onJoin: (initiativeId: string) => void;
 }
 
 function DiscoverCard({
   initiative,
   joining,
-  isDay,
   onJoin,
 }: {
   readonly initiative: InitiativeListItem;
   readonly joining: string | null;
-  readonly isDay: boolean;
   readonly onJoin: (id: string) => void;
 }): React.ReactElement {
-  const bgColor = isDay ? 'bg-[#4A2E1B]/5' : 'bg-[#F5F0E1]/5';
-  const textColor = isDay ? 'text-[#4A2E1B]' : 'text-[#F5F0E1]';
-  const subtextColor = isDay ? 'text-[#4A2E1B]/50' : 'text-[#F5F0E1]/50';
+  const bgColor = 'bg-ink/5';
+  const textColor = 'text-ink';
+  const subtextColor = 'text-ink/50';
   const isJoining = joining === initiative.id;
   const isFull = initiative.max_participants !== null && initiative.participant_count >= initiative.max_participants;
 
@@ -75,11 +72,10 @@ function DiscoverCard({
 export default function InitiativeDiscoverList({
   initiatives,
   joining,
-  isDay,
   onJoin,
 }: InitiativeDiscoverListProps): React.ReactElement {
   if (initiatives.length === 0) {
-    return <InitiativeEmptyState type="discover" isDay={isDay} />;
+    return <InitiativeEmptyState type="discover" />;
   }
 
   return (
@@ -89,7 +85,6 @@ export default function InitiativeDiscoverList({
           key={initiative.id}
           initiative={initiative}
           joining={joining}
-          isDay={isDay}
           onJoin={onJoin}
         />
       ))}

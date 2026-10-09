@@ -114,7 +114,7 @@ Orden por tráfico. En cada pantalla: aplicar tokens/tipografía, ritmo de espac
 5. **Perfil** (`profile/page.tsx` — 33 ternarios, el fichero más denso; `ProfileEditForm`, `StatsSection`, `ActivityCalendar`, `FollowCounts`).
 6. **Mensajes** (`DmInbox`, `DmConversation`, `DmMessage`, `DmChatInput`): burbujas con tokens, timestamps `text-subtle`.
 7. **Iniciativas, búsqueda, notificaciones/preferencias, modales** (`SocialShareModal`, `FollowListModal`, `DownloadPDFModal`, `NameInputModal`, `HabitLinkRequestModal`): pasada de tokens + radios + sombras + overlay.
-8. **Landing y /precios** (modo Persuade): pasada `impeccable polish` conservadora con los mismos tokens y tipografía. Rediseño profundo de la landing **fuera de alcance** salvo que el usuario lo pida (D4).
+8. **Landing y /precios** (modo Persuade): según D4, alinear color e iconos con la app (quitar `gradient-text`, degradados ámbar→naranja en CTA y logo, iconos multicolor; usar tokens y el acento ámbar apagado). Estructura, secciones y copy no cambian. Rediseño profundo (tarjetas repetidas, `AppDemo` hecho con `div`s) **fuera de alcance**.
 9. Admin: solo migración de tokens (Fase 1), sin pulido.
 
 ### Fase 4 — Movimiento (Emil: `improve-animations` → `animate` → `review-animations`)
@@ -185,11 +185,12 @@ Pregúntalas al terminar la Fase 0, con las capturas y la crítica delante. Si n
 
 | ID | Decisión | Por defecto |
 |---|---|---|
-| D1 | Tipografía del contenido: ¿serif de lectura para los whispers? ¿cuál? | Sí, Newsreader; Montserrat se queda para UI y marca |
-| D2 | Acento: ¿se mantiene el marrón/crema puro o se añade un acento cálido secundario (ámbar/terracota apagado) para estados activos y rachas? | Un único acento ámbar apagado, usado con moderación |
-| D3 | ¿Quitar en móvil los botones "Mi perfil / Crear" del header del feed (duplican la nav inferior)? | Sí en móvil, se mantienen en desktop |
-| D4 | ¿Incluir un rediseño más profundo de landing/precios? | No, solo pulido |
-| D5 | Toasts: ¿componente propio o Sonner? | Componente propio (sin dependencia nueva) |
+| D1 | Tipografía del contenido: ¿serif de lectura para los whispers? ¿cuál? | **Decidido (2026-10-09): Newsreader**; Montserrat se queda para UI y marca |
+| D2 | Acento: ¿se mantiene el marrón/crema puro o se añade un acento cálido secundario? | **Decidido: un único ámbar apagado**, uso mínimo (estado activo, rachas, retos) |
+| D3 | ¿Quitar en móvil los botones "Mi perfil / Crear" del header del feed (duplican la nav inferior)? | Sin preguntar, valor por defecto: sí en móvil, se mantienen en desktop |
+| D4 | Landing y /precios | **Decidido: alinear color y iconos con la app, sin cambiar estructura** (fuera degradados de texto/CTA e iconos multicolor; mismo contenido y secciones) |
+| D5 | Toasts: ¿componente propio o Sonner? | Sin preguntar, valor por defecto: componente propio (sin dependencia nueva) |
+| D6 | Datos de prueba para la comparativa | **Decidido: hábitos y whispers privados** en la cuenta `BSY002` (nunca whispers públicos) |
 
 ## 6. Criterios de aceptación
 

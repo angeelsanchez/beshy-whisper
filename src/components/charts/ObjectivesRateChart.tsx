@@ -17,8 +17,8 @@ interface ObjectivesRateChartProps {
 }
 
 export default function ObjectivesRateChart({ data, isDay }: ObjectivesRateChartProps) {
-  const textColor = isDay ? '#4A2E1B' : '#F5F0E1';
-  const areaColor = isDay ? '#4A2E1B' : '#F5F0E1';
+  const textColor = 'rgb(var(--ink-rgb))';
+  const areaColor = 'rgb(var(--ink-rgb))';
   const gridColor = isDay ? 'rgba(74,46,27,0.1)' : 'rgba(245,240,225,0.1)';
   const tooltipBg = isDay ? '#FFFFFF' : '#3A2723';
   const areaFillColor = isDay ? 'rgba(74,46,27,0.15)' : 'rgba(245,240,225,0.15)';

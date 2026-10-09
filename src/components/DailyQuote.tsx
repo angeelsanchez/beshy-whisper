@@ -3,16 +3,12 @@
 import { useState, useMemo } from 'react';
 import { getQuoteOfTheDay } from '@/data/quotes';
 
-interface DailyQuoteProps {
-  readonly isDay: boolean;
-}
-
 function getTodayKey(): string {
   const now = new Date();
   return `quote-dismissed-${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 }
 
-export default function DailyQuote({ isDay }: DailyQuoteProps) {
+export default function DailyQuote() {
   const [dismissed, setDismissed] = useState(() => {
     if (typeof window === 'undefined') return false;
     return sessionStorage.getItem(getTodayKey()) === 'true';
@@ -28,15 +24,11 @@ export default function DailyQuote({ isDay }: DailyQuoteProps) {
   if (dismissed) return null;
 
   return (
-    <div className={`mb-6 p-4 rounded-xl relative transition-all duration-300 ${
-      isDay
-        ? 'bg-[#4A2E1B]/5 border border-[#4A2E1B]/10'
-        : 'bg-[#F5F0E1]/5 border border-[#F5F0E1]/10'
-    }`}>
+    <div className="mb-6 p-4 rounded-xl relative transition-all duration-300 border bg-ink/5 border-ink/10">
       <button
         type="button"
         onClick={handleDismiss}
-        className={`absolute top-2 right-2 p-1.5 rounded-full transition-opacity opacity-40 hover:opacity-80 min-w-[44px] min-h-[44px] flex items-center justify-center`}
+        className="absolute top-2 right-2 p-1.5 rounded-full transition-opacity opacity-40 hover:opacity-80 min-w-[44px] min-h-[44px] flex items-center justify-center"
         aria-label="Cerrar frase del día"
       >
         <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" viewBox="0 0 16 16">

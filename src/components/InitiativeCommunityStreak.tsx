@@ -2,7 +2,6 @@
 
 interface InitiativeCommunityStreakProps {
   readonly streak: number;
-  readonly isDay: boolean;
 }
 
 function getFireDisplay(streak: number): { fires: string; sizeClass: string } {
@@ -13,14 +12,13 @@ function getFireDisplay(streak: number): { fires: string; sizeClass: string } {
 
 export default function InitiativeCommunityStreak({
   streak,
-  isDay,
 }: InitiativeCommunityStreakProps): React.ReactElement | null {
   if (streak <= 0) return null;
 
   const { fires, sizeClass } = getFireDisplay(streak);
-  const textColor = isDay ? 'text-[#4A2E1B]' : 'text-[#F5F0E1]';
-  const subtextColor = isDay ? 'text-[#4A2E1B]/60' : 'text-[#F5F0E1]/60';
-  const bgColor = isDay ? 'bg-[#4A2E1B]/5' : 'bg-[#F5F0E1]/5';
+  const textColor = 'text-ink';
+  const subtextColor = 'text-ink/60';
+  const bgColor = 'bg-ink/5';
 
   return (
     <div

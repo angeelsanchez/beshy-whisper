@@ -26,7 +26,7 @@ describe('NightReflectionCard', () => {
 
   it('shows the open reflection at night when the night whisper is missing', () => {
     setTime(21);
-    render(<NightReflectionCard isDay={false} />);
+    render(<NightReflectionCard />);
     expect(screen.getByTestId('night-reflection-card')).toHaveAttribute('href', '/create');
     expect(screen.getByText('Tu reflexión de hoy sigue abierta')).toBeInTheDocument();
   });
@@ -34,31 +34,31 @@ describe('NightReflectionCard', () => {
   it('hides once the night whisper is written', () => {
     setTime(21);
     mockUseDailyPostStatus.mockReturnValue({ hasNightPost: true, loading: false });
-    render(<NightReflectionCard isDay />);
+    render(<NightReflectionCard />);
     expect(screen.queryByTestId('night-reflection-card')).toBeNull();
   });
 
   it('hides during the day', () => {
     setTime(10);
-    render(<NightReflectionCard isDay />);
+    render(<NightReflectionCard />);
     expect(screen.queryByTestId('night-reflection-card')).toBeNull();
   });
 
   it('hides for guests and while loading', () => {
     setTime(21);
     mockUseAuthSession.mockReturnValue({ isAuthenticated: false });
-    const { rerender } = render(<NightReflectionCard isDay />);
+    const { rerender } = render(<NightReflectionCard />);
     expect(screen.queryByTestId('night-reflection-card')).toBeNull();
 
     mockUseAuthSession.mockReturnValue({ isAuthenticated: true });
     mockUseDailyPostStatus.mockReturnValue({ hasNightPost: false, loading: true });
-    rerender(<NightReflectionCard isDay />);
+    rerender(<NightReflectionCard />);
     expect(screen.queryByTestId('night-reflection-card')).toBeNull();
   });
 
   it('appears when the clock crosses into the night franja', () => {
     setTime(17);
-    render(<NightReflectionCard isDay />);
+    render(<NightReflectionCard />);
     expect(screen.queryByTestId('night-reflection-card')).toBeNull();
 
     act(() => {

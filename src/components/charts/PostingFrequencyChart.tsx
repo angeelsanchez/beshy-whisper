@@ -17,8 +17,8 @@ interface PostingFrequencyChartProps {
 }
 
 export default function PostingFrequencyChart({ data, isDay }: PostingFrequencyChartProps) {
-  const textColor = isDay ? '#4A2E1B' : '#F5F0E1';
-  const barColor = isDay ? '#4A2E1B' : '#F5F0E1';
+  const textColor = 'rgb(var(--ink-rgb))';
+  const barColor = 'rgb(var(--ink-rgb))';
   const gridColor = isDay ? 'rgba(74,46,27,0.1)' : 'rgba(245,240,225,0.1)';
   const tooltipBg = isDay ? '#FFFFFF' : '#3A2723';
 

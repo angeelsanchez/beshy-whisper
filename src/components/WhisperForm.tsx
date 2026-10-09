@@ -17,6 +17,7 @@ import type { FulfilledManifestation } from '@/hooks/useManifestations';
 import { useActiveChallenge } from '@/hooks/useActiveChallenge';
 import type { Mood } from '@/types/mood';
 import { logger } from '@/lib/logger';
+import { isDaytimeHour } from '@/lib/theme';
 
 interface Objective {
   id: string;
@@ -37,7 +38,7 @@ const useTimeOfDay = () => {
     const checkTimeOfDay = () => {
       const now = new Date();
       const hour = now.getHours();
-      setIsDay(hour >= 6 && hour < 18); // Day is 6:00 to 17:59
+      setIsDay(isDaytimeHour(hour));
     };
     
     checkTimeOfDay();
@@ -598,11 +599,11 @@ export default function WhisperForm() {
       )}
       
       {memoryShownAt !== null && (
-        <PeakEndMemory key={memoryShownAt} isDay={isDay} onClose={() => setMemoryShownAt(null)} />
+        <PeakEndMemory key={memoryShownAt} onClose={() => setMemoryShownAt(null)} />
       )}
 
       {/* Form */}
-      <div className={`rounded-lg shadow-md p-6 ${isDay ? 'bg-[#F5F0E1]' : 'bg-[#2D1E1A]'} transition-all duration-300`}>
+      <div className="rounded-lg shadow-md p-6 bg-canvas transition-all duration-300">
         <div className="flex items-center justify-between mb-6">
           <h2 className="text-xl font-bold">
             {isWeekly ? 'Reflexión semanal' : (isDay ? 'Establece tus objetivos diarios' : 'Reflexiona y agradece')}
@@ -618,8 +619,8 @@ export default function WhisperForm() {
             onClick={() => setIsWeekly(false)}
             className={`flex-1 px-4 py-2 rounded-lg font-medium transition-all ${
               !isWeekly
-                ? isDay ? 'bg-[#4A2E1B] text-[#F5F0E1]' : 'bg-[#F5F0E1] text-[#2D1E1A]'
-                : isDay ? 'bg-[#4A2E1B]/20 text-[#4A2E1B]' : 'bg-[#F5F0E1]/20 text-[#F5F0E1]'
+                ? 'bg-ink text-canvas'
+                : 'bg-ink/20 text-ink'
             }`}
           >
             Diaria
@@ -629,8 +630,8 @@ export default function WhisperForm() {
             onClick={() => setIsWeekly(true)}
             className={`flex-1 px-4 py-2 rounded-lg font-medium transition-all ${
               isWeekly
-                ? isDay ? 'bg-[#4A2E1B] text-[#F5F0E1]' : 'bg-[#F5F0E1] text-[#2D1E1A]'
-                : isDay ? 'bg-[#4A2E1B]/20 text-[#4A2E1B]' : 'bg-[#F5F0E1]/20 text-[#F5F0E1]'
+                ? 'bg-ink text-canvas'
+                : 'bg-ink/20 text-ink'
             }`}
           >
             Semanal
@@ -644,7 +645,6 @@ export default function WhisperForm() {
           {message.length === 0 && (
             <PromptSuggestions
               franja={isDay ? 'DIA' : 'NOCHE'}
-              isDay={isDay}
               onSelect={(text) => setMessage(text)}
             />
           )}
@@ -656,11 +656,7 @@ export default function WhisperForm() {
               value={message}
               onChange={handleTextChange}
               placeholder={isDay ? 'Revisa tus objetivos' : 'Reflexiona y agradece'}
-              className={`w-full p-4 rounded-lg border-2 focus:outline-none focus:ring-2 resize-none transition-all duration-300 min-h-[160px] ${
-                isDay 
-                  ? 'bg-white border-[#4A2E1B] focus:ring-[#4A2E1B]/30' 
-                  : 'bg-[#3A2723] border-[#F5F0E1] focus:ring-[#F5F0E1]/30'
-              } ${
+              className={`w-full p-4 rounded-lg border-2 focus:outline-none focus:ring-2 resize-none transition-all duration-300 min-h-[160px] bg-field border-ink focus:ring-ink/30 ${
                 keyboardVisible ? 'max-h-[120px]' : 'max-h-[200px]'
               }`}
               maxLength={300}
@@ -685,9 +681,7 @@ export default function WhisperForm() {
                 {objectives.map(objective => (
                   <div 
                     key={objective.id} 
-                    className={`flex items-center gap-2 p-3 rounded-lg ${
-                      isDay ? 'bg-[#4A2E1B]/10' : 'bg-[#F5F0E1]/10'
-                    }`}
+                    className="flex items-center gap-2 p-3 rounded-lg bg-ink/10"
                   >
                     <label htmlFor={`objective-${objective.id}`} className="sr-only">Objetivo</label>
                     <input
@@ -702,11 +696,7 @@ export default function WhisperForm() {
                         }
                       }}
                       placeholder="Escribe tu objetivo aqui"
-                      className={`flex-grow p-2 rounded-md ${
-                        isDay
-                          ? 'bg-white border-[#4A2E1B]/20 focus:border-[#4A2E1B]'
-                          : 'bg-[#3A2723] border-[#F5F0E1]/20 focus:border-[#F5F0E1]'
-                      } border focus:outline-none`}
+                      className="flex-grow p-2 rounded-md bg-field border-ink/20 focus:border-ink border focus:outline-none"
                     />
                     <button 
                       type="button"
@@ -727,7 +717,6 @@ export default function WhisperForm() {
           <MoodSelector
             selected={selectedMood}
             onChange={setSelectedMood}
-            isDay={isDay}
           />
 
           {isWeekly && session?.user?.id && (
@@ -745,7 +734,7 @@ export default function WhisperForm() {
                       className={`flex items-center gap-3 p-3 rounded-lg cursor-pointer transition-all ${
                         objective.done
                           ? 'bg-green-500/20 border border-green-500/40'
-                          : isDay ? 'bg-[#4A2E1B]/10 border border-[#4A2E1B]/20' : 'bg-[#F5F0E1]/10 border border-[#F5F0E1]/20'
+                          : 'border bg-ink/10 border-ink/20'
                       }`}
                     >
                       <input
@@ -763,9 +752,7 @@ export default function WhisperForm() {
                   ))}
                 </div>
               ) : (
-                <div className={`p-3 rounded-lg text-sm ${
-                  isDay ? 'bg-[#4A2E1B]/10 text-[#4A2E1B]' : 'bg-[#F5F0E1]/10 text-[#F5F0E1]'
-                }`}>
+                <div className="p-3 rounded-lg text-sm bg-ink/10 text-ink">
                   No tenías objetivos semanales la semana anterior
                 </div>
               )}
@@ -835,7 +822,6 @@ export default function WhisperForm() {
                 challenge={activeChallenge}
                 checked={participateInChallenge}
                 onChange={setParticipateInChallenge}
-                isDay={isDay}
               />
             </div>
           )}
@@ -878,11 +864,7 @@ export default function WhisperForm() {
               <button
                 type="button"
                 onClick={handleAddObjective}
-                className={`py-3 px-6 font-medium rounded-lg transition-all duration-300 flex items-center justify-center gap-2 ${
-                  isDay 
-                    ? 'bg-[#4A2E1B]/10 text-[#4A2E1B] hover:bg-[#4A2E1B]/20' 
-                    : 'bg-[#F5F0E1]/10 text-[#F5F0E1] hover:bg-[#F5F0E1]/20'
-                }`}
+                className="py-3 px-6 font-medium rounded-lg transition-all duration-300 flex items-center justify-center gap-2 bg-ink/10 text-ink hover:bg-ink/20"
                 aria-label="Añadir objetivo"
               >
                 <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
@@ -900,11 +882,7 @@ export default function WhisperForm() {
                 message.trim().length === 0 || message.length > 300
                   ? 'opacity-50 cursor-not-allowed' 
                   : 'hover:shadow-md active:scale-[0.98]'
-              } ${
-                isDay 
-                  ? 'bg-[#4A2E1B] text-[#F5F0E1]' 
-                  : 'bg-[#F5F0E1] text-[#2D1E1A]'
-              }`}
+              } bg-ink text-canvas`}
               aria-label="Guardar susurro"
             >
               {isSubmitting ? 'Guardando...' : (
@@ -924,7 +902,6 @@ export default function WhisperForm() {
         isOpen={celebrationManifestation !== null}
         onClose={() => setCelebrationManifestation(null)}
         manifestation={celebrationManifestation}
-        isDay={isDay}
         onShare={(m) => {
           setCelebrationManifestation(null);
           window.dispatchEvent(new CustomEvent('share-manifestation', { detail: m }));

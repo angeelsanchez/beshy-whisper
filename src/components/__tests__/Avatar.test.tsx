@@ -1,43 +1,10 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
-const mockUseTheme = vi.hoisted(() => vi.fn());
-
-vi.mock('@/context/ThemeContext', () => ({
-  useTheme: mockUseTheme,
-}));
-
 import Avatar from '../Avatar';
 
-const dayTheme = {
-  theme: 'day' as const,
-  actualTheme: 'day' as const,
-  isDay: true,
-  setTheme: vi.fn(),
-  colors: {
-    primary: '#4A2E1B',
-    secondary: '#F5F0E1',
-    background: '#F5F0E1',
-    text: '#4A2E1B',
-    formBg: '#F5F0E1',
-    inputBg: '#FFFFFF',
-    inputBorder: '#4A2E1B',
-    tabActive: '#4A2E1B',
-    tabInactive: '#F5F0E1',
-    buttonHover: '#4A2E1B',
-    divider: 'rgba(74, 46, 27, 0.2)',
-  },
-};
-
-const nightTheme = { ...dayTheme, actualTheme: 'night' as const, isDay: false };
-
 describe('Avatar', () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    mockUseTheme.mockReturnValue(dayTheme);
-  });
-
   describe('with image src', () => {
     it('renders an img element when src is provided', () => {
       render(<Avatar src="https://example.com/photo.jpg" name="John Doe" />);
@@ -135,18 +102,10 @@ describe('Avatar', () => {
       expect(screen.getByText('C')).toBeInTheDocument();
     });
 
-    it('applies day theme colors when isDay is true', () => {
-      mockUseTheme.mockReturnValue(dayTheme);
+    it('uses theme-aware token classes instead of per-theme colors', () => {
       render(<Avatar name="User" />);
       const fallback = screen.getByLabelText('User');
-      expect(fallback).toHaveStyle({ backgroundColor: '#4A2E1B', color: '#F5F0E1' });
-    });
-
-    it('applies night theme colors when isDay is false', () => {
-      mockUseTheme.mockReturnValue(nightTheme);
-      render(<Avatar name="User" />);
-      const fallback = screen.getByLabelText('User');
-      expect(fallback).toHaveStyle({ backgroundColor: '#F5F0E1', color: '#4A2E1B' });
+      expect(fallback).toHaveClass('bg-ink', 'text-canvas');
     });
 
     it('uses name as aria-label', () => {

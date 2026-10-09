@@ -33,7 +33,7 @@ function getTrackingLabel(type: string, targetValue: number | null, unit: string
 
 function getTabClass(isActive: boolean, isDay: boolean, subtextColor: string): string {
   if (!isActive) return subtextColor;
-  return isDay ? 'bg-[#4A2E1B] text-[#F5F0E1]' : 'bg-[#F5F0E1] text-[#2D1E1A]';
+  return 'bg-ink text-canvas';
 }
 
 interface InitiativeDetailsProps {
@@ -102,7 +102,6 @@ function InitiativeDetails({
           isCheckedIn={userCheckedInToday}
           checking={checking}
           color={initiative.color}
-          isDay={isDay}
           onCheckin={onCheckin}
         />
       )}
@@ -131,12 +130,12 @@ function InitiativeDetails({
           <h2 className={`text-xs font-semibold uppercase mb-2 ${subtextColor}`}>
             Última semana
           </h2>
-          <InitiativeWeeklyGrid weekly={progress.weekly} isDay={isDay} />
+          <InitiativeWeeklyGrid weekly={progress.weekly} />
         </section>
       )}
 
       {progress && progress.community_streak > 0 && (
-        <InitiativeCommunityStreak streak={progress.community_streak} isDay={isDay} />
+        <InitiativeCommunityStreak streak={progress.community_streak} />
       )}
 
       {participants.length > 0 && (
@@ -222,11 +221,11 @@ export default function InitiativeDetailPage(): React.ReactElement | null {
   const [leaving, setLeaving] = useState(false);
   const [joiningFromDetail, setJoiningFromDetail] = useState(false);
 
-  const bgColor = isDay ? 'bg-[#F5F0E1]' : 'bg-[#2D1E1A]';
-  const textColor = isDay ? 'text-[#4A2E1B]' : 'text-[#F5F0E1]';
-  const subtextColor = isDay ? 'text-[#4A2E1B]/50' : 'text-[#F5F0E1]/50';
-  const dividerColor = isDay ? 'border-[#4A2E1B]/10' : 'border-[#F5F0E1]/10';
-  const sectionBg = isDay ? 'bg-[#4A2E1B]/5' : 'bg-[#F5F0E1]/5';
+  const bgColor = 'bg-canvas';
+  const textColor = 'text-ink';
+  const subtextColor = 'text-ink/50';
+  const dividerColor = 'border-ink/10';
+  const sectionBg = 'bg-ink/5';
 
   const showToastMsg = useCallback((message: string) => {
     setToastMessage(message);

@@ -19,7 +19,6 @@ interface Objective {
 interface ObjectivesListProps {
   entryId: string;
   authorId: string | null;
-  isDay: boolean;
   isEditing?: boolean; // Nuevo prop para indicar si el post está en modo edición
 }
 
@@ -27,7 +26,7 @@ interface ObjectiveEditState {
   [key: string]: string; // objectiveId -> editedText
 }
 
-export default function ObjectivesList({ entryId, authorId, isDay, isEditing = false }: ObjectivesListProps) {
+export default function ObjectivesList({ entryId, authorId, isEditing = false }: ObjectivesListProps) {
   const [objectives, setObjectives] = useState<Objective[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -295,9 +294,7 @@ export default function ObjectivesList({ entryId, authorId, isDay, isEditing = f
         {visibleObjectives.map((objective) => (
           <li
             key={objective.id}
-            className={`flex items-center gap-2 p-2 rounded-md transition-opacity duration-200 ${
-              isDay ? 'bg-[#4A2E1B]/5' : 'bg-[#F5F0E1]/5'
-            } ${objective.done ? 'opacity-70' : ''}`}
+            className={`flex items-center gap-2 p-2 rounded-md transition-opacity duration-200 bg-ink/5 ${objective.done ? 'opacity-70' : ''}`}
             style={{
               minHeight: '40px',
               wordWrap: 'break-word'
@@ -340,11 +337,7 @@ export default function ObjectivesList({ entryId, authorId, isDay, isEditing = f
                   }
                 }}
                 autoFocus
-                className={`flex-grow p-2 text-sm rounded-md ${
-                  isDay
-                    ? 'bg-white border-[#4A2E1B]/20 focus:border-[#4A2E1B]'
-                    : 'bg-[#3A2723] border-[#F5F0E1]/20 focus:border-[#F5F0E1]'
-                } border focus:outline-none`}
+                className="flex-grow p-2 text-sm rounded-md bg-field border-ink/20 focus:border-ink border focus:outline-none"
               />
             ) : (
               <button
@@ -387,9 +380,7 @@ export default function ObjectivesList({ entryId, authorId, isDay, isEditing = f
         <button
           type="button"
           onClick={() => setShowAllObjectives(!showAllObjectives)}
-          className={`mt-2 text-sm font-medium ${
-            isDay ? 'text-[#4A2E1B] hover:text-[#4A2E1B]/80' : 'text-[#F5F0E1] hover:text-[#F5F0E1]/80'
-          }`}
+          className="mt-2 text-sm font-medium text-ink hover:text-ink/80"
         >
           {showAllObjectives ? 'Ver menos' : 'Ver más'}
         </button>
@@ -412,11 +403,7 @@ export default function ObjectivesList({ entryId, authorId, isDay, isEditing = f
                 }
               }}
               placeholder="Nuevo objetivo..."
-              className={`flex-grow p-2 text-sm rounded-md ${
-                isDay
-                  ? 'bg-white border-[#4A2E1B]/20 focus:border-[#4A2E1B]'
-                  : 'bg-[#3A2723] border-[#F5F0E1]/20 focus:border-[#F5F0E1]'
-              } border focus:outline-none`}
+              className="flex-grow p-2 text-sm rounded-md bg-field border-ink/20 focus:border-ink border focus:outline-none"
             />
             <button
               type="button"
@@ -424,9 +411,7 @@ export default function ObjectivesList({ entryId, authorId, isDay, isEditing = f
               disabled={!newObjectiveText.trim()}
               className={`px-3 py-1 rounded-md text-sm ${
                 newObjectiveText.trim() 
-                  ? isDay 
-                    ? 'bg-[#4A2E1B] text-[#F5F0E1] hover:opacity-90' 
-                    : 'bg-[#F5F0E1] text-[#2D1E1A] hover:opacity-90'
+                  ? 'hover:opacity-90 bg-ink text-canvas'
                   : 'opacity-50 cursor-not-allowed'
               }`}
             >

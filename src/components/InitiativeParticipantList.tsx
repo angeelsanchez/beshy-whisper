@@ -16,12 +16,12 @@ function AvatarBubble({
   readonly isDay: boolean;
 }): React.ReactElement {
   const checked = participant.checked_in_today;
-  const borderColor = checked ? 'border-green-500' : (isDay ? 'border-[#4A2E1B]/20' : 'border-[#F5F0E1]/20');
+  const borderColor = checked ? 'border-green-500' : ('border-ink/20');
   const grayscale = checked ? '' : 'grayscale opacity-50';
   const initial = (participant.alias ?? participant.name ?? '?')[0]?.toUpperCase() ?? '?';
-  const bgFallback = isDay ? 'bg-[#4A2E1B]/10 text-[#4A2E1B]' : 'bg-[#F5F0E1]/10 text-[#F5F0E1]';
+  const bgFallback = 'bg-ink/10 text-ink';
   const checkColor = isDay ? 'text-green-600' : 'text-green-400';
-  const uncheckColor = isDay ? 'text-[#4A2E1B]/20' : 'text-[#F5F0E1]/20';
+  const uncheckColor = 'text-ink/20';
 
   return (
     <div className="flex flex-col items-center gap-0.5 flex-shrink-0" aria-label={`${participant.alias ?? participant.name ?? 'Usuario'}: ${checked ? 'completado' : 'pendiente'}`}>
@@ -57,7 +57,7 @@ export default function InitiativeParticipantList({
 }: InitiativeParticipantListProps): React.ReactElement {
   const visible = participants.slice(0, maxVisible);
   const overflow = participants.length - maxVisible;
-  const textColor = isDay ? 'text-[#4A2E1B]/50' : 'text-[#F5F0E1]/50';
+  const textColor = 'text-ink/50';
 
   if (participants.length === 0) {
     return (
@@ -74,9 +74,7 @@ export default function InitiativeParticipantList({
       ))}
       {overflow > 0 && (
         <div className="flex flex-col items-center gap-0.5 flex-shrink-0">
-          <div className={`w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold ${
-            isDay ? 'bg-[#4A2E1B]/10 text-[#4A2E1B]/60' : 'bg-[#F5F0E1]/10 text-[#F5F0E1]/60'
-          }`}>
+          <div className="w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold bg-ink/10 text-ink/60">
             +{overflow}
           </div>
         </div>

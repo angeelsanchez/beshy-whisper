@@ -140,20 +140,14 @@ export default function HabitForm({ isOpen, onClose, onSubmit, onDelete, isDay, 
   return (
     <>
       <button type="button" aria-label="Cerrar" className="fixed inset-0 bg-black/50 z-40 cursor-default" onClick={onClose} />
-      <div className={`fixed inset-x-4 top-1/2 -translate-y-1/2 max-w-md mx-auto max-h-[85vh] rounded-xl shadow-xl z-50 flex flex-col ${
-        isDay ? 'bg-[#F5F0E1]' : 'bg-[#2D1E1A]'
-      }`}>
-        <div className={`flex items-center justify-between p-4 border-b flex-shrink-0 ${
-          isDay ? 'border-[#4A2E1B]/10' : 'border-[#F5F0E1]/10'
-        }`}>
-          <h3 className={`font-bold text-lg ${isDay ? 'text-[#4A2E1B]' : 'text-[#F5F0E1]'}`}>
+      <div className="fixed inset-x-4 top-1/2 -translate-y-1/2 max-w-md mx-auto max-h-[85vh] rounded-xl shadow-xl z-50 flex flex-col bg-canvas">
+        <div className="flex items-center justify-between p-4 border-b flex-shrink-0 border-ink/10">
+          <h3 className="font-bold text-lg text-ink">
             {mode === 'create' ? 'Nuevo hábito' : 'Editar hábito'}
           </h3>
           <button
             onClick={onClose}
-            className={`p-2 rounded-full transition-colors ${
-              isDay ? 'hover:bg-[#4A2E1B]/10 text-[#4A2E1B]' : 'hover:bg-[#F5F0E1]/10 text-[#F5F0E1]'
-            }`}
+            className="p-2 rounded-full transition-colors hover:bg-ink/10 text-ink"
             aria-label="Cerrar"
           >
             <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor" viewBox="0 0 16 16">
@@ -168,7 +162,7 @@ export default function HabitForm({ isOpen, onClose, onSubmit, onDelete, isDay, 
           )}
 
           <div>
-            <label className={`block text-sm font-medium mb-1 ${isDay ? 'text-[#4A2E1B]' : 'text-[#F5F0E1]'}`}>
+            <label className="block text-sm font-medium mb-1 text-ink">
               Nombre *
             </label>
             <input
@@ -177,17 +171,13 @@ export default function HabitForm({ isOpen, onClose, onSubmit, onDelete, isDay, 
               onChange={e => setName(e.target.value)}
               maxLength={100}
               placeholder="Ej: Leer 20 minutos"
-              className={`w-full px-3 py-2 rounded-lg border text-sm ${
-                isDay
-                  ? 'bg-white/60 border-[#4A2E1B]/20 text-[#4A2E1B] placeholder:text-[#4A2E1B]/40'
-                  : 'bg-white/5 border-[#F5F0E1]/20 text-[#F5F0E1] placeholder:text-[#F5F0E1]/40'
-              }`}
+              className={`w-full px-3 py-2 rounded-lg border text-sm border-ink/20 text-ink placeholder:text-ink/40 ${isDay ? 'bg-white/60' : 'bg-white/5'}`}
               autoFocus
             />
           </div>
 
           <div>
-            <label className={`block text-sm font-medium mb-1 ${isDay ? 'text-[#4A2E1B]' : 'text-[#F5F0E1]'}`}>
+            <label className="block text-sm font-medium mb-1 text-ink">
               Descripción
             </label>
             <input
@@ -196,16 +186,12 @@ export default function HabitForm({ isOpen, onClose, onSubmit, onDelete, isDay, 
               onChange={e => setDescription(e.target.value)}
               maxLength={500}
               placeholder="Descripción opcional"
-              className={`w-full px-3 py-2 rounded-lg border text-sm ${
-                isDay
-                  ? 'bg-white/60 border-[#4A2E1B]/20 text-[#4A2E1B] placeholder:text-[#4A2E1B]/40'
-                  : 'bg-white/5 border-[#F5F0E1]/20 text-[#F5F0E1] placeholder:text-[#F5F0E1]/40'
-              }`}
+              className={`w-full px-3 py-2 rounded-lg border text-sm border-ink/20 text-ink placeholder:text-ink/40 ${isDay ? 'bg-white/60' : 'bg-white/5'}`}
             />
           </div>
 
           <div>
-            <label className={`block text-sm font-medium mb-2 ${isDay ? 'text-[#4A2E1B]' : 'text-[#F5F0E1]'}`}>
+            <label className="block text-sm font-medium mb-2 text-ink">
               Días
             </label>
             <div className="flex gap-1.5 mb-2">
@@ -218,12 +204,8 @@ export default function HabitForm({ isOpen, onClose, onSubmit, onDelete, isDay, 
                     onClick={() => toggleDay(dayIndex)}
                     className={`flex-1 py-2 rounded-lg text-xs font-semibold transition-all ${
                       isSelected
-                        ? isDay
-                          ? 'bg-[#4A2E1B] text-[#F5F0E1]'
-                          : 'bg-[#F5F0E1] text-[#2D1E1A]'
-                        : isDay
-                          ? 'bg-[#4A2E1B]/10 text-[#4A2E1B]/50'
-                          : 'bg-[#F5F0E1]/10 text-[#F5F0E1]/50'
+                        ? 'bg-ink text-canvas'
+                        : 'bg-ink/10 text-ink/50'
                     }`}
                   >
                     {label}
@@ -237,12 +219,8 @@ export default function HabitForm({ isOpen, onClose, onSubmit, onDelete, isDay, 
                 onClick={() => setPreset(ALL_DAYS)}
                 className={`px-3 py-1 rounded-md text-xs font-medium transition-colors ${
                   arraysEqual(targetDays, ALL_DAYS)
-                    ? isDay
-                      ? 'bg-[#4A2E1B]/20 text-[#4A2E1B]'
-                      : 'bg-[#F5F0E1]/20 text-[#F5F0E1]'
-                    : isDay
-                      ? 'bg-[#4A2E1B]/5 text-[#4A2E1B]/60 hover:bg-[#4A2E1B]/10'
-                      : 'bg-[#F5F0E1]/5 text-[#F5F0E1]/60 hover:bg-[#F5F0E1]/10'
+                    ? 'bg-ink/20 text-ink'
+                    : 'bg-ink/5 text-ink/60 hover:bg-ink/10'
                 }`}
               >
                 Todos
@@ -252,12 +230,8 @@ export default function HabitForm({ isOpen, onClose, onSubmit, onDelete, isDay, 
                 onClick={() => setPreset(WEEKDAYS)}
                 className={`px-3 py-1 rounded-md text-xs font-medium transition-colors ${
                   arraysEqual(targetDays, WEEKDAYS)
-                    ? isDay
-                      ? 'bg-[#4A2E1B]/20 text-[#4A2E1B]'
-                      : 'bg-[#F5F0E1]/20 text-[#F5F0E1]'
-                    : isDay
-                      ? 'bg-[#4A2E1B]/5 text-[#4A2E1B]/60 hover:bg-[#4A2E1B]/10'
-                      : 'bg-[#F5F0E1]/5 text-[#F5F0E1]/60 hover:bg-[#F5F0E1]/10'
+                    ? 'bg-ink/20 text-ink'
+                    : 'bg-ink/5 text-ink/60 hover:bg-ink/10'
                 }`}
               >
                 L-V
@@ -266,7 +240,7 @@ export default function HabitForm({ isOpen, onClose, onSubmit, onDelete, isDay, 
           </div>
 
           <div>
-            <label className={`block text-sm font-medium mb-2 ${isDay ? 'text-[#4A2E1B]' : 'text-[#F5F0E1]'}`}>
+            <label className="block text-sm font-medium mb-2 text-ink">
               Color
             </label>
             <div className="flex flex-wrap gap-2">
@@ -296,28 +270,20 @@ export default function HabitForm({ isOpen, onClose, onSubmit, onDelete, isDay, 
               submitting || !name.trim()
                 ? 'opacity-50 cursor-not-allowed'
                 : 'hover:opacity-90 active:scale-[0.98]'
-            } ${
-              isDay
-                ? 'bg-[#4A2E1B] text-[#F5F0E1]'
-                : 'bg-[#F5F0E1] text-[#2D1E1A]'
-            }`}
+            } bg-ink text-canvas`}
           >
             {submitting ? 'Guardando...' : mode === 'create' ? 'Crear hábito' : 'Guardar cambios'}
           </button>
 
           {mode === 'edit' && onDelete && (
-            <div className={`pt-3 mt-3 border-t ${isDay ? 'border-[#4A2E1B]/10' : 'border-[#F5F0E1]/10'}`}>
+            <div className="pt-3 mt-3 border-t border-ink/10">
               {showConfirmDelete ? (
                 <div className="flex gap-2">
                   <button
                     type="button"
                     onClick={() => setShowConfirmDelete(false)}
                     disabled={deleting}
-                    className={`flex-1 py-2 rounded-lg text-sm font-medium ${
-                      isDay
-                        ? 'bg-[#4A2E1B]/10 text-[#4A2E1B]'
-                        : 'bg-[#F5F0E1]/10 text-[#F5F0E1]'
-                    }`}
+                    className="flex-1 py-2 rounded-lg text-sm font-medium bg-ink/10 text-ink"
                   >
                     Cancelar
                   </button>

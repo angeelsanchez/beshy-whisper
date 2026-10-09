@@ -4,7 +4,6 @@ import type { InitiativeDailyProgress } from '@/types/initiative';
 
 interface InitiativeWeeklyGridProps {
   readonly weekly: ReadonlyArray<InitiativeDailyProgress>;
-  readonly isDay: boolean;
 }
 
 const DAY_LABELS = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
@@ -32,13 +31,12 @@ function isToday(dateStr: string): boolean {
 
 export default function InitiativeWeeklyGrid({
   weekly,
-  isDay,
 }: InitiativeWeeklyGridProps): React.ReactElement {
   const last7 = weekly.slice(-7);
-  const labelColor = isDay ? 'text-[#4A2E1B]/40' : 'text-[#F5F0E1]/40';
-  const rateColor = isDay ? 'text-[#4A2E1B]/50' : 'text-[#F5F0E1]/50';
-  const emptyBg = isDay ? 'bg-[#4A2E1B]/5' : 'bg-[#F5F0E1]/5';
-  const todayRing = isDay ? 'ring-2 ring-[#4A2E1B]/30' : 'ring-2 ring-[#F5F0E1]/30';
+  const labelColor = 'text-ink/40';
+  const rateColor = 'text-ink/50';
+  const emptyBg = 'bg-ink/5';
+  const todayRing = 'ring-2 ring-ink/30';
 
   return (
     <div className="flex justify-between gap-1" role="group" aria-label="Progreso semanal">

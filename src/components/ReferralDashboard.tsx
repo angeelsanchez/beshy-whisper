@@ -20,7 +20,7 @@ function formatDate(iso: string): string {
 }
 
 function cardClasses(isDay: boolean): string {
-  return `rounded-lg p-4 space-y-3 ${isDay ? 'bg-white/60 border border-[#4A2E1B]/10' : 'bg-[#2D1E1A]/60 border border-[#F5F0E1]/10'}`;
+  return `rounded-lg p-4 space-y-3 border border-ink/10 ${isDay ? 'bg-white/60' : 'bg-[#2D1E1A]/60'}`;
 }
 
 function Stat({ label, value }: { readonly label: string; readonly value: string | number }) {

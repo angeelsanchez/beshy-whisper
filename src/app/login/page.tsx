@@ -445,11 +445,7 @@ export default function LoginPage() {
          style={{ backgroundColor: colors.background }}>
       <div className="mb-2 flex flex-col items-center justify-center gap-3">
         <div className="relative">
-          <div className={`rounded-full border-4 border-white p-4 transition-all duration-300 ${
-            isDay
-              ? 'bg-[#F5F0E1] shadow-[0_4px_12px_rgba(74,46,27,0.15)]'
-              : 'bg-[#2D1E1A] shadow-[0_4px_12px_rgba(0,0,0,0.4)]'
-          }`}>
+          <div className={`rounded-full border-4 border-white p-4 transition-all duration-300 bg-canvas ${isDay ? 'shadow-[0_4px_12px_rgba(74,46,27,0.15)]' : 'shadow-[0_4px_12px_rgba(0,0,0,0.4)]'}`}>
             <img
               src="/logo-bw.svg"
               alt="BESHY"
@@ -463,21 +459,9 @@ export default function LoginPage() {
               }}
             />
           </div>
-          <div className={`absolute top-full left-[5%] -translate-x-1/2 -mt-3.5 w-3 h-2 rounded-full border-2 border-white transition-all duration-300 ${
-            isDay
-              ? 'bg-[#F5F0E1]'
-              : 'bg-[#2D1E1A]'
-          }`} />
-          <div className={`absolute top-full left-[-10%] -translate-x-1/2 -mt-2 w-2.5 h-1.5 rounded-full border-2 border-white transition-all duration-300 ${
-            isDay
-              ? 'bg-[#F5F0E1]'
-              : 'bg-[#2D1E1A]'
-          }`} />
-          <div className={`absolute top-full left-[-20%] -translate-x-1/2 -mt-0.5 w-2 h-1 rounded-full border-2 border-white transition-all duration-300 ${
-            isDay
-              ? 'bg-[#F5F0E1]'
-              : 'bg-[#2D1E1A]'
-          }`} />
+          <div className="absolute top-full left-[5%] -translate-x-1/2 -mt-3.5 w-3 h-2 rounded-full border-2 border-white transition-all duration-300 bg-canvas" />
+          <div className="absolute top-full left-[-10%] -translate-x-1/2 -mt-2 w-2.5 h-1.5 rounded-full border-2 border-white transition-all duration-300 bg-canvas" />
+          <div className="absolute top-full left-[-20%] -translate-x-1/2 -mt-0.5 w-2 h-1 rounded-full border-2 border-white transition-all duration-300 bg-canvas" />
         </div>
 
         <div>

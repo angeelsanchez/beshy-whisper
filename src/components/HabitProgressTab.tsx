@@ -20,7 +20,7 @@ export default function HabitProgressTab({
   currentUserId,
 }: HabitProgressTabProps): React.ReactElement {
   if (stats.length === 0) {
-    const text = isDay ? 'text-[#4A2E1B]/60' : 'text-[#F5F0E1]/60';
+    const text = 'text-ink/60';
     return (
       <div className={`text-center py-12 ${text}`}>
         <p className="text-sm">No hay datos de progreso aún</p>

@@ -18,8 +18,8 @@ interface ActivityCalendarProps {
 }
 
 // Fire icon for streak
-const FireIcon = ({ isDay }: { isDay: boolean }) => (
-  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill={isDay ? "#4A2E1B" : "#F5F0E1"} viewBox="0 0 16 16">
+const FireIcon = () => (
+  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill={'rgb(var(--ink-rgb))'} viewBox="0 0 16 16">
     <path d="M8 16c3.314 0 6-2 6-5.5 0-1.5-.5-4-2.5-6 .25 1.5-1.25 2-1.25 2C11 4 9 .5 6 0c.357 2 .5 4-2 6-1.25 1-2 2.729-2 4.5C2 14 4.686 16 8 16Zm0-1c-1.657 0-3-1-3-2.75 0-.75.25-2 1.25-3C6.125 10 7 10.5 7 10.5c-.375-1.25.5-3.25 2-3.5-.179 1-.25 2 1 3 .625.5 1 1.364 1 2.25C11 14 9.657 15 8 15Z"/>
   </svg>
 );
@@ -34,13 +34,13 @@ export default function ActivityCalendar({ userId, isDay, showStreakGuidance = f
         isDay ? 'bg-white/60' : 'bg-[#2D1E1A]/60'
       }`}>
         <div className="animate-pulse">
-          <div className={`h-4 w-32 ${isDay ? 'bg-[#4A2E1B]/20' : 'bg-[#F5F0E1]/20'} rounded mb-3`}></div>
+          <div className="h-4 w-32 bg-ink/20 rounded mb-3"></div>
           <div className="overflow-hidden">
             <div className="grid gap-0.5" style={{ gridTemplateColumns: 'repeat(53, minmax(0, 1fr))' }}>
               {Array.from({ length: 371 }).map((_, i) => (
                 <div 
                   key={i} 
-                  className={`aspect-square rounded-sm ${isDay ? 'bg-[#4A2E1B]/10' : 'bg-[#F5F0E1]/10'}`}
+                  className="aspect-square rounded-sm bg-ink/10"
                   style={{ minWidth: '2px', maxWidth: '10px' }}
                 />
               ))}
@@ -53,21 +53,21 @@ export default function ActivityCalendar({ userId, isDay, showStreakGuidance = f
 
   const getIntensityClass = (count: number, hasDayPost: boolean, hasNightPost: boolean) => {
     if (count === 0) {
-      return isDay ? 'bg-[#4A2E1B]/10' : 'bg-[#F5F0E1]/10';
+      return 'bg-ink/10';
     }
     
     // Perfect day (both day and night posts)
     if (hasDayPost && hasNightPost) {
-      return isDay ? 'bg-[#4A2E1B]' : 'bg-[#F5F0E1]';
+      return 'bg-ink';
     }
     
     // Partial day (only one post)
     if (count === 1) {
-      return isDay ? 'bg-[#4A2E1B]/60' : 'bg-[#F5F0E1]/60';
+      return 'bg-ink/60';
     }
     
     // More than 2 posts (rare, but possible)
-    return isDay ? 'bg-[#4A2E1B]' : 'bg-[#F5F0E1]';
+    return 'bg-ink';
   };
 
   const formatDate = (dateStr: string) => {
@@ -145,14 +145,12 @@ export default function ActivityCalendar({ userId, isDay, showStreakGuidance = f
   
   
   return (
-    <div className={`p-4 rounded-lg transition-all duration-300 ${
-      isDay ? 'bg-white/60 border border-[#4A2E1B]/10' : 'bg-[#2D1E1A]/60 border border-[#F5F0E1]/10'
-    }`}>
+    <div className={`p-4 rounded-lg transition-all duration-300 border border-ink/10 ${isDay ? 'bg-white/60' : 'bg-[#2D1E1A]/60'}`}>
       {/* Header */}
       <div className="flex justify-between items-center mb-3">
         <h3 className="text-sm font-medium">Actividad del año</h3>
         <div className="flex items-center gap-2 text-xs opacity-70">
-          <FireIcon isDay={isDay} />
+          <FireIcon />
           <span>Racha: {streak} {streak === 1 ? 'día' : 'días'}</span>
         </div>
       </div>
@@ -198,11 +196,7 @@ export default function ActivityCalendar({ userId, isDay, showStreakGuidance = f
 
         {/* Tooltip */}
         {hoveredDay && (
-          <div className={`absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-2 py-1 rounded text-xs whitespace-nowrap z-10 ${
-            isDay 
-              ? 'bg-[#4A2E1B] text-[#F5F0E1]' 
-              : 'bg-[#F5F0E1] text-[#2D1E1A]'
-          }`}>
+          <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-2 py-1 rounded text-xs whitespace-nowrap z-10 bg-ink text-canvas">
             {(() => {
               const day = weeks.flat().find(d => d.date === hoveredDay);
               if (!day) return '';
@@ -217,10 +211,10 @@ export default function ActivityCalendar({ userId, isDay, showStreakGuidance = f
       <div className="flex items-center justify-between mt-3 text-xs opacity-60">
         <span>Menos</span>
         <div className="flex items-center gap-1">
-          <div className={`w-2 h-2 rounded-sm ${isDay ? 'bg-[#4A2E1B]/10' : 'bg-[#F5F0E1]/10'}`} />
-          <div className={`w-2 h-2 rounded-sm ${isDay ? 'bg-[#4A2E1B]/30' : 'bg-[#F5F0E1]/30'}`} />
-          <div className={`w-2 h-2 rounded-sm ${isDay ? 'bg-[#4A2E1B]/60' : 'bg-[#F5F0E1]/60'}`} />
-          <div className={`w-2 h-2 rounded-sm ${isDay ? 'bg-[#4A2E1B]' : 'bg-[#F5F0E1]'}`} />
+          <div className="w-2 h-2 rounded-sm bg-ink/10" />
+          <div className="w-2 h-2 rounded-sm bg-ink/30" />
+          <div className="w-2 h-2 rounded-sm bg-ink/60" />
+          <div className="w-2 h-2 rounded-sm bg-ink" />
         </div>
         <span>Más</span>
       </div>

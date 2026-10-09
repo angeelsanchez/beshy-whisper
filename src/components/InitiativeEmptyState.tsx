@@ -4,7 +4,6 @@ import { Hand, Sparkles, Sprout, type LucideIcon } from 'lucide-react';
 
 interface InitiativeEmptyStateProps {
   readonly type: 'joined' | 'discover' | 'all';
-  readonly isDay: boolean;
 }
 
 interface EmptyStateConfig {
@@ -33,10 +32,9 @@ const CONFIG: Record<string, EmptyStateConfig> = {
 
 export default function InitiativeEmptyState({
   type,
-  isDay,
 }: InitiativeEmptyStateProps): React.ReactElement {
-  const textColor = isDay ? 'text-[#4A2E1B]' : 'text-[#F5F0E1]';
-  const subtextColor = isDay ? 'text-[#4A2E1B]/50' : 'text-[#F5F0E1]/50';
+  const textColor = 'text-ink';
+  const subtextColor = 'text-ink/50';
   const { Icon, title, subtitle } = CONFIG[type];
 
   return (

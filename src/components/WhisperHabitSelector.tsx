@@ -153,11 +153,7 @@ export default function WhisperHabitSelector({
       <button
         type="button"
         onClick={() => setExpanded(prev => !prev)}
-        className={`flex items-center gap-2 w-full px-3 py-2.5 rounded-lg text-sm font-medium transition-all ${
-          isDay
-            ? 'bg-[#4A2E1B]/8 text-[#4A2E1B] hover:bg-[#4A2E1B]/12'
-            : 'bg-[#F5F0E1]/8 text-[#F5F0E1] hover:bg-[#F5F0E1]/12'
-        }`}
+        className="flex items-center gap-2 w-full px-3 py-2.5 rounded-lg text-sm font-medium transition-all bg-ink/8 text-ink hover:bg-ink/12"
       >
         <Target className="w-4 h-4" strokeWidth={2} />
         <span className="flex-1 text-left">
@@ -175,10 +171,8 @@ export default function WhisperHabitSelector({
       </button>
 
       {expanded && (
-        <div className={`mt-2 rounded-lg p-3 space-y-1 ${
-          isDay ? 'bg-[#4A2E1B]/5' : 'bg-[#F5F0E1]/5'
-        }`}>
-          <p className={`text-[11px] mb-2 ${isDay ? 'text-[#4A2E1B]/50' : 'text-[#F5F0E1]/50'}`}>
+        <div className="mt-2 rounded-lg p-3 space-y-1 bg-ink/5">
+          <p className="text-[11px] mb-2 text-ink/50">
             Selecciona los hábitos que quieres compartir en tu whisper nocturno
           </p>
           {habits.map(habit => {
@@ -190,15 +184,13 @@ export default function WhisperHabitSelector({
                 onClick={() => toggleHabit(habit.id)}
                 className={`flex items-center gap-2.5 w-full px-2.5 py-2 rounded-md text-xs transition-all text-left ${
                   isSelected
-                    ? isDay
-                      ? 'bg-[#4A2E1B]/10'
-                      : 'bg-[#F5F0E1]/10'
+                    ? 'bg-ink/10'
                     : 'opacity-60 hover:opacity-80'
-                } ${isDay ? 'text-[#4A2E1B]' : 'text-[#F5F0E1]'}`}
+                } text-ink`}
               >
                 <span
                   className={`w-5 h-5 rounded border-2 flex items-center justify-center flex-shrink-0 transition-all ${
-                    isSelected ? 'border-transparent' : isDay ? 'border-[#4A2E1B]/30' : 'border-[#F5F0E1]/30'
+                    isSelected ? 'border-transparent' : 'border-ink/30'
                   }`}
                   style={isSelected ? { backgroundColor: habit.color } : undefined}
                 >
@@ -214,7 +206,7 @@ export default function WhisperHabitSelector({
                 {habit.is_completed ? (
                   <span className="text-green-500 text-[10px] font-medium flex-shrink-0">Hecho</span>
                 ) : (
-                  <span className={`text-[10px] flex-shrink-0 ${isDay ? 'text-[#4A2E1B]/40' : 'text-[#F5F0E1]/40'}`}>
+                  <span className="text-[10px] flex-shrink-0 text-ink/40">
                     Pendiente
                   </span>
                 )}

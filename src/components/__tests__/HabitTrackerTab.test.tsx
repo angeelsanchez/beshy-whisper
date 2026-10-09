@@ -2,6 +2,10 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
+vi.mock('@/context/ThemeContext', () => ({
+  useTheme: () => ({ isDay: true }),
+}));
+
 vi.mock('@/utils/habit-helpers', () => ({
   getWeekCompletionCount: vi.fn(() => 3),
 }));
@@ -53,7 +57,6 @@ const mockOnIncrement = vi.fn();
 const defaultProps = {
   habits: [dailyHabit, weeklyHabit],
   stats: [],
-  isDay: true,
   isCompleted: vi.fn(() => false),
   getValue: vi.fn(() => 0),
   toggling: false,

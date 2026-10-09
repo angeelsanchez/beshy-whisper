@@ -30,8 +30,8 @@ export default function HabitLevelRow({
   const isMaxLevel = currentLevel >= maxLevel;
   const canDecrease = currentLevel > 1;
 
-  const text = isDay ? 'text-[#4A2E1B]' : 'text-[#F5F0E1]';
-  const muted = isDay ? 'text-[#4A2E1B]/50' : 'text-[#F5F0E1]/50';
+  const text = 'text-ink';
+  const muted = 'text-ink/50';
 
   const handleAdvance = async (): Promise<void> => {
     setAdvancing(true);
@@ -73,10 +73,10 @@ export default function HabitLevelRow({
   const btnBase = `p-1.5 rounded-lg transition-all active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed`;
   const btnUp = shouldSuggestAdvance
     ? (isDay ? 'bg-green-600/10 text-green-700 hover:bg-green-600/20' : 'bg-green-400/10 text-green-400 hover:bg-green-400/20')
-    : (isDay ? 'bg-[#4A2E1B]/5 text-[#4A2E1B]/60 hover:bg-[#4A2E1B]/10' : 'bg-[#F5F0E1]/5 text-[#F5F0E1]/60 hover:bg-[#F5F0E1]/10');
+    : ('bg-ink/5 text-ink/60 hover:bg-ink/10');
   const btnDown = confirmDecrease
     ? (isDay ? 'bg-red-600/10 text-red-700 hover:bg-red-600/20' : 'bg-red-400/10 text-red-400 hover:bg-red-400/20')
-    : (isDay ? 'bg-[#4A2E1B]/5 text-[#4A2E1B]/60 hover:bg-[#4A2E1B]/10' : 'bg-[#F5F0E1]/5 text-[#F5F0E1]/60 hover:bg-[#F5F0E1]/10');
+    : ('bg-ink/5 text-ink/60 hover:bg-ink/10');
 
   return (
     <div className="flex items-center gap-2">

@@ -2,11 +2,7 @@
 
 import { useActiveChallenge } from '@/hooks/useActiveChallenge';
 
-interface ActiveChallengeBannerProps {
-  readonly isDay: boolean;
-}
-
-export default function ActiveChallengeBanner({ isDay }: ActiveChallengeBannerProps) {
+export default function ActiveChallengeBanner() {
   const { challenge, participantCount, loading } = useActiveChallenge();
 
   if (loading || !challenge) return null;
@@ -20,11 +16,7 @@ export default function ActiveChallengeBanner({ isDay }: ActiveChallengeBannerPr
 
   return (
     <div
-      className={`mb-4 p-4 rounded-lg border-2 border-dashed transition-all duration-300 ${
-        isDay
-          ? 'border-[#4A2E1B]/30 bg-[#4A2E1B]/5'
-          : 'border-[#F5F0E1]/30 bg-[#F5F0E1]/5'
-      }`}
+      className="mb-4 p-4 rounded-lg border-2 border-dashed transition-all duration-300 border-ink/30 bg-ink/5"
     >
       <div className="flex items-start gap-3">
         <span className="text-2xl flex-shrink-0">🏆</span>
@@ -32,11 +24,7 @@ export default function ActiveChallengeBanner({ isDay }: ActiveChallengeBannerPr
           <div className="flex items-center gap-2 flex-wrap">
             <h3 className="font-bold text-sm">Reto Semanal</h3>
             <span
-              className={`text-[10px] px-2 py-0.5 rounded-full font-medium ${
-                isDay
-                  ? 'bg-[#4A2E1B]/10 text-[#4A2E1B]'
-                  : 'bg-[#F5F0E1]/10 text-[#F5F0E1]'
-              }`}
+              className="text-[10px] px-2 py-0.5 rounded-full font-medium bg-ink/10 text-ink"
             >
               {daysLeft} {daysLeft === 1 ? 'día' : 'días'} restantes
             </span>

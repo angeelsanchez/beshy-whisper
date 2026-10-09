@@ -18,10 +18,9 @@ interface FollowListModalProps {
   onClose: () => void;
   userId: string;
   type: 'followers' | 'following';
-  isDay: boolean;
 }
 
-export default function FollowListModal({ isOpen, onClose, userId, type, isDay }: Readonly<FollowListModalProps>) {
+export default function FollowListModal({ isOpen, onClose, userId, type }: Readonly<FollowListModalProps>) {
   const [users, setUsers] = useState<FollowUser[]>([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
@@ -82,21 +81,15 @@ export default function FollowListModal({ isOpen, onClose, userId, type, isDay }
         role="dialog"
         aria-modal="true"
         aria-labelledby="follow-modal-title"
-        className={`fixed inset-x-4 top-1/2 -translate-y-1/2 max-w-md mx-auto max-h-[70vh] rounded-xl shadow-xl z-50 flex flex-col ${
-          isDay ? 'bg-[#F5F0E1]' : 'bg-[#2D1E1A]'
-        }`}
+        className="fixed inset-x-4 top-1/2 -translate-y-1/2 max-w-md mx-auto max-h-[70vh] rounded-xl shadow-xl z-50 flex flex-col bg-canvas"
       >
-        <div className={`flex items-center justify-between p-4 border-b ${
-          isDay ? 'border-[#4A2E1B]/10' : 'border-[#F5F0E1]/10'
-        }`}>
-          <h3 id="follow-modal-title" className={`font-bold text-lg ${isDay ? 'text-[#4A2E1B]' : 'text-[#F5F0E1]'}`}>
+        <div className="flex items-center justify-between p-4 border-b border-ink/10">
+          <h3 id="follow-modal-title" className="font-bold text-lg text-ink">
             {type === 'followers' ? 'Seguidores' : 'Siguiendo'} ({total})
           </h3>
           <button
             onClick={onClose}
-            className={`p-2 rounded-full transition-colors ${
-              isDay ? 'hover:bg-[#4A2E1B]/10 text-[#4A2E1B]' : 'hover:bg-[#F5F0E1]/10 text-[#F5F0E1]'
-            }`}
+            className="p-2 rounded-full transition-colors hover:bg-ink/10 text-ink"
             aria-label="Cerrar"
           >
             <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor" viewBox="0 0 16 16">
@@ -107,33 +100,31 @@ export default function FollowListModal({ isOpen, onClose, userId, type, isDay }
 
         <div className="overflow-y-auto flex-1 p-4">
           {users.length === 0 && !loading && (
-            <p className={`text-center text-sm opacity-70 py-8 ${isDay ? 'text-[#4A2E1B]' : 'text-[#F5F0E1]'}`}>
+            <p className="text-center text-sm opacity-70 py-8 text-ink">
               {type === 'followers' ? 'No tiene seguidores aun' : 'No sigue a nadie aun'}
             </p>
           )}
 
           <div className="space-y-3">
             {users.map(user => (
-              <div key={user.id} className={`flex items-center justify-between p-3 rounded-lg ${
-                isDay ? 'bg-[#4A2E1B]/5' : 'bg-[#F5F0E1]/5'
-              }`}>
+              <div key={user.id} className="flex items-center justify-between p-3 rounded-lg bg-ink/5">
                 <Link
                   href={`/profile?user=${user.id}`}
                   onClick={onClose}
-                  className={`flex-1 min-w-0 ${isDay ? 'text-[#4A2E1B]' : 'text-[#F5F0E1]'}`}
+                  className="flex-1 min-w-0 text-ink"
                 >
                   <p className="font-medium text-sm truncate">{user.name || user.alias}</p>
                   <p className="text-xs opacity-60 truncate">{user.bsy_id || user.alias}</p>
                 </Link>
                 <div className="ml-3 flex-shrink-0">
-                  <FollowButton targetUserId={user.id} isDay={isDay} compact />
+                  <FollowButton targetUserId={user.id} compact />
                 </div>
               </div>
             ))}
           </div>
 
           {loading && (
-            <div aria-live="polite" className={`text-center py-4 text-sm opacity-70 ${isDay ? 'text-[#4A2E1B]' : 'text-[#F5F0E1]'}`}>
+            <div aria-live="polite" className="text-center py-4 text-sm opacity-70 text-ink">
               Cargando...
             </div>
           )}
@@ -141,11 +132,7 @@ export default function FollowListModal({ isOpen, onClose, userId, type, isDay }
           {hasMore && !loading && (
             <button
               onClick={loadMore}
-              className={`w-full mt-3 py-2 rounded-lg text-sm font-medium transition-colors ${
-                isDay
-                  ? 'bg-[#4A2E1B]/10 text-[#4A2E1B] hover:bg-[#4A2E1B]/20'
-                  : 'bg-[#F5F0E1]/10 text-[#F5F0E1] hover:bg-[#F5F0E1]/20'
-              }`}
+              className="w-full mt-3 py-2 rounded-lg text-sm font-medium transition-colors bg-ink/10 text-ink hover:bg-ink/20"
             >
               Ver mas
             </button>

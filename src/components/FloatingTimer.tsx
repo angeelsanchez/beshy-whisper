@@ -98,11 +98,7 @@ export default function FloatingTimer(): React.ReactElement | null {
       style={{ top: 'calc(env(safe-area-inset-top, 0px) + 0.75rem)' }}
       className={`fixed right-3 z-[45] flex items-center gap-1 rounded-full shadow-lg transition-all duration-300 ${
         show ? 'opacity-100 translate-y-0' : 'opacity-0 -translate-y-2'
-      } ${
-        isDay
-          ? 'bg-[#4A2E1B] text-[#F5F0E1]'
-          : 'bg-[#F5F0E1] text-[#2D1E1A]'
-      }`}
+      } bg-ink text-canvas`}
     >
       <button
         onClick={handleNavigate}

@@ -9,7 +9,6 @@ interface Memory {
 }
 
 interface PeakEndMemoryProps {
-  readonly isDay: boolean;
   readonly onClose: () => void;
 }
 
@@ -21,7 +20,7 @@ function parseMemory(payload: unknown): Memory | null {
   return typeof excerpt === 'string' && typeof ago === 'string' ? { excerpt, ago } : null;
 }
 
-export default function PeakEndMemory({ isDay, onClose }: PeakEndMemoryProps) {
+export default function PeakEndMemory({ onClose }: PeakEndMemoryProps) {
   const [memory, setMemory] = useState<Memory | null>(null);
 
   useEffect(() => {
@@ -38,9 +37,7 @@ export default function PeakEndMemory({ isDay, onClose }: PeakEndMemoryProps) {
   return (
     <figure
       data-testid="peak-end-memory"
-      className={`relative mb-4 rounded-lg border px-4 py-3 pr-10 ${
-        isDay ? 'border-[#4A2E1B]/15 bg-[#4A2E1B]/5 text-[#4A2E1B]' : 'border-[#F5F0E1]/15 bg-[#F5F0E1]/5 text-[#F5F0E1]'
-      }`}
+      className="relative mb-4 rounded-lg border px-4 py-3 pr-10 border-ink/15 bg-ink/5 text-ink"
     >
       <figcaption className="flex items-center gap-1.5 text-xs opacity-70 mb-1">
         <BookOpen className="w-3.5 h-3.5" strokeWidth={2} />

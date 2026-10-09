@@ -38,9 +38,9 @@ export default function ManifestationCard({
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, [menuOpen]);
 
-  const textColor = isDay ? 'text-[#4A2E1B]' : 'text-[#F5F0E1]';
-  const bgSelected = isDay ? 'bg-[#4A2E1B]/10' : 'bg-[#F5F0E1]/10';
-  const borderColor = isDay ? 'border-[#4A2E1B]/30' : 'border-[#F5F0E1]/30';
+  const textColor = 'text-ink';
+  const bgSelected = 'bg-ink/10';
+  const borderColor = 'border-ink/30';
   const accentColor = '#D4A574';
 
   return (
@@ -70,9 +70,7 @@ export default function ManifestationCard({
       <span className="flex-1 min-w-0 line-clamp-2 text-left">{manifestation.content}</span>
 
       <span
-        className={`text-[10px] flex-shrink-0 px-1.5 py-0.5 rounded-full ${
-          isDay ? 'bg-[#4A2E1B]/10' : 'bg-[#F5F0E1]/10'
-        }`}
+        className="text-[10px] flex-shrink-0 px-1.5 py-0.5 rounded-full bg-ink/10"
       >
         {manifestation.daysManifesting}d
       </span>
@@ -117,7 +115,7 @@ export default function ManifestationCard({
                 setMenuOpen(false);
                 onDelete();
               }}
-              className={`flex items-center gap-2 w-full px-3 py-2 text-xs hover:bg-black/5 text-red-500`}
+              className="flex items-center gap-2 w-full px-3 py-2 text-xs hover:bg-black/5 text-red-500"
             >
               <Trash2 className="w-3.5 h-3.5" strokeWidth={2} />
               <span>Eliminar</span>

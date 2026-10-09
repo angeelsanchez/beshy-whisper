@@ -155,21 +155,13 @@ export default function AdaptiveNavigation() {
     
     if (item.isPostButton) {
       // Central post button - highlighted
-      return `${baseStyles} ${
-        isDay 
-          ? 'bg-[#4A2E1B] text-[#F5F0E1] shadow-lg' 
-          : 'bg-[#F5F0E1] text-[#2D1E1A] shadow-lg'
-      } lg:w-16 lg:h-16 w-14 h-14 rounded-full hover:scale-110 active:scale-95`;
+      return `${baseStyles} shadow-lg bg-ink text-canvas lg:w-16 lg:h-16 w-14 h-14 rounded-full hover:scale-110 active:scale-95`;
     }
     
     // Regular nav items
     const activeStyles = isActive 
-      ? isDay 
-        ? 'text-[#4A2E1B] bg-[#4A2E1B]/10' 
-        : 'text-[#F5F0E1] bg-[#F5F0E1]/10'
-      : isDay 
-        ? 'text-[#4A2E1B]/70 hover:text-[#4A2E1B] hover:bg-[#4A2E1B]/5' 
-        : 'text-[#F5F0E1]/70 hover:text-[#F5F0E1] hover:bg-[#F5F0E1]/5';
+      ? 'text-ink bg-ink/10'
+      : 'text-ink/70 hover:text-ink hover:bg-ink/5';
 
     return `${baseStyles} ${activeStyles} lg:w-16 lg:h-16 min-w-12 px-3 py-1.5 rounded-xl`;
   };
@@ -179,11 +171,7 @@ export default function AdaptiveNavigation() {
       {/* Mobile Bottom Navigation */}
       <nav
         aria-label="Navegación principal"
-        className={`lg:hidden fixed bottom-0 left-0 right-0 z-50 ${
-          isDay ? 'bg-[#F5F0E1]/95' : 'bg-[#2D1E1A]/95'
-        } backdrop-blur-sm border-t ${
-          isDay ? 'border-[#4A2E1B]/10' : 'border-[#F5F0E1]/10'
-        }`}>
+        className="lg:hidden fixed bottom-0 left-0 right-0 z-50 bg-canvas/95 backdrop-blur-sm border-t border-ink/10">
         <div className="flex items-center justify-around py-2 px-4 max-w-md mx-auto mobile-nav-safe safe-area-left safe-area-right pb-safe mb-4">
           {navItems.map((item) => {
             const isActive = pathname === item.href || (item.href !== '/' && pathname.startsWith(item.href));
@@ -230,11 +218,7 @@ export default function AdaptiveNavigation() {
       {/* Desktop Sidebar Navigation */}
       <nav
         aria-label="Navegación principal"
-        className={`hidden lg:flex fixed left-0 top-0 bottom-0 z-50 w-20 flex-col items-center py-8 safe-area-top safe-area-left ${
-          isDay ? 'bg-[#F5F0E1]/95' : 'bg-[#2D1E1A]/95'
-        } backdrop-blur-sm border-r ${
-          isDay ? 'border-[#4A2E1B]/10' : 'border-[#F5F0E1]/10'
-        }`}>
+        className="hidden lg:flex fixed left-0 top-0 bottom-0 z-50 w-20 flex-col items-center py-8 safe-area-top safe-area-left bg-canvas/95 backdrop-blur-sm border-r border-ink/10">
         <div className="flex-1 flex flex-col items-center justify-center gap-6">
           {navItems.map((item) => {
             const isActive = pathname === item.href || (item.href !== '/' && pathname.startsWith(item.href));
@@ -270,11 +254,7 @@ export default function AdaptiveNavigation() {
                   </div>
                 </div>
 
-                <div className={`absolute left-full ml-3 px-2 py-1 rounded-md text-sm font-medium opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none whitespace-nowrap ${
-                  isDay
-                    ? 'bg-[#4A2E1B] text-[#F5F0E1]'
-                    : 'bg-[#F5F0E1] text-[#2D1E1A]'
-                }`}>
+                <div className="absolute left-full ml-3 px-2 py-1 rounded-md text-sm font-medium opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none whitespace-nowrap bg-ink text-canvas">
                   {item.label}
                 </div>
               </Link>

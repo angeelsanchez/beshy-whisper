@@ -21,7 +21,7 @@ describe('PeakEndMemory', () => {
 
   it('shows one line from the past and never metrics', async () => {
     respond({ memory: { excerpt: 'Hoy respiré hondo', ago: 'hace 2 semanas' } });
-    render(<PeakEndMemory isDay onClose={vi.fn()} />);
+    render(<PeakEndMemory onClose={vi.fn()} />);
     expect(await screen.findByText('“Hoy respiré hondo”')).toBeInTheDocument();
     expect(screen.getByText(/De tu diario, hace 2 semanas/)).toBeInTheDocument();
     expect(screen.getByTestId('peak-end-memory').textContent).not.toMatch(/\d+ (likes|días seguidos)/);
@@ -30,7 +30,7 @@ describe('PeakEndMemory', () => {
   it('calls onClose from the close button', async () => {
     respond({ memory: { excerpt: 'Algo', ago: 'hace 1 mes' } });
     const onClose = vi.fn();
-    render(<PeakEndMemory isDay={false} onClose={onClose} />);
+    render(<PeakEndMemory onClose={onClose} />);
     await userEvent.click(await screen.findByRole('button', { name: 'Cerrar recuerdo' }));
     expect(onClose).toHaveBeenCalled();
   });
@@ -42,14 +42,14 @@ describe('PeakEndMemory', () => {
     ['http error', {}, false],
   ])('renders nothing for %s', async (_label, body, ok) => {
     respond(body, ok as boolean);
-    const { container } = render(<PeakEndMemory isDay onClose={vi.fn()} />);
+    const { container } = render(<PeakEndMemory onClose={vi.fn()} />);
     await waitFor(() => expect(mockFetch).toHaveBeenCalled());
     expect(container.firstChild).toBeNull();
   });
 
   it('renders nothing when the request fails', async () => {
     mockFetch.mockRejectedValueOnce(new Error('offline'));
-    const { container } = render(<PeakEndMemory isDay onClose={vi.fn()} />);
+    const { container } = render(<PeakEndMemory onClose={vi.fn()} />);
     await waitFor(() => expect(mockFetch).toHaveBeenCalled());
     expect(container.firstChild).toBeNull();
   });

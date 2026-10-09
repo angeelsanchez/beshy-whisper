@@ -6,10 +6,9 @@ import AppIcon from '@/components/AppIcon';
 interface MoodSelectorProps {
   readonly selected: Mood | null;
   readonly onChange: (mood: Mood | null) => void;
-  readonly isDay: boolean;
 }
 
-export default function MoodSelector({ selected, onChange, isDay }: MoodSelectorProps) {
+export default function MoodSelector({ selected, onChange }: MoodSelectorProps) {
   const handleSelect = (mood: Mood): void => {
     onChange(selected === mood ? null : mood);
   };
@@ -27,12 +26,8 @@ export default function MoodSelector({ selected, onChange, isDay }: MoodSelector
               onClick={() => handleSelect(option.value)}
               className={`flex flex-col items-center gap-1 p-2 rounded-lg transition-all duration-200 min-h-[44px] ${
                 isSelected
-                  ? isDay
-                    ? 'bg-[#4A2E1B]/20 ring-2 ring-[#4A2E1B]/40'
-                    : 'bg-[#F5F0E1]/20 ring-2 ring-[#F5F0E1]/40'
-                  : isDay
-                    ? 'hover:bg-[#4A2E1B]/5'
-                    : 'hover:bg-[#F5F0E1]/5'
+                  ? 'ring-2 bg-ink/20 ring-ink/40'
+                  : 'hover:bg-ink/5'
               }`}
               aria-label={option.label}
               aria-pressed={isSelected}

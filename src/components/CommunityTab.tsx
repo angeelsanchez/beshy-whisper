@@ -6,11 +6,7 @@ import InitiativeCard from './InitiativeCard';
 import InitiativeDiscoverList from './InitiativeDiscoverList';
 import InitiativeEmptyState from './InitiativeEmptyState';
 
-interface CommunityTabProps {
-  readonly isDay: boolean;
-}
-
-export default function CommunityTab({ isDay }: CommunityTabProps): React.ReactElement {
+export default function CommunityTab(): React.ReactElement {
   const {
     joinedInitiatives,
     availableInitiatives,
@@ -22,8 +18,8 @@ export default function CommunityTab({ isDay }: CommunityTabProps): React.ReactE
   const [showToast, setShowToast] = useState(false);
   const [toastMessage, setToastMessage] = useState('');
 
-  const textColor = isDay ? 'text-[#4A2E1B]' : 'text-[#F5F0E1]';
-  const subtextColor = isDay ? 'text-[#4A2E1B]/50' : 'text-[#F5F0E1]/50';
+  const textColor = 'text-ink';
+  const subtextColor = 'text-ink/50';
 
   const showToastMsg = useCallback((message: string) => {
     setToastMessage(message);
@@ -52,7 +48,7 @@ export default function CommunityTab({ isDay }: CommunityTabProps): React.ReactE
   const hasAvailable = availableInitiatives.length > 0;
 
   if (!hasJoined && !hasAvailable) {
-    return <InitiativeEmptyState type="all" isDay={isDay} />;
+    return <InitiativeEmptyState type="all" />;
   }
 
   return (
@@ -68,7 +64,6 @@ export default function CommunityTab({ isDay }: CommunityTabProps): React.ReactE
                 <InitiativeCard
                   key={initiative.id}
                   initiative={initiative}
-                  isDay={isDay}
                 />
               ))}
             </div>
@@ -76,7 +71,7 @@ export default function CommunityTab({ isDay }: CommunityTabProps): React.ReactE
         )}
 
         {!hasJoined && hasAvailable && (
-          <InitiativeEmptyState type="joined" isDay={isDay} />
+          <InitiativeEmptyState type="joined" />
         )}
 
         {hasAvailable && (
@@ -87,7 +82,6 @@ export default function CommunityTab({ isDay }: CommunityTabProps): React.ReactE
             <InitiativeDiscoverList
               initiatives={availableInitiatives}
               joining={joining}
-              isDay={isDay}
               onJoin={handleJoin}
             />
           </section>

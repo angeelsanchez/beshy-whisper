@@ -43,7 +43,7 @@ export default function InitiativeProgressRing({
   const isPerfect = rate >= 100 && totalParticipants > 0;
   const center = size / 2;
   const trackColor = isDay ? 'rgba(74, 46, 27, 0.1)' : 'rgba(245, 240, 225, 0.1)';
-  const textColor = isDay ? '#4A2E1B' : '#F5F0E1';
+  const textColor = 'rgb(var(--ink-rgb))';
 
   return (
     <div

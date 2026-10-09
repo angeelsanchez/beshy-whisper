@@ -21,11 +21,11 @@ export default function HabitStats({ stats, isDay, onHabitsChanged, activeLinks 
   if (stats.length === 0 || !session?.user?.id) return null;
 
   const progressiveStats = stats.filter(s => s.hasProgression && s.currentLevel !== null && s.maxLevel !== null);
-  const border = isDay ? 'border-[#4A2E1B]/10' : 'border-[#F5F0E1]/10';
-  const text = isDay ? 'text-[#4A2E1B]' : 'text-[#F5F0E1]';
+  const border = 'border-ink/10';
+  const text = 'text-ink';
 
   return (
-    <div className={`rounded-xl p-4 ${isDay ? 'bg-[#4A2E1B]/5' : 'bg-[#F5F0E1]/5'}`}>
+    <div className="rounded-xl p-4 bg-ink/5">
       <h2 className={`text-base font-bold mb-4 ${text}`}>
         Análisis y progreso
       </h2>
@@ -63,7 +63,6 @@ export default function HabitStats({ stats, isDay, onHabitsChanged, activeLinks 
                 key={link.id}
                 link={link}
                 currentUserId={currentUserId}
-                isDay={isDay}
               />
             ))}
           </div>

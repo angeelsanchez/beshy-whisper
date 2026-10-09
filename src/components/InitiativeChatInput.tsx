@@ -3,13 +3,11 @@
 import { useState, useCallback, useRef, useEffect } from 'react';
 
 interface InitiativeChatInputProps {
-  readonly isDay: boolean;
   readonly sending: boolean;
   readonly onSend: (content: string) => Promise<boolean>;
 }
 
 export default function InitiativeChatInput({
-  isDay,
   sending,
   onSend,
 }: InitiativeChatInputProps): React.ReactElement {
@@ -46,9 +44,7 @@ export default function InitiativeChatInput({
   }, [handleSend]);
 
   return (
-    <div className={`flex items-end gap-2 p-3 border-t ${
-      isDay ? 'border-[#4A2E1B]/10 bg-[#F5F0E1]' : 'border-[#F5F0E1]/10 bg-[#2D1E1A]'
-    }`}>
+    <div className="flex items-end gap-2 p-3 border-t border-ink/10 bg-canvas">
       <div className="flex-1 relative">
         <textarea
           ref={textareaRef}
@@ -59,17 +55,13 @@ export default function InitiativeChatInput({
           maxLength={500}
           rows={1}
           disabled={sending}
-          className={`w-full px-3 py-2 rounded-2xl text-sm resize-none outline-none transition-colors ${
-            isDay
-              ? 'bg-[#4A2E1B]/5 text-[#4A2E1B] placeholder-[#4A2E1B]/40 focus:bg-[#4A2E1B]/10'
-              : 'bg-[#F5F0E1]/5 text-[#F5F0E1] placeholder-[#F5F0E1]/40 focus:bg-[#F5F0E1]/10'
-          } ${sending ? 'opacity-50' : ''}`}
+          className={`w-full px-3 py-2 rounded-2xl text-sm resize-none outline-none transition-colors bg-ink/5 text-ink placeholder-ink/40 focus:bg-ink/10 ${sending ? 'opacity-50' : ''}`}
         />
         {value.length > 400 && (
           <span className={`absolute right-2 bottom-1 text-[10px] ${
             value.length > 480
               ? 'text-red-500'
-              : isDay ? 'text-[#4A2E1B]/40' : 'text-[#F5F0E1]/40'
+              : 'text-ink/40'
           }`}>
             {value.length}/500
           </span>
@@ -81,12 +73,8 @@ export default function InitiativeChatInput({
         aria-label="Enviar mensaje"
         className={`shrink-0 w-9 h-9 flex items-center justify-center rounded-full transition-all ${
           canSend
-            ? isDay
-              ? 'bg-[#4A2E1B] text-[#F5F0E1] active:scale-95'
-              : 'bg-[#F5F0E1] text-[#2D1E1A] active:scale-95'
-            : isDay
-              ? 'bg-[#4A2E1B]/10 text-[#4A2E1B]/30'
-              : 'bg-[#F5F0E1]/10 text-[#F5F0E1]/30'
+            ? 'active:scale-95 bg-ink text-canvas'
+            : 'bg-ink/10 text-ink/30'
         }`}
       >
         {sending ? (

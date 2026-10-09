@@ -6,19 +6,17 @@ import type { InitiativeListItem } from '@/types/initiative';
 
 interface InitiativeCardProps {
   readonly initiative: InitiativeListItem;
-  readonly isDay: boolean;
 }
 
 export default function InitiativeCard({
   initiative,
-  isDay,
 }: InitiativeCardProps): React.ReactElement {
   const router = useRouter();
   const rate = initiative.today_completion_rate;
-  const bgColor = isDay ? 'bg-[#4A2E1B]/5' : 'bg-[#F5F0E1]/5';
-  const textColor = isDay ? 'text-[#4A2E1B]' : 'text-[#F5F0E1]';
-  const subtextColor = isDay ? 'text-[#4A2E1B]/50' : 'text-[#F5F0E1]/50';
-  const trackBg = isDay ? 'bg-[#4A2E1B]/10' : 'bg-[#F5F0E1]/10';
+  const bgColor = 'bg-ink/5';
+  const textColor = 'text-ink';
+  const subtextColor = 'text-ink/50';
+  const trackBg = 'bg-ink/10';
 
   return (
     <button

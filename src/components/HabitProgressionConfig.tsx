@@ -142,12 +142,10 @@ export default function HabitProgressionConfig({
     }
   };
 
-  const text = isDay ? 'text-[#4A2E1B]' : 'text-[#F5F0E1]';
-  const muted = isDay ? 'text-[#4A2E1B]/50' : 'text-[#F5F0E1]/50';
-  const cardBg = isDay ? 'bg-[#4A2E1B]/5' : 'bg-[#F5F0E1]/5';
-  const inputBg = isDay
-    ? 'bg-white/80 border-[#4A2E1B]/10 focus:border-[#4A2E1B]/30 focus:ring-1 focus:ring-[#4A2E1B]/10'
-    : 'bg-[#3A2723]/80 border-[#F5F0E1]/10 focus:border-[#F5F0E1]/30 focus:ring-1 focus:ring-[#F5F0E1]/10';
+  const text = 'text-ink';
+  const muted = 'text-ink/50';
+  const cardBg = 'bg-ink/5';
+  const inputBg = 'focus:ring-1 bg-field/80 border-ink/10 focus:border-ink/30 focus:ring-ink/10';
 
   if (loading) {
     return (
@@ -167,9 +165,7 @@ export default function HabitProgressionConfig({
         className="w-full flex items-center justify-between p-4"
       >
         <div className="flex items-center gap-3">
-          <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${
-            isDay ? 'bg-[#4A2E1B]/10' : 'bg-[#F5F0E1]/10'
-          }`}>
+          <div className="w-8 h-8 rounded-lg flex items-center justify-center bg-ink/10">
             <TrendingUp className="w-4 h-4" strokeWidth={2} />
           </div>
           <div className="text-left">
@@ -193,9 +189,7 @@ export default function HabitProgressionConfig({
             )}
           </div>
         </div>
-        <div className={`w-6 h-6 rounded-full flex items-center justify-center ${
-          isDay ? 'bg-[#4A2E1B]/10' : 'bg-[#F5F0E1]/10'
-        }`}>
+        <div className="w-6 h-6 rounded-full flex items-center justify-center bg-ink/10">
           {expanded
             ? <ChevronUp className="w-3.5 h-3.5" strokeWidth={2.5} />
             : <ChevronDown className="w-3.5 h-3.5" strokeWidth={2.5} />
@@ -224,17 +218,11 @@ export default function HabitProgressionConfig({
               return (
                 <div
                   key={idx}
-                  className={`relative rounded-xl border ${
-                    isDay ? 'border-[#4A2E1B]/10 bg-white/50' : 'border-[#F5F0E1]/10 bg-[#3A2723]/30'
-                  }`}
+                  className={`relative rounded-xl border border-ink/10 ${isDay ? 'bg-white/50' : 'bg-[#3A2723]/30'}`}
                 >
                   <div className="flex items-center gap-3 p-3 pb-2">
                     <div
-                      className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold ${
-                        isDay
-                          ? 'bg-[#4A2E1B] text-[#F5F0E1]'
-                          : 'bg-[#F5F0E1] text-[#2D1E1A]'
-                      }`}
+                      className="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold bg-ink text-canvas"
                     >
                       {level.levelNumber}
                     </div>
@@ -249,11 +237,7 @@ export default function HabitProgressionConfig({
                     {formLevels.length > MIN_LEVELS && (
                       <button
                         onClick={() => removeLevel(idx)}
-                        className={`w-6 h-6 rounded-full flex items-center justify-center transition-all ${
-                          isDay
-                            ? 'hover:bg-red-500/10 text-[#4A2E1B]/40 hover:text-red-600'
-                            : 'hover:bg-red-400/10 text-[#F5F0E1]/40 hover:text-red-400'
-                        }`}
+                        className={`w-6 h-6 rounded-full flex items-center justify-center transition-all text-ink/40 ${isDay ? 'hover:bg-red-500/10 hover:text-red-600' : 'hover:bg-red-400/10 hover:text-red-400'}`}
                         title="Eliminar nivel"
                       >
                         <X className="w-3.5 h-3.5" strokeWidth={2} />
@@ -300,7 +284,7 @@ export default function HabitProgressionConfig({
                   )}
 
                   {suggestion?.hint && idx < 3 && (
-                    <div className={`px-3 pb-2 -mt-1`}>
+                    <div className="px-3 pb-2 -mt-1">
                       <p className={`text-[10px] ${muted}`}>{suggestion.hint}</p>
                     </div>
                   )}
@@ -312,11 +296,7 @@ export default function HabitProgressionConfig({
           {formLevels.length < MAX_LEVELS && (
             <button
               onClick={addLevel}
-              className={`w-full flex items-center justify-center gap-2 py-2.5 rounded-xl text-xs font-medium border-2 border-dashed transition-all ${
-                isDay
-                  ? 'border-[#4A2E1B]/20 hover:border-[#4A2E1B]/40 hover:bg-[#4A2E1B]/5'
-                  : 'border-[#F5F0E1]/20 hover:border-[#F5F0E1]/40 hover:bg-[#F5F0E1]/5'
-              }`}
+              className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl text-xs font-medium border-2 border-dashed transition-all border-ink/20 hover:border-ink/40 hover:bg-ink/5"
             >
               <Plus className="w-4 h-4" strokeWidth={2} />
               Añadir nivel
@@ -339,11 +319,7 @@ export default function HabitProgressionConfig({
           <button
             onClick={handleSave}
             disabled={saving || formLevels.length < MIN_LEVELS}
-            className={`w-full py-3 rounded-xl text-sm font-bold transition-all flex items-center justify-center gap-2 ${
-              isDay
-                ? 'bg-[#4A2E1B] text-[#F5F0E1] hover:bg-[#3A2415] active:scale-[0.98]'
-                : 'bg-[#F5F0E1] text-[#2D1E1A] hover:bg-[#E5E0D1] active:scale-[0.98]'
-            } disabled:opacity-40 disabled:active:scale-100`}
+            className="w-full py-3 rounded-xl text-sm font-bold transition-all flex items-center justify-center gap-2 active:scale-[0.98] bg-ink text-canvas hover:bg-ink-hover disabled:opacity-40 disabled:active:scale-100"
           >
             {saving ? (
               <>

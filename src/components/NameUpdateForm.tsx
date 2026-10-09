@@ -3,26 +3,6 @@ import { useAuthSession } from '@/hooks/useAuthSession';
 import { useSession } from 'next-auth/react';
 import { logger } from '@/lib/logger';
 
-// Custom hook for time of day
-const useTimeOfDay = () => {
-  const [isDay, setIsDay] = useState(true);
-  
-  useEffect(() => {
-    const checkTimeOfDay = () => {
-      const now = new Date();
-      const hour = now.getHours();
-      setIsDay(hour >= 6 && hour < 18); // Day is 6:00 to 17:59
-    };
-    
-    checkTimeOfDay();
-    const interval = setInterval(checkTimeOfDay, 60000); // Check every minute
-    
-    return () => clearInterval(interval);
-  }, []);
-  
-  return isDay;
-};
-
 interface NameUpdateFormProps {
   onNameUpdated?: (newName: string) => void;
   className?: string;
@@ -48,9 +28,6 @@ export default function NameUpdateForm({
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const [daysRemaining, setDaysRemaining] = useState<number | null>(null);
-  
-  // Use the time of day hook
-  const isDay = useTimeOfDay();
 
   useEffect(() => {
     // Fetch user's name status
@@ -181,7 +158,7 @@ export default function NameUpdateForm({
 
   if (loading && !currentName) {
     return (
-      <div className={`p-4 ${className} ${isDay ? 'text-[#4A2E1B]' : 'text-[#F5F0E1]'}`}>
+      <div className={`p-4 ${className} text-ink`}>
         Cargando...
       </div>
     );
@@ -193,9 +170,7 @@ export default function NameUpdateForm({
   }
 
   return (
-    <div className={`p-6 rounded-lg shadow-md transition-all duration-300 ${
-      isDay ? 'bg-[#F5F0E1] text-[#4A2E1B]' : 'bg-[#2D1E1A] text-[#F5F0E1]'
-    } ${className}`}>
+    <div className={`p-6 rounded-lg shadow-md transition-all duration-300 bg-canvas text-ink ${className}`}>
       <h3 className="text-lg font-bold mb-4">Tu Identidad</h3>
       
       <div className="mb-6">
@@ -222,11 +197,7 @@ export default function NameUpdateForm({
             id="name"
             value={name}
             onChange={(e) => setName(e.target.value)}
-            className={`w-full px-4 py-3 border-2 rounded-lg focus:outline-none focus:ring-2 transition-colors duration-300 ${
-              isDay 
-                ? 'bg-white border-[#4A2E1B] focus:ring-[#4A2E1B]/30 text-[#4A2E1B]' 
-                : 'bg-[#3A2723] border-[#F5F0E1] focus:ring-[#F5F0E1]/30 text-[#F5F0E1]'
-            } ${!canUpdate && !needsNameInput ? 'opacity-50 cursor-not-allowed' : ''}`}
+            className={`w-full px-4 py-3 border-2 rounded-lg focus:outline-none focus:ring-2 transition-colors duration-300 bg-field border-ink focus:ring-ink/30 text-ink ${!canUpdate && !needsNameInput ? 'opacity-50 cursor-not-allowed' : ''}`}
             placeholder="Ingresa tu nombre de perfil"
             maxLength={50}
             disabled={!canUpdate && !needsNameInput}
@@ -246,11 +217,7 @@ export default function NameUpdateForm({
               loading
                 ? 'opacity-50 cursor-not-allowed' 
                 : 'hover:shadow-md active:scale-[0.98]'
-            } ${
-              isDay 
-                ? 'bg-[#4A2E1B] text-[#F5F0E1]' 
-                : 'bg-[#F5F0E1] text-[#2D1E1A]'
-            }`}
+            } bg-ink text-canvas`}
             disabled={loading}
           >
             {loading ? 'Actualizando...' : 'Actualizar Nombre'}

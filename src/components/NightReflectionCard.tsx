@@ -9,10 +9,6 @@ import { NIGHT_FRANJA_START_HOUR } from '@/lib/constants';
 
 const CLOCK_REFRESH_MS = 60_000;
 
-interface NightReflectionCardProps {
-  readonly isDay: boolean;
-}
-
 function isNightNow(): boolean {
   return new Date().getHours() >= NIGHT_FRANJA_START_HOUR;
 }
@@ -21,7 +17,7 @@ function isNightNow(): boolean {
  * Open-loop cue (Zeigarnik): an unfinished evening reflection stays visible at
  * the top of the feed until it is written, instead of a push that nags.
  */
-export default function NightReflectionCard({ isDay }: NightReflectionCardProps) {
+export default function NightReflectionCard() {
   const { isAuthenticated } = useAuthSession();
   const { hasNightPost, loading } = useDailyPostStatus();
   const [isNight, setIsNight] = useState<boolean>(isNightNow);
@@ -37,11 +33,7 @@ export default function NightReflectionCard({ isDay }: NightReflectionCardProps)
     <Link
       href="/create"
       data-testid="night-reflection-card"
-      className={`mb-6 flex items-start gap-3 rounded-lg border px-4 py-3 transition-colors ${
-        isDay
-          ? 'border-[#4A2E1B]/15 bg-[#4A2E1B]/5 hover:bg-[#4A2E1B]/10'
-          : 'border-[#F5F0E1]/15 bg-[#F5F0E1]/5 hover:bg-[#F5F0E1]/10'
-      }`}
+      className="mb-6 flex items-start gap-3 rounded-lg border px-4 py-3 transition-colors border-ink/15 bg-ink/5 hover:bg-ink/10"
     >
       <Moon className="w-5 h-5 mt-0.5 shrink-0" strokeWidth={2} />
       <span>

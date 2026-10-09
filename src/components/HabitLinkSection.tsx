@@ -95,9 +95,9 @@ export default function HabitLinkSection({
     }
   };
 
-  const text = isDay ? 'text-[#4A2E1B]' : 'text-[#F5F0E1]';
-  const muted = isDay ? 'text-[#4A2E1B]/50' : 'text-[#F5F0E1]/50';
-  const cardBg = isDay ? 'bg-[#4A2E1B]/5' : 'bg-[#F5F0E1]/5';
+  const text = 'text-ink';
+  const muted = 'text-ink/50';
+  const cardBg = 'bg-ink/5';
 
   if (loading) {
     return (
@@ -117,9 +117,7 @@ export default function HabitLinkSection({
         className="w-full flex items-center justify-between p-4"
       >
         <div className="flex items-center gap-3">
-          <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${
-            isDay ? 'bg-[#4A2E1B]/10' : 'bg-[#F5F0E1]/10'
-          }`}>
+          <div className="w-8 h-8 rounded-lg flex items-center justify-center bg-ink/10">
             <Users className="w-4 h-4" strokeWidth={2} />
           </div>
           <div className="text-left">
@@ -154,9 +152,7 @@ export default function HabitLinkSection({
             )}
           </div>
         </div>
-        <div className={`w-6 h-6 rounded-full flex items-center justify-center ${
-          isDay ? 'bg-[#4A2E1B]/10' : 'bg-[#F5F0E1]/10'
-        }`}>
+        <div className="w-6 h-6 rounded-full flex items-center justify-center bg-ink/10">
           {expanded
             ? <ChevronUp className="w-3.5 h-3.5" strokeWidth={2.5} />
             : <ChevronDown className="w-3.5 h-3.5" strokeWidth={2.5} />
@@ -190,9 +186,7 @@ Cuando alguien cuenta contigo, es más difícil abandonar. Invita a alguien y co
                 return (
                   <div
                     key={link.id}
-                    className={`flex items-center gap-3 p-3 rounded-xl border ${
-                      isDay ? 'border-[#4A2E1B]/10 bg-white/50' : 'border-[#F5F0E1]/10 bg-[#3A2723]/30'
-                    }`}
+                    className={`flex items-center gap-3 p-3 rounded-xl border border-ink/10 ${isDay ? 'bg-white/50' : 'bg-[#3A2723]/30'}`}
                   >
                     <Avatar
                       src={partner.profile_photo_url}
@@ -221,11 +215,7 @@ Cuando alguien cuenta contigo, es más difícil abandonar. Invita a alguien y co
                     <button
                       onClick={() => handleDeleteLink(link.id)}
                       disabled={deleting === link.id}
-                      className={`p-2 rounded-lg transition-all ${
-                        isDay
-                          ? 'hover:bg-red-500/10 text-[#4A2E1B]/30 hover:text-red-600'
-                          : 'hover:bg-red-400/10 text-[#F5F0E1]/30 hover:text-red-400'
-                      } disabled:opacity-20`}
+                      className={`p-2 rounded-lg transition-all text-ink/30 ${isDay ? 'hover:bg-red-500/10 hover:text-red-600' : 'hover:bg-red-400/10 hover:text-red-400'} disabled:opacity-20`}
                       title="Desvincular"
                     >
                       {deleting === link.id ? (
@@ -246,9 +236,7 @@ Cuando alguien cuenta contigo, es más difícil abandonar. Invita a alguien y co
               {pendingForThisHabit.map(link => (
                 <div
                   key={link.id}
-                  className={`flex items-center gap-3 p-3 rounded-xl border opacity-70 ${
-                    isDay ? 'border-[#4A2E1B]/10 bg-white/30' : 'border-[#F5F0E1]/10 bg-[#3A2723]/20'
-                  }`}
+                  className={`flex items-center gap-3 p-3 rounded-xl border opacity-70 border-ink/10 ${isDay ? 'bg-white/30' : 'bg-[#3A2723]/20'}`}
                 >
                   <Avatar
                     src={link.responder.profile_photo_url}
@@ -284,11 +272,7 @@ Cuando alguien cuenta contigo, es más difícil abandonar. Invita a alguien y co
 
           <button
             onClick={() => setShowModal(true)}
-            className={`w-full flex items-center justify-center gap-2 py-3 rounded-xl text-sm font-bold transition-all ${
-              isDay
-                ? 'bg-[#4A2E1B] text-[#F5F0E1] hover:bg-[#3A2415] active:scale-[0.98]'
-                : 'bg-[#F5F0E1] text-[#2D1E1A] hover:bg-[#E5E0D1] active:scale-[0.98]'
-            }`}
+            className="w-full flex items-center justify-center gap-2 py-3 rounded-xl text-sm font-bold transition-all active:scale-[0.98] bg-ink text-canvas hover:bg-ink-hover"
           >
             <UserPlus className="w-4 h-4" strokeWidth={2} />
             Invitar a alguien
@@ -298,7 +282,6 @@ Cuando alguien cuenta contigo, es más difícil abandonar. Invita a alguien y co
 
       <HabitLinkRequestModal
         isOpen={showModal}
-        isDay={isDay}
         myHabits={habits}
         preSelectedHabitId={habitId}
         onClose={() => setShowModal(false)}

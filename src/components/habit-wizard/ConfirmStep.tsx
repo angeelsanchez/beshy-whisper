@@ -3,24 +3,23 @@ import AppIcon from '@/components/AppIcon';
 import { Bell, BellOff } from 'lucide-react';
 import { formatDaysLabel } from './utils';
 import type { FormState, FieldUpdater } from './types';
+import { useTheme } from '@/context/ThemeContext';
 
 function PreviewCard({
   form,
-  isDay,
 }: {
   readonly form: FormState;
-  readonly isDay: boolean;
 }): React.ReactElement {
   return (
-    <div className={`rounded-xl p-4 ${isDay ? 'bg-[#4A2E1B]/5' : 'bg-[#F5F0E1]/5'}`}>
+    <div className="rounded-xl p-4 bg-ink/5">
       <div className="flex items-center gap-3">
         {form.icon && <AppIcon identifier={form.icon} type="habit" className="w-6 h-6 flex-shrink-0" />}
         <div className="flex-1 min-w-0">
-          <div className={`font-medium truncate ${isDay ? 'text-[#4A2E1B]' : 'text-[#F5F0E1]'}`}>
+          <div className="font-medium truncate text-ink">
             {form.name}
           </div>
           {form.description && (
-            <div className={`text-xs mt-0.5 truncate ${isDay ? 'text-[#4A2E1B]/60' : 'text-[#F5F0E1]/60'}`}>
+            <div className="text-xs mt-0.5 truncate text-ink/60">
               {form.description}
             </div>
           )}
@@ -28,9 +27,7 @@ function PreviewCard({
         <div className="w-6 h-6 rounded-lg flex-shrink-0" style={{ backgroundColor: form.color }} />
       </div>
 
-      <div className={`mt-3 pt-3 border-t text-xs space-y-1.5 ${
-        isDay ? 'border-[#4A2E1B]/10 text-[#4A2E1B]/60' : 'border-[#F5F0E1]/10 text-[#F5F0E1]/60'
-      }`}>
+      <div className="mt-3 pt-3 border-t text-xs space-y-1.5 border-ink/10 text-ink/60">
         <div className="flex justify-between">
           <span>Tipo</span>
           <span className="font-medium">
@@ -63,37 +60,30 @@ function PreviewCard({
 function ReminderToggle({
   enabled,
   time,
-  isDay,
   onToggle,
   onTimeChange,
 }: {
   readonly enabled: boolean;
   readonly time: string;
-  readonly isDay: boolean;
   readonly onToggle: () => void;
   readonly onTimeChange: (val: string) => void;
 }): React.ReactElement {
+  const { isDay } = useTheme();
   if (!enabled) {
     return (
       <button
         type="button"
         onClick={onToggle}
-        className={`w-full flex items-center gap-3 p-3 rounded-xl border border-dashed transition-colors ${
-          isDay
-            ? 'border-[#4A2E1B]/20 hover:border-[#4A2E1B]/40 hover:bg-[#4A2E1B]/5'
-            : 'border-[#F5F0E1]/20 hover:border-[#F5F0E1]/40 hover:bg-[#F5F0E1]/5'
-        }`}
+        className="w-full flex items-center gap-3 p-3 rounded-xl border border-dashed transition-colors border-ink/20 hover:border-ink/40 hover:bg-ink/5"
       >
-        <div className={`flex items-center justify-center w-8 h-8 rounded-lg ${
-          isDay ? 'bg-[#4A2E1B]/10' : 'bg-[#F5F0E1]/10'
-        }`}>
-          <BellOff className={`w-4 h-4 ${isDay ? 'text-[#4A2E1B]/40' : 'text-[#F5F0E1]/40'}`} strokeWidth={2} />
+        <div className="flex items-center justify-center w-8 h-8 rounded-lg bg-ink/10">
+          <BellOff className="w-4 h-4 text-ink/40" strokeWidth={2} />
         </div>
         <div className="text-left flex-1">
-          <p className={`text-sm font-medium ${isDay ? 'text-[#4A2E1B]/60' : 'text-[#F5F0E1]/60'}`}>
+          <p className="text-sm font-medium text-ink/60">
             Activar recordatorio
           </p>
-          <p className={`text-xs ${isDay ? 'text-[#4A2E1B]/35' : 'text-[#F5F0E1]/35'}`}>
+          <p className="text-xs text-ink/35">
             Recibe una notificación push diaria
           </p>
         </div>
@@ -102,42 +92,30 @@ function ReminderToggle({
   }
 
   return (
-    <div className={`rounded-xl border p-3 space-y-3 ${
-      isDay ? 'border-[#4A2E1B]/20 bg-[#4A2E1B]/5' : 'border-[#F5F0E1]/20 bg-[#F5F0E1]/5'
-    }`}>
+    <div className="rounded-xl border p-3 space-y-3 border-ink/20 bg-ink/5">
       <div className="flex items-center gap-3">
-        <div className={`flex items-center justify-center w-8 h-8 rounded-lg ${
-          isDay ? 'bg-[#4A2E1B]/15' : 'bg-[#F5F0E1]/15'
-        }`}>
-          <Bell className={`w-4 h-4 ${isDay ? 'text-[#4A2E1B]' : 'text-[#F5F0E1]'}`} strokeWidth={2} />
+        <div className="flex items-center justify-center w-8 h-8 rounded-lg bg-ink/15">
+          <Bell className="w-4 h-4 text-ink" strokeWidth={2} />
         </div>
         <div className="flex-1">
-          <p className={`text-sm font-medium ${isDay ? 'text-[#4A2E1B]' : 'text-[#F5F0E1]'}`}>
+          <p className="text-sm font-medium text-ink">
             Recordatorio activo
           </p>
         </div>
         <button
           type="button"
           onClick={onToggle}
-          className={`text-xs font-medium px-2 py-1 rounded-md transition-colors ${
-            isDay
-              ? 'text-[#4A2E1B]/50 hover:text-[#4A2E1B] hover:bg-[#4A2E1B]/10'
-              : 'text-[#F5F0E1]/50 hover:text-[#F5F0E1] hover:bg-[#F5F0E1]/10'
-          }`}
+          className="text-xs font-medium px-2 py-1 rounded-md transition-colors text-ink/50 hover:text-ink hover:bg-ink/10"
         >
           Desactivar
         </button>
       </div>
-      <div className={`rounded-lg border overflow-hidden ${
-        isDay ? 'bg-white/60 border-[#4A2E1B]/15' : 'bg-white/5 border-[#F5F0E1]/15'
-      }`}>
+      <div className={`rounded-lg border overflow-hidden border-ink/15 ${isDay ? 'bg-white/60' : 'bg-white/5'}`}>
         <input
           type="time"
           value={time}
           onChange={e => onTimeChange(e.target.value)}
-          className={`w-full px-3 py-2 text-sm border-none bg-transparent ${
-            isDay ? 'text-[#4A2E1B]' : 'text-[#F5F0E1]'
-          }`}
+          className="w-full px-3 py-2 text-sm border-none bg-transparent text-ink"
         />
       </div>
     </div>
@@ -146,7 +124,6 @@ function ReminderToggle({
 
 function ConfirmStep({
   form,
-  isDay,
   mode,
   error,
   submitting,
@@ -154,7 +131,6 @@ function ConfirmStep({
   onSubmit,
 }: {
   readonly form: FormState;
-  readonly isDay: boolean;
   readonly mode: 'create' | 'edit';
   readonly error: string | null;
   readonly submitting: boolean;
@@ -169,18 +145,17 @@ function ConfirmStep({
         </div>
       )}
 
-      <PreviewCard form={form} isDay={isDay} />
+      <PreviewCard form={form} />
 
       <ReminderToggle
         enabled={form.reminderEnabled}
         time={form.reminderTime}
-        isDay={isDay}
         onToggle={() => onChange('reminderEnabled', !form.reminderEnabled)}
         onTimeChange={val => onChange('reminderTime', val)}
       />
 
-      <div className={`p-4 rounded-lg border ${isDay ? 'bg-[#4A2E1B]/5 border-[#4A2E1B]/20' : 'bg-[#F5F0E1]/5 border-[#F5F0E1]/20'}`}>
-        <label className={`flex items-center gap-3 cursor-pointer ${isDay ? 'text-[#4A2E1B]' : 'text-[#F5F0E1]'}`}>
+      <div className="p-4 rounded-lg border bg-ink/5 border-ink/20">
+        <label className="flex items-center gap-3 cursor-pointer text-ink">
           <input
             type="checkbox"
             checked={form.hasProgression}
@@ -189,7 +164,7 @@ function ConfirmStep({
           />
           <span className="text-sm font-medium">Activar progresión de niveles</span>
         </label>
-        <p className={`text-xs mt-2 ${isDay ? 'text-[#4A2E1B]/60' : 'text-[#F5F0E1]/60'}`}>
+        <p className="text-xs mt-2 text-ink/60">
           Divide este hábito en 2-10 niveles progresivos para aumentar la dificultad con el tiempo
         </p>
       </div>
@@ -200,7 +175,7 @@ function ConfirmStep({
         disabled={submitting}
         className={`w-full py-3 rounded-lg text-sm font-semibold transition-all ${
           submitting ? 'opacity-50 cursor-not-allowed' : 'hover:opacity-90 active:scale-[0.98]'
-        } ${isDay ? 'bg-[#4A2E1B] text-[#F5F0E1]' : 'bg-[#F5F0E1] text-[#2D1E1A]'}`}
+        } bg-ink text-canvas`}
       >
         {submitting ? 'Guardando...' : mode === 'create' ? 'Crear hábito' : 'Guardar cambios'}
       </button>

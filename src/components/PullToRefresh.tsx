@@ -5,7 +5,6 @@ import { useState, useEffect, useRef, ReactNode, useCallback } from 'react';
 interface PullToRefreshProps {
   onRefresh: () => Promise<void>;
   children: ReactNode;
-  isDay: boolean;
   refreshThreshold?: number;
   maxPullDistance?: number;
 }
@@ -13,7 +12,6 @@ interface PullToRefreshProps {
 export default function PullToRefresh({ 
   onRefresh, 
   children, 
-  isDay,
   refreshThreshold = 60,
   maxPullDistance = 120
 }: PullToRefreshProps) {
@@ -155,11 +153,7 @@ export default function PullToRefresh({
             opacity: isPulling || isRefreshing ? Math.min(pullDistance / refreshThreshold, 1) : 0
           }}
         >
-        <div className={`flex flex-col items-center justify-center p-4 rounded-full shadow-lg backdrop-blur-sm ${
-          isDay 
-            ? 'bg-[#F5F0E1]/90 text-[#4A2E1B]' 
-            : 'bg-[#2D1E1A]/90 text-[#F5F0E1]'
-        }`}>
+        <div className="flex flex-col items-center justify-center p-4 rounded-full shadow-lg backdrop-blur-sm bg-canvas/90 text-ink">
           {isRefreshing ? (
             // Spinning refresh icon
             <div className="animate-spin">

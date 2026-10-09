@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { useAuthSession } from '@/hooks/useAuthSession';
 import { supabase } from '@/lib/supabase';
 import { logger } from '@/lib/logger';
+import { isDaytimeHour } from '@/lib/theme';
 
 interface DailyPostStatus {
   hasDayPost: boolean;
@@ -61,7 +62,7 @@ export const useDailyPostStatus = (): DailyPostStatus => {
 
         // Calculate contextual missing count based on current time
         const hour = now.getHours();
-        const isDay = hour >= 6 && hour < 18;
+        const isDay = isDaytimeHour(hour);
         
         let contextualMissingCount = 0;
         if (isDay) {

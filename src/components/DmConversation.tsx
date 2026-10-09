@@ -64,33 +64,25 @@ export default function DmConversation({
   return (
     <div className="flex flex-col flex-1 min-h-0">
       <header
-        className={`shrink-0 flex items-center gap-3 px-4 pb-2 border-b ${
-          isDay ? 'border-[#4A2E1B]/10 bg-[#F5F0E1]' : 'border-[#F5F0E1]/10 bg-[#2D1E1A]'
-        }`}
+        className="shrink-0 flex items-center gap-3 px-4 pb-2 border-b border-ink/10 bg-canvas"
         style={{ paddingTop: 'env(safe-area-inset-top, 0px)' }}
       >
         <button
           onClick={onBack}
           aria-label="Volver"
-          className={`p-1 -ml-1 rounded-lg transition-colors ${
-            isDay ? 'hover:bg-[#4A2E1B]/10' : 'hover:bg-[#F5F0E1]/10'
-          }`}
+          className="p-1 -ml-1 rounded-lg transition-colors hover:bg-ink/10"
         >
           <ArrowLeft className="w-5 h-5" strokeWidth={2} />
         </button>
         <Avatar src={otherUser.profile_photo_url} name={displayName} size="sm" />
         <div className="flex-1 min-w-0">
           <p
-            className={`font-medium truncate ${
-              isDay ? 'text-[#4A2E1B]' : 'text-[#F5F0E1]'
-            }`}
+            className="font-medium truncate text-ink"
           >
             {displayName}
           </p>
           <p
-            className={`text-xs truncate ${
-              isDay ? 'text-[#4A2E1B]/60' : 'text-[#F5F0E1]/60'
-            }`}
+            className="text-xs truncate text-ink/60"
           >
             @{otherUser.alias}
           </p>
@@ -100,9 +92,7 @@ export default function DmConversation({
       <div
         ref={containerRef}
         onScroll={handleScroll}
-        className={`flex-1 min-h-0 overflow-y-auto px-4 py-2 flex flex-col ${
-          isDay ? 'bg-[#F5F0E1]/50' : 'bg-[#2D1E1A]/50'
-        }`}
+        className="flex-1 min-h-0 overflow-y-auto px-4 py-2 flex flex-col bg-canvas/50"
       >
         {loading ? (
           <div className="flex items-center justify-center flex-1">
@@ -110,14 +100,14 @@ export default function DmConversation({
           </div>
         ) : error ? (
           <div className="flex items-center justify-center flex-1">
-            <p className={`text-sm ${isDay ? 'text-[#4A2E1B]/60' : 'text-[#F5F0E1]/60'}`}>
+            <p className="text-sm text-ink/60">
               {error}
             </p>
           </div>
         ) : messages.length === 0 ? (
           <div className="flex flex-col items-center justify-center flex-1 gap-2">
             <Avatar src={otherUser.profile_photo_url} name={displayName} size="lg" />
-            <p className={`text-sm ${isDay ? 'text-[#4A2E1B]/60' : 'text-[#F5F0E1]/60'}`}>
+            <p className="text-sm text-ink/60">
               Inicia la conversacion con {displayName}
             </p>
           </div>
@@ -146,7 +136,7 @@ export default function DmConversation({
         )}
       </div>
 
-      <DmChatInput isDay={isDay} sending={sending} onSend={sendMessage} />
+      <DmChatInput sending={sending} onSend={sendMessage} />
     </div>
   );
 }

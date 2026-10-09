@@ -8,32 +8,14 @@ import ActiveChallengeBanner from '@/components/ActiveChallengeBanner';
 import Link from 'next/link';
 import Image from 'next/image';
 import { Search } from 'lucide-react';
+import { useTheme } from '@/context/ThemeContext';
 
-// Custom hook for time of day
-const useTimeOfDay = () => {
-  const [isDay, setIsDay] = useState(true);
-  
-  useEffect(() => {
-    const checkTimeOfDay = () => {
-      const now = new Date();
-      const hour = now.getHours();
-      setIsDay(hour >= 6 && hour < 18);
-    };
-    
-    checkTimeOfDay();
-    const interval = setInterval(checkTimeOfDay, 60000);
-    
-    return () => clearInterval(interval);
-  }, []);
-  
-  return isDay;
-};
 
 export default function FeedPage() {
   const { session, status } = useAuthSession();
   const [isGuest, setIsGuest] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
-  const isDay = useTimeOfDay();
+  const { isDay } = useTheme();
   
   useEffect(() => {
     const guestMode = sessionStorage.getItem('isGuest') === 'true';
@@ -62,19 +44,13 @@ export default function FeedPage() {
   };
   
   return (
-    <main className={`min-h-screen transition-all duration-300 ${
-      isDay ? 'bg-[#F5F0E1] text-[#4A2E1B]' : 'bg-[#2D1E1A] text-[#F5F0E1]'
-    }`}>
-      <PullToRefresh onRefresh={handleRefresh} isDay={isDay}>
+    <main className="min-h-screen transition-all duration-300 bg-canvas text-ink">
+      <PullToRefresh onRefresh={handleRefresh}>
         <div className="max-w-[600px] mx-auto px-4 py-8 sm:max-w-[600px] relative">
           {/* Search button - top right */}
           <Link
             href="/search"
-            className={`absolute top-8 right-4 p-2.5 rounded-full transition-all duration-300 ${
-              isDay
-                ? 'bg-[#4A2E1B]/10 text-[#4A2E1B] hover:bg-[#4A2E1B]/20'
-                : 'bg-[#F5F0E1]/10 text-[#F5F0E1] hover:bg-[#F5F0E1]/20'
-            } hover:scale-105 active:scale-95`}
+            className="absolute top-8 right-4 p-2.5 rounded-full transition-all duration-300 bg-ink/10 text-ink hover:bg-ink/20 hover:scale-105 active:scale-95"
             aria-label="Buscar usuarios"
           >
             <Search className="w-5 h-5" strokeWidth={2} />
@@ -85,11 +61,7 @@ export default function FeedPage() {
             <div className="mb-2 flex flex-col items-center justify-center gap-3">
               {/* Speech bubble with logo-bw */}
               <div className="relative">
-                <div className={`rounded-full border-4 border-white p-4 transition-all duration-300 ${
-                  isDay 
-                    ? 'bg-[#F5F0E1] shadow-[0_4px_12px_rgba(74,46,27,0.15)]' 
-                    : 'bg-[#2D1E1A] shadow-[0_4px_12px_rgba(0,0,0,0.4)]'
-                }`}>
+                <div className={`rounded-full border-4 border-white p-4 transition-all duration-300 bg-canvas ${isDay ? 'shadow-[0_4px_12px_rgba(74,46,27,0.15)]' : 'shadow-[0_4px_12px_rgba(0,0,0,0.4)]'}`}>
                   <Image
                     src="/logo-bw.svg"
                     alt="BESHY"
@@ -104,15 +76,9 @@ export default function FeedPage() {
                   />
                 </div>
                 {/* Three oval bubbles */}
-                <div className={`absolute top-full left-[5%] -translate-x-1/2 -mt-3.5 w-3 h-2 rounded-full border-2 border-white transition-all duration-300 ${
-                  isDay ? 'bg-[#F5F0E1]' : 'bg-[#2D1E1A]'
-                }`}></div>
-                <div className={`absolute top-full left-[-10%] -translate-x-1/2 -mt-2 w-2.5 h-1.5 rounded-full border-2 border-white transition-all duration-300 ${
-                  isDay ? 'bg-[#F5F0E1]' : 'bg-[#2D1E1A]'
-                }`}></div>
-                <div className={`absolute top-full left-[-20%] -translate-x-1/2 -mt-0.5 w-2 h-1 rounded-full border-2 border-white transition-all duration-300 ${
-                  isDay ? 'bg-[#F5F0E1]' : 'bg-[#2D1E1A]'
-                }`}></div>
+                <div className="absolute top-full left-[5%] -translate-x-1/2 -mt-3.5 w-3 h-2 rounded-full border-2 border-white transition-all duration-300 bg-canvas"></div>
+                <div className="absolute top-full left-[-10%] -translate-x-1/2 -mt-2 w-2.5 h-1.5 rounded-full border-2 border-white transition-all duration-300 bg-canvas"></div>
+                <div className="absolute top-full left-[-20%] -translate-x-1/2 -mt-0.5 w-2 h-1 rounded-full border-2 border-white transition-all duration-300 bg-canvas"></div>
               </div>
               
               {/* Whisper logo */}
@@ -143,22 +109,14 @@ export default function FeedPage() {
                 </div>
               ) : session ? (
                 <div className="flex items-center justify-between w-full">
-                  <Link href="/profile" className={`flex items-center gap-2 px-4 py-2.5 rounded-full transition-all duration-300 ${
-                    isDay 
-                      ? 'bg-[#4A2E1B] text-[#F5F0E1] hover:bg-[#3A1E0B] shadow-[0_2px_8px_rgba(74,46,27,0.2)]' 
-                      : 'bg-[#F5F0E1] text-[#2D1E1A] hover:bg-[#E5E0D1] shadow-[0_2px_8px_rgba(0,0,0,0.2)]'
-                  } hover:shadow-lg hover:scale-[1.02] active:scale-[0.98]`}>
+                  <Link href="/profile" className={`flex items-center gap-2 px-4 py-2.5 rounded-full transition-all duration-300 bg-ink text-canvas hover:bg-ink-hover ${isDay ? 'shadow-[0_2px_8px_rgba(74,46,27,0.2)]' : 'shadow-[0_2px_8px_rgba(0,0,0,0.2)]'} hover:shadow-lg hover:scale-[1.02] active:scale-[0.98]`}>
                     <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16" className="flex-shrink-0">
                       <path d="M3 14s-1 0-1-1 1-4 6-4 6 3 6 4-1 1-1 1H3Zm5-6a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z"/>
                     </svg>
                     <span className="font-medium">Mi perfil</span>
                   </Link>
                   
-                  <Link href="/create" className={`flex items-center gap-2 px-4 py-2.5 rounded-full transition-all duration-300 ${
-                    isDay 
-                      ? 'bg-[#4A2E1B] text-[#F5F0E1] hover:bg-[#3A1E0B] shadow-[0_2px_8px_rgba(74,46,27,0.2)]' 
-                      : 'bg-[#F5F0E1] text-[#2D1E1A] hover:bg-[#E5E0D1] shadow-[0_2px_8px_rgba(0,0,0,0.2)]'
-                  } hover:shadow-lg hover:scale-[1.02] active:scale-[0.98]`}>
+                  <Link href="/create" className={`flex items-center gap-2 px-4 py-2.5 rounded-full transition-all duration-300 bg-ink text-canvas hover:bg-ink-hover ${isDay ? 'shadow-[0_2px_8px_rgba(74,46,27,0.2)]' : 'shadow-[0_2px_8px_rgba(0,0,0,0.2)]'} hover:shadow-lg hover:scale-[1.02] active:scale-[0.98]`}>
                     <Image
                       src="/w.svg"
                       alt="Crear post"
@@ -202,7 +160,7 @@ export default function FeedPage() {
           </header>
           
           {/* Active Challenge Banner */}
-          <ActiveChallengeBanner isDay={isDay} />
+          <ActiveChallengeBanner />
 
           {/* Feed Component */}
           <Feed key={refreshKey} />

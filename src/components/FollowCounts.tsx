@@ -13,30 +13,32 @@ export default function FollowCounts({ userId, onFollowersClick, onFollowingClic
 
   if (loading) {
     return (
-      <div className="flex gap-4 text-sm opacity-50">
+      <div className="flex gap-2 text-meta text-ink/60">
         <span>-- Seguidores</span>
+        <span aria-hidden="true">·</span>
         <span>-- Siguiendo</span>
       </div>
     );
   }
 
   return (
-    <div className="flex gap-4 text-sm">
+    <div className="flex gap-2 text-meta">
       <button
         onClick={onFollowersClick}
-        className="transition-opacity hover:opacity-70 text-ink"
+        className="transition-opacity active:opacity-60"
         aria-label={`${followersCount} seguidores`}
       >
-        <span className="font-bold tabular-nums">{followersCount}</span>{' '}
-        <span className="opacity-70">Seguidores</span>
+        <span className="text-ink tabular-nums">{followersCount}</span>{' '}
+        <span>Seguidores</span>
       </button>
+      <span aria-hidden="true">·</span>
       <button
         onClick={onFollowingClick}
-        className="transition-opacity hover:opacity-70 text-ink"
+        className="transition-opacity active:opacity-60"
         aria-label={`Siguiendo a ${followingCount}`}
       >
-        <span className="font-bold tabular-nums">{followingCount}</span>{' '}
-        <span className="opacity-70">Siguiendo</span>
+        <span className="text-ink tabular-nums">{followingCount}</span>{' '}
+        <span>Siguiendo</span>
       </button>
     </div>
   );

@@ -51,32 +51,32 @@ export default function AdminSubscriptionsPanel(): React.JSX.Element {
 
   return (
     <div className="space-y-3">
-      {error && <div className="p-3 bg-danger/10 text-danger rounded text-sm">{error}</div>}
+      {error && <p role="alert" className="text-sm font-medium text-ink">{error}</p>}
       <div className="flex gap-3 flex-wrap">
-        <div className="p-3 bg-ink/5 rounded-lg text-sm text-ink/70">
+        <div className="py-1 text-sm text-ink/70">
           Fundadores: <span className="font-semibold text-ink">{foundersClaimed}</span>
         </div>
         {Object.entries(tierMix).map(([tier, count]) => (
-          <div key={tier} className="p-3 bg-ink/5 rounded-lg text-sm text-ink/70">
+          <div key={tier} className="py-1 text-sm text-ink/70">
             {tier}: <span className="font-semibold text-ink">{count}</span>
           </div>
         ))}
       </div>
       {subscriptions.length === 0 ? (
-        <p className="text-sm text-ink/50">Todavía no hay ninguna suscripción registrada.</p>
+        <p className="text-sm text-ink/60">Todavía no hay ninguna suscripción registrada.</p>
       ) : (
-        <div className="divide-y divide-ink/10 border border-ink/15 rounded-lg">
+        <div className="divide-y divide-ink/10 border-y border-ink/10">
           {subscriptions.map(sub => (
-            <div key={sub.user_id} className="flex items-center justify-between p-3 text-sm">
+            <div key={sub.user_id} className="flex items-center justify-between py-3 text-sm">
               <div>
                 <p className="font-medium text-ink">{sub.users?.alias ?? sub.user_id}</p>
-                <p className="text-xs text-ink/50">
+                <p className="text-meta text-ink/60">
                   {sub.plan_code} · {STATUS_LABELS[sub.status] ?? sub.status}
                   {sub.trial_end ? ` · prueba hasta ${new Date(sub.trial_end).toLocaleDateString('es-ES')}` : ''}
                 </p>
               </div>
               {sub.cancel_at_period_end && (
-                <span className="text-xs text-accent bg-accent/10 px-2 py-1 rounded">Cancela al final del periodo</span>
+                <span className="text-meta text-ink border border-ink/20 px-2 py-0.5 rounded-full">Cancela al final del periodo</span>
               )}
             </div>
           ))}

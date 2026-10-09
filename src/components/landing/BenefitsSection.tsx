@@ -1,87 +1,60 @@
-import { ShieldCheck, Brain, Sparkles, Moon, Heart } from 'lucide-react';
-import type { ElementType } from 'react';
-
 interface Benefit {
   readonly title: string;
   readonly description: string;
-  readonly Icon: ElementType;
 }
 
 const benefits: readonly Benefit[] = [
   {
-    title: 'Reduce el Estrés',
+    title: 'Reduce el estrés',
     description:
       'Escribir sobre tus experiencias ayuda a procesar emociones y reducir los niveles de ansiedad.',
-    Icon: ShieldCheck,
   },
   {
-    title: 'Mejora la Claridad Mental',
+    title: 'Mejora la claridad mental',
     description:
       'Poner pensamientos en palabras organiza tu mente, mejora la memoria y facilita la toma de decisiones.',
-    Icon: Brain,
   },
   {
-    title: 'Estimula la Creatividad',
+    title: 'Estimula la creatividad',
     description:
       'La escritura libre activa el pensamiento divergente y la resolución creativa de problemas.',
-    Icon: Sparkles,
   },
   {
-    title: 'Mejora el Descanso',
+    title: 'Mejora el descanso',
     description:
       'Escribir antes de dormir libera la mente de preocupaciones y facilita un sueño más reparador.',
-    Icon: Moon,
   },
   {
-    title: 'Fortalece tu Bienestar Emocional',
+    title: 'Fortalece tu bienestar emocional',
     description:
       'La práctica regular de journaling desarrolla autoconocimiento e inteligencia emocional.',
-    Icon: Heart,
   },
 ];
 
 export default function BenefitsSection() {
   return (
-    <section id="benefits" aria-labelledby="benefits-title" className="py-20 bg-app-bg text-app-text">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="text-center mb-16">
-          <h2 id="benefits-title" className="text-4xl md:text-5xl font-bold mb-6">
-            Beneficios del Journaling Diario
-          </h2>
-          <p className="text-xl opacity-80 max-w-3xl mx-auto">
-            Respaldado por investigación en psicología positiva: escribir regularmente transforma tu mente
-          </p>
-        </div>
+    <section id="benefits" aria-labelledby="benefits-title" className="bg-canvas py-16 text-ink">
+      <div className="mx-auto max-w-[65ch] px-6">
+        <h2 id="benefits-title" className="text-heading font-semibold tracking-tight">
+          Beneficios del journaling diario
+        </h2>
+        <p className="mt-2 font-reading text-ink/70">
+          Respaldado por investigación en psicología positiva: escribir con regularidad cambia
+          cómo piensas.
+        </p>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-6 mb-12">
+        <ul className="mt-8 border-t border-ink/10">
           {benefits.map((benefit) => (
-            <div
-              key={benefit.title}
-              className="relative p-6 rounded-2xl transition-all duration-300 hover:scale-105 hover:shadow-2xl bg-app-form-bg border border-app-divider"
-            >
-              <div className="text-center">
-                <div
-                  className={`w-16 h-16 rounded-full bg-ink flex items-center justify-center mb-4 mx-auto shadow-lg`}
-                >
-                  <benefit.Icon className="w-8 h-8 text-canvas" strokeWidth={2} />
-                </div>
-                <h3 className="text-lg font-semibold mb-2">{benefit.title}</h3>
-                <p className="text-sm opacity-80">{benefit.description}</p>
-              </div>
-            </div>
+            <li key={benefit.title} className="border-b border-ink/10 py-5">
+              <h3 className="font-semibold">{benefit.title}</h3>
+              <p className="mt-1 text-ink/70">{benefit.description}</p>
+            </li>
           ))}
-        </div>
+        </ul>
 
-        <div className="text-center">
-          <div className="inline-block p-4 rounded-2xl bg-app-form-bg border border-app-divider">
-            <p className="text-lg font-semibold mb-2">
-              <span className="text-accent">Meta:</span> Solo 15-20 minutos diarios
-            </p>
-            <p className="opacity-80">
-              Suficiente para notar beneficios reales en pocas semanas
-            </p>
-          </div>
-        </div>
+        <p className="mt-8 text-meta text-ink/60">
+          Solo 15-20 minutos diarios bastan para notar beneficios reales en pocas semanas.
+        </p>
       </div>
     </section>
   );

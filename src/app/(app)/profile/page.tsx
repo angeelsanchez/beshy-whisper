@@ -8,7 +8,6 @@ import { logger } from '@/lib/logger';
 
 import { SearchParamsWrapper } from '@/components/SearchParamsWrapper';
 import { supabase } from '@/lib/supabase';
-import { formatLikeCount } from '@/utils/format-utils';
 import dynamic from 'next/dynamic';
 import LikeButton from '@/components/LikeButton';
 import RepostButton from '@/components/RepostButton';
@@ -21,8 +20,10 @@ import FollowCounts from '@/components/FollowCounts';
 import StartDmButton from '@/components/StartDmButton';
 import FollowListModal from '@/components/FollowListModal';
 import Avatar from '@/components/Avatar';
-import { isMood, getMoodEmoji } from '@/types/mood';
-import { Repeat2, Gift } from 'lucide-react';
+import { isMood, getMoodLabel } from '@/types/mood';
+import { Check, CircleAlert, Ellipsis } from 'lucide-react';
+import { SHOW_PUBLIC_COUNTS } from '@/lib/constants';
+import { useActivityData } from '@/hooks/useActivityData';
 import Link from 'next/link';
 import StatsSection from '@/components/StatsSection';
 import { useTheme } from '@/context/ThemeContext';
@@ -39,96 +40,14 @@ const PrivacyPreferencesPanel = dynamic(() => import('@/components/PrivacyPrefer
   ssr: false,
 });
 
-// Dynamically import NameUpdateForm to avoid hydration issues
 const NameUpdateForm = dynamic(() => import('@/components/NameUpdateForm'), {
   ssr: false,
 });
 
-// Importar el componente DownloadPDFModal
 const DownloadPDFModal = dynamic(() => import('@/components/DownloadPDFModal'), {
   ssr: false,
 });
 
-
-// SVG icons
-const SunIcon = () => (
-  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill={'rgb(var(--ink-rgb))'} viewBox="0 0 16 16">
-    <path d="M8 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM8 0a.5.5 0 0 1 .5.5v2a.5.5 0 0 1-1 0v-2A.5.5 0 0 1 8 0zm0 13a.5.5 0 0 1 .5.5v2a.5.5 0 0 1-1 0v-2A.5.5 0 0 1 8 13zm8-5a.5.5 0 0 1-.5.5h-2a.5.5 0 0 1 0-1h2a.5.5 0 0 1 .5.5zM3 8a.5.5 0 0 1-.5.5h-2a.5.5 0 0 1 0-1h2A.5.5 0 0 1 3 8zm10.657-5.657a.5.5 0 0 1 0 .707l-1.414 1.415a.5.5 0 1 1-.707-.708l1.414-1.414a.5.5 0 0 1 .707 0zm-9.193 9.193a.5.5 0 0 1 0 .707L3.05 13.657a.5.5 0 0 1-.707-.707l1.414-1.414a.5.5 0 0 1 .707 0zm9.193 2.121a.5.5 0 0 1-.707 0l-1.414-1.414a.5.5 0 0 1 .707-.707l1.414 1.414a.5.5 0 0 1 0 .707zM4.464 4.465a.5.5 0 0 1-.707 0L2.343 3.05a.5.5 0 1 1 .707-.707l1.414 1.414a.5.5 0 0 1 0 .708z"/>
-  </svg>
-);
-
-const MoonIcon = () => (
-  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill={'rgb(var(--ink-rgb))'} viewBox="0 0 16 16">
-    <path d="M6 .278a.768.768 0 0 1 .08.858 7.208 7.208 0 0 0-.878 3.46c0 4.021 3.278 7.277 7.318 7.277.527 0 1.04-.055 1.533-.16a.787.787 0 0 1 .81.316.733.733 0 0 1-.031.893A8.349 8.349 0 0 1 8.344 16C3.734 16 0 12.286 0 7.71 0 4.266 2.114 1.312 5.124.06A.752.752 0 0 1 6 .278z"/>
-  </svg>
-);
-
-// Heart icon for likes
-const HeartIcon = () => (
-  <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill={'rgb(var(--ink-rgb))'} viewBox="0 0 16 16">
-    <path fillRule="evenodd" d="M8 1.314C12.438-3.248 23.534 4.735 8 15-7.534 4.736 3.562-3.248 8 1.314z"/>
-  </svg>
-);
-
-// Post icon for publications count
-const PostIcon = () => (
-  <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill={'rgb(var(--ink-rgb))'} viewBox="0 0 16 16">
-    <path d="M14.5 3a.5.5 0 0 1 .5.5v9a.5.5 0 0 1-.5.5h-13a.5.5 0 0 1-.5-.5v-9a.5.5 0 0 1 .5-.5h13zm-13-1A1.5 1.5 0 0 0 0 3.5v9A1.5 1.5 0 0 0 1.5 14h13a1.5 1.5 0 0 0 1.5-1.5v-9A1.5 1.5 0 0 0 14.5 2h-13z"/>
-    <path d="M3 5.5a.5.5 0 0 1 .5-.5h9a.5.5 0 0 1 0 1h-9a.5.5 0 0 1-.5-.5zM3 8a.5.5 0 0 1 .5-.5h9a.5.5 0 0 1 0 1h-9A.5.5 0 0 1 3 8zm0 2.5a.5.5 0 0 1 .5-.5h6a.5.5 0 0 1 0 1h-6a.5.5 0 0 1-.5-.5z"/>
-  </svg>
-);
-
-// Edit icon for profile editing
-const EditIcon = () => (
-  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill={'rgb(var(--ink-rgb))'} viewBox="0 0 16 16">
-    <path d="M12.854.146a.5.5 0 0 0-.707 0L10.5 1.793 14.207 5.5l1.647-1.646a.5.5 0 0 0 0-.708l-3-3zm.646 6.061L9.793 2.5 3.293 9H3.5a.5.5 0 0 1 .5.5v.5h.5a.5.5 0 0 1 .5.5v.5h.5a.5.5 0 0 1 .5.5v.5h.5a.5.5 0 0 1 .5.5v.207l6.5-6.5zm-7.468 7.468A.5.5 0 0 1 6 13.5V13h-.5a.5.5 0 0 1-.5-.5V12h-.5a.5.5 0 0 1-.5-.5V11h-.5a.5.5 0 0 1-.5-.5V10h-.5a.499.499 0 0 1-.175-.032l-.179.178a.5.5 0 0 0-.11.168l-2 5a.5.5 0 0 0 .65.65l5-2a.5.5 0 0 0 .168-.11l.178-.178z"/>
-  </svg>
-);
-
-// Logout icon for signing out
-const LogoutIcon = () => (
-  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill={'rgb(var(--ink-rgb))'} viewBox="0 0 16 16">
-    <path fillRule="evenodd" d="M10 12.5a.5.5 0 0 1-.5.5h-8a.5.5 0 0 1-.5-.5v-9a.5.5 0 0 1 .5-.5h8a.5.5 0 0 1 .5.5v2a.5.5 0 0 0 1 0v-2A1.5 1.5 0 0 0 9.5 2h-8A1.5 1.5 0 0 0 0 3.5v9A1.5 1.5 0 0 0 1.5 14h8a1.5 1.5 0 0 0 1.5-1.5v-2a.5.5 0 0 0-1 0v2z"/>
-    <path fillRule="evenodd" d="M15.854 8.354a.5.5 0 0 0 0-.708l-3-3a.5.5 0 0 0-.708.708L14.293 7.5H5.5a.5.5 0 0 0 0 1h8.793l-2.147 2.146a.5.5 0 0 0 .708.708l3-3z"/>
-  </svg>
-);
-
-// Delete icon for trash button
-const DeleteIcon = () => (
-  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill={'rgb(var(--ink-rgb))'} viewBox="0 0 16 16">
-    <path d="M5.5 5.5A.5.5 0 0 1 6 6v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5zm2.5 0a.5.5 0 0 1 .5.5v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5zm3 .5a.5.5 0 0 0-1 0v6a.5.5 0 0 0 1 0V6z"/>
-    <path fillRule="evenodd" d="M14.5 3a1 1 0 0 1-1 1H13v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4h-.5a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1H6a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1h3.5a1 1 0 0 1 1 1v1zM4.118 4 4 4.059V13a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V4.059L11.882 4H4.118zM2.5 3V2h11v1h-11z"/>
-  </svg>
-);
-
-// Objetivo icon para el contador de objetivos completados
-const ObjectiveIcon = () => (
-  <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill={'rgb(var(--ink-rgb))'} viewBox="0 0 16 16">
-    <path d="M14 1a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1h12zM2 0a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V2a2 2 0 0 0-2-2H2z"/>
-    <path d="M10.97 4.97a.75.75 0 0 1 1.071 1.05l-3.992 4.99a.75.75 0 0 1-1.08.02L4.324 8.384a.75.75 0 1 1 1.06-1.06l2.094 2.093 3.473-4.425a.235.235 0 0 1 .02-.022z"/>
-  </svg>
-);
-
-// Lock icon for private posts
-const LockIcon = () => (
-  <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill={'rgb(var(--ink-rgb))'} viewBox="0 0 16 16">
-    <path d="M8 1a2 2 0 0 1 2 2v4H6V3a2 2 0 0 1 2-2zm3 6V3a3 3 0 0 0-6 0v4a2 2 0 0 0-2 2v5a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2z"/>
-  </svg>
-);
-
-// Three dots menu icon
-const MenuDotsIcon = () => (
-  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill={'rgb(var(--ink-rgb))'} viewBox="0 0 16 16">
-    <path d="M3 9.5a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm5 0a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm5 0a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3z"/>
-  </svg>
-);
-
-// Globe icon for public posts
-const GlobeIcon = () => (
-  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill={'rgb(var(--ink-rgb))'} viewBox="0 0 16 16">
-    <path d="M0 8a8 8 0 1 1 16 0A8 8 0 0 1 0 8zm7.5-6.923c-.67.204-1.335.82-1.887 1.855A7.97 7.97 0 0 0 5.145 4H7.5V1.077zM4.09 4a9.267 9.267 0 0 1 .64-1.539 6.7 6.7 0 0 1 .597-.933A7.025 7.025 0 0 0 2.255 4H4.09zm-.582 3.5c.03-.877.138-1.718.312-2.5H1.674a6.958 6.958 0 0 0-.656 2.5h2.49zM4.847 5a12.5 12.5 0 0 0-.338 2.5H7.5V5H4.847zM8.5 5v2.5h2.99a12.495 12.495 0 0 0-.337-2.5H8.5zM4.51 8.5a12.5 12.5 0 0 0 .337 2.5H7.5V8.5H4.51zm3.99 0V11h2.653c.187-.765.306-1.608.338-2.5H8.5zM5.145 12c.138.386.295.744.468 1.068.552 1.035 1.218 1.65 1.887 1.855V12H5.145zm.182 2.472a6.696 6.696 0 0 1-.597-.933A9.268 9.268 0 0 1 4.09 12H2.255a7.024 7.024 0 0 0 3.072 2.472zM3.82 11a13.652 13.652 0 0 1-.312-2.5h-2.49c.062.89.291 1.733.656 2.5H3.82zm6.853 3.472A7.024 7.024 0 0 0 13.745 12H11.91a9.27 9.27 0 0 1-.64 1.539 6.688 6.688 0 0 1-.597.933zM8.5 12v2.923c.67-.204 1.335-.82 1.887-1.855.173-.324.33-.682.468-1.068H8.5zm3.68-1h2.146c.365-.767.594-1.61.656-2.5h-2.49a13.65 13.65 0 0 1-.312 2.5zm.312-3.5h2.49c-.062-.89-.291-1.733-.656-2.5H12.18c.174.782.282 1.623.312 2.5zM11.27 2.461c.247.464.462.98.64 1.539h1.835a7.024 7.024 0 0 0-3.072-2.472c.218.284.418.598.597.933zM10.855 4a7.966 7.966 0 0 0-.468-1.068C9.835 1.897 9.17 1.282 8.5 1.077V4h2.355z"/>
-  </svg>
-);
 
 type ProfileTab = 'whispers' | 'reposts';
 
@@ -210,6 +129,7 @@ export default function Profile() {
   
   // Use custom hook for time of day
   const { isDay } = useTheme();
+  const { streak } = useActivityData(session?.user?.id === userId ? userId : null);
 
   useEffect(() => {
     if (activeProfileTab !== 'reposts' || !userId) return;
@@ -650,215 +570,159 @@ export default function Profile() {
     return `${hours}:${minutes}`;
   };
 
-  // Determine if viewing own profile or someone else's
   const isOwnProfile = session?.user?.id === userId;
+  const showCounts = isOwnProfile || SHOW_PUBLIC_COUNTS;
+  const displayName = userProfile?.name || (isOwnProfile ? session?.user?.name : 'Usuario');
+  const profileStats = [
+    `${entries.length} ${entries.length === 1 ? 'whisper' : 'whispers'}`,
+    ...(isOwnProfile ? [`Racha: ${streak} ${streak === 1 ? 'día' : 'días'}`] : []),
+  ].join(' · ');
 
   if (loading) {
     return (
-      <div className="w-full max-w-[600px] mx-auto px-4 py-8 text-center font-montserrat text-ink"
-           style={{ backgroundColor: 'rgb(var(--canvas-rgb))' }}>
-        <div className="animate-pulse flex justify-center">
-          <div className="h-6 w-24 bg-ink/20 rounded-md"></div>
-        </div>
-        <p className="mt-2 opacity-80">Cargando susurros...</p>
+      <div className="w-full max-w-[600px] mx-auto px-4 py-8 text-center text-ink bg-canvas">
+        <p className="text-meta text-ink/60">Cargando susurros...</p>
       </div>
     );
   }
 
   if (error) {
     return (
-      <div className="w-full max-w-[600px] mx-auto px-4 py-8 font-montserrat text-ink"
-           style={{ backgroundColor: 'rgb(var(--canvas-rgb))' }}>
-        <div className="p-4 bg-danger/10 text-danger rounded-lg">
-          <p className="font-bold mb-1">Error</p>
-          <p>{error}</p>
-        </div>
+      <div className="w-full max-w-[600px] mx-auto px-4 py-8 text-ink bg-canvas">
+        <p role="alert" className="flex items-center gap-2 font-medium">
+          <CircleAlert className="w-5 h-5 shrink-0" strokeWidth={1.5} />
+          {error}
+        </p>
       </div>
     );
   }
 
+  const textAction = 'text-sm font-medium text-ink underline-offset-4 transition-opacity active:opacity-60';
+
   return (
-    <div className="w-full min-h-screen overflow-x-hidden" style={{ backgroundColor: 'rgb(var(--canvas-rgb))' }}>
+    <div className="w-full min-h-screen overflow-x-hidden bg-canvas">
       <Suspense fallback={null}>
         <SearchParamsWrapper onUserIdChange={setUserId} defaultUserId={session?.user?.id} />
       </Suspense>
       <PullToRefresh onRefresh={handleRefresh}>
-        <div className="w-full max-w-[600px] mx-auto px-4 py-8 font-montserrat text-ink">
-      {/* Header */}
-      <header className="flex flex-col items-center mb-4">
-        <div className="mb-2 flex flex-col items-center justify-center gap-3">
-          <div className="relative">
-            <div className="rounded-full border-4 border-white transition-all duration-300 shadow-lift">
-              <Avatar
-                src={userProfile?.profile_photo_url}
-                name={userProfile?.name || (isOwnProfile ? session?.user?.name : 'Usuario')}
-                size="lg"
-              />
-            </div>
-            <div className="absolute top-full left-[5%] -translate-x-1/2 -mt-3.5 w-3 h-2 rounded-full border-2 border-white transition-all duration-300 bg-canvas"></div>
-            <div className="absolute top-full left-[-10%] -translate-x-1/2 -mt-2 w-2.5 h-1.5 rounded-full border-2 border-white transition-all duration-300 bg-canvas"></div>
-            <div className="absolute top-full left-[-20%] -translate-x-1/2 -mt-0.5 w-2 h-1 rounded-full border-2 border-white transition-all duration-300 bg-canvas"></div>
-          </div>
-
-          <div>
-            <h1 className="text-3xl font-bold text-center">
-              Perfil
-              {!isOwnProfile && <span className="text-lg font-normal ml-2 opacity-70">(Visitando)</span>}
-            </h1>
-          </div>
-        </div>
-        <p className="text-lg mb-2">
-          {isOwnProfile ? 'Gestiona tu perfil y susurros' : 'Explora los susurros de este usuario'}
-        </p>
-
+        <div className="w-full max-w-[600px] mx-auto px-4 py-8 text-ink">
+      <header className="flex flex-col items-center text-center mb-6">
+        <Avatar
+          src={userProfile?.profile_photo_url}
+          name={displayName}
+          size="lg"
+        />
         {userProfile && (
-          <div className="text-center mb-2">
-            <div className="flex items-center justify-center gap-2 mb-1">
-              <span className="text-xl font-bold">
-                {userProfile?.name || (isOwnProfile ? session?.user?.name : 'Usuario')}
-              </span>
-              <span className="text-sm font-medium opacity-70">
-                {userProfile.bsy_id || userProfile.alias}
-              </span>
-            </div>
+          <>
+            <h1 className="text-title font-semibold mt-3">{displayName}</h1>
+            <p className="text-meta text-ink/60">
+              {userProfile.bsy_id || userProfile.alias}
+              {!isOwnProfile && ' · Visitando'}
+            </p>
             {userProfile.bio && (
-              <p className="text-sm opacity-80 max-w-xs mx-auto">{userProfile.bio}</p>
+              <p className="text-sm text-ink/70 max-w-xs mt-2">{userProfile.bio}</p>
             )}
-          </div>
+            <div className="flex flex-wrap items-center justify-center gap-x-2 mt-2 text-meta text-ink/60 tabular-nums">
+              <span>{profileStats}</span>
+              {userId && (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <FollowCounts
+                    userId={userId}
+                    onFollowersClick={() => setFollowListModal({ isOpen: true, type: 'followers' })}
+                    onFollowingClick={() => setFollowListModal({ isOpen: true, type: 'following' })}
+                  />
+                </>
+              )}
+            </div>
+          </>
         )}
-        
-        {/* Follow counts and button */}
-        {userProfile && userId && (
-          <div className="flex flex-col items-center gap-3 mb-2">
-            <FollowCounts
-              userId={userId}
-              onFollowersClick={() => setFollowListModal({ isOpen: true, type: 'followers' })}
-              onFollowingClick={() => setFollowListModal({ isOpen: true, type: 'following' })}
-            />
-            {!isOwnProfile && (
-              <div className="flex items-center gap-2">
-                <FollowButton targetUserId={userId} />
-                <StartDmButton targetUserId={userId} />
-              </div>
-            )}
+
+        {userProfile && userId && !isOwnProfile && (
+          <div className="flex items-center gap-2 mt-4">
+            <FollowButton targetUserId={userId} />
+            <StartDmButton targetUserId={userId} />
           </div>
         )}
 
         {isOwnProfile && userProfile && (
-          <div className="flex flex-col items-center gap-2 mt-2 w-full max-w-sm">
+          <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 mt-4">
             <button
               onClick={toggleEditForm}
-              className={`w-full px-4 py-2.5 rounded-lg flex items-center justify-center gap-2 text-sm font-medium transition-all duration-200 ${
-                isEditFormExpanded
-                  ? 'bg-ink text-canvas'
-                  : 'bg-ink text-canvas hover:bg-ink-hover'
-              }`}
+              className={`${textAction} ${isEditFormExpanded ? 'underline' : ''}`}
               aria-label="Editar perfil"
             >
-              <EditIcon />
-              <span>{isEditFormExpanded ? 'Cerrar editor' : 'Editar Perfil'}</span>
+              {isEditFormExpanded ? 'Cerrar editor' : 'Editar perfil'}
             </button>
-
-            <Link
-              href="/invitar"
-              className="w-full px-4 py-2.5 rounded-lg flex items-center justify-center gap-2 text-sm font-medium transition-all duration-200 bg-ink/10 hover:bg-ink/20 text-ink"
-            >
-              <Gift className="w-4 h-4" strokeWidth={2} />
-              <span>Invitar amigos</span>
+            <Link href="/invitar" className={textAction}>
+              Invitar amigos
             </Link>
-
             <button
               onClick={() => setIsNotificationsExpanded(prev => !prev)}
-              className={`w-full px-4 py-2.5 rounded-lg flex items-center justify-center gap-2 text-sm font-medium transition-all duration-200 ${
-                isNotificationsExpanded
-                  ? 'bg-ink text-canvas'
-                  : 'bg-ink/10 hover:bg-ink/20 text-ink'
-              }`}
+              className={`${textAction} ${isNotificationsExpanded ? 'underline' : ''}`}
               aria-label="Configurar notificaciones"
             >
-              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
-                <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
-              </svg>
-              <span>{isNotificationsExpanded ? 'Cerrar notificaciones' : 'Notificaciones'}</span>
+              {isNotificationsExpanded ? 'Cerrar notificaciones' : 'Notificaciones'}
             </button>
-
             <button
               onClick={() => setIsPrivacyExpanded(prev => !prev)}
-              className={`w-full px-4 py-2.5 rounded-lg flex items-center justify-center gap-2 text-sm font-medium transition-all duration-200 ${
-                isPrivacyExpanded
-                  ? 'bg-ink text-canvas'
-                  : 'bg-ink/10 hover:bg-ink/20 text-ink'
-              }`}
+              className={`${textAction} ${isPrivacyExpanded ? 'underline' : ''}`}
               aria-label="Configurar privacidad"
             >
-              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z" />
-                <path d="M7 14a6 6 0 0 0-6 6v3h4v-3a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v3h4v-3a6 6 0 0 0-6-6H7z" />
-              </svg>
-              <span>{isPrivacyExpanded ? 'Cerrar privacidad' : 'Privacidad'}</span>
+              {isPrivacyExpanded ? 'Cerrar privacidad' : 'Privacidad'}
             </button>
-
-            <div className="flex gap-2 w-full">
-              <div className="relative flex-1">
-                {showLogoutConfirmation ? (
-                  <>
-                    <button type="button" aria-label="Cerrar" className="fixed inset-0 bg-black/50 z-40 cursor-default" onClick={() => setShowLogoutConfirmation(false)} />
-                    <div className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 p-4 rounded-lg shadow-lg z-50 w-[85vw] max-w-sm bg-white">
-                      <p className="text-sm text-ink mb-3 font-medium">
-                        ¿Estás seguro de que quieres cerrar sesión?
-                      </p>
-                      <div className="flex justify-end gap-3">
-                        <button
-                          onClick={() => setShowLogoutConfirmation(false)}
-                          className="px-3 py-2 bg-ink/10 text-ink text-sm rounded-md hover:bg-ink/20 transition-colors"
-                        >
-                          Cancelar
-                        </button>
-                        <button
-                          onClick={() => signOut({ callbackUrl: '/login' })}
-                          className="px-3 py-2 bg-danger-solid text-white text-sm rounded-md hover:bg-danger-solid transition-colors"
-                        >
-                          Cerrar sesión
-                        </button>
-                      </div>
-                    </div>
-                  </>
-                ) : (
-                  <button
-                    onClick={() => setShowLogoutConfirmation(true)}
-                    className="w-full px-3 py-2 rounded-lg flex items-center justify-center gap-2 text-sm transition-colors bg-ink/10 hover:bg-ink/20 text-ink"
-                    aria-label="Cerrar sesión"
-                  >
-                    <LogoutIcon />
-                    <span>Cerrar sesión</span>
-                  </button>
-                )}
-              </div>
-
-              {entries.length > 0 && (
-                <button
-                  onClick={() => setIsPDFModalOpen(true)}
-                  className="flex-1 px-3 py-2 rounded-lg flex items-center justify-center gap-2 text-sm transition-colors bg-ink/10 hover:bg-ink/20 text-ink"
-                  aria-label="Descargar mis pensamientos en PDF"
-                >
-                  <DownloadIcon />
-                  <span>Descargar PDF</span>
-                </button>
-              )}
-            </div>
+            {entries.length > 0 && (
+              <button
+                onClick={() => setIsPDFModalOpen(true)}
+                className={textAction}
+                aria-label="Descargar mis pensamientos en PDF"
+              >
+                Descargar PDF
+              </button>
+            )}
+            <button
+              onClick={() => setShowLogoutConfirmation(true)}
+              className={`${textAction} text-ink/70`}
+              aria-label="Cerrar sesión"
+            >
+              Cerrar sesión
+            </button>
           </div>
         )}
-
       </header>
 
-      {deleteSuccess && (
-        <div className="mb-4 p-3 bg-success/10 text-success rounded-lg">
-          <p>{deleteSuccess}</p>
-        </div>
+      {showLogoutConfirmation && (
+        <>
+          <button type="button" aria-label="Cerrar" className="fixed inset-0 bg-ink/40 z-40 cursor-default" onClick={() => setShowLogoutConfirmation(false)} />
+          <div role="dialog" aria-modal="true" className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 p-5 rounded-xl shadow-sheet z-50 w-[85vw] max-w-sm bg-field">
+            <p className="text-sm text-ink mb-4 font-medium">
+              ¿Estás seguro de que quieres cerrar sesión?
+            </p>
+            <div className="flex justify-end items-center gap-4">
+              <button
+                onClick={() => setShowLogoutConfirmation(false)}
+                className="py-2 text-sm font-medium text-ink underline underline-offset-4 active:opacity-60"
+              >
+                Cancelar
+              </button>
+              <button
+                onClick={() => signOut({ callbackUrl: '/login' })}
+                className="px-4 py-2 bg-ink text-canvas text-sm font-medium rounded-lg hover:bg-ink-hover transition-colors active:opacity-60"
+              >
+                Cerrar sesión
+              </button>
+            </div>
+          </div>
+        </>
       )}
-      
-      {/* Modal para descargar PDF */}
+
+      {deleteSuccess && (
+        <p role="status" className="flex items-center gap-2 mb-4 text-sm">
+          <Check className="w-4 h-4 shrink-0" strokeWidth={1.5} />
+          {deleteSuccess}
+        </p>
+      )}
+
       {isOwnProfile && (
         <DownloadPDFModal
           isOpen={isPDFModalOpen}
@@ -871,9 +735,9 @@ export default function Profile() {
           isDay={isDay}
         />
       )}
-      
+
       {isOwnProfile && isEditFormExpanded && (
-        <div className="mb-6 p-4 rounded-lg bg-ink/5">
+        <div className="mb-6 pb-6 border-b border-ink/10">
           <ProfileEditForm
             currentPhotoUrl={userProfile?.profile_photo_url}
             currentBio={userProfile?.bio}
@@ -882,7 +746,7 @@ export default function Profile() {
               setUserProfile(prev => prev ? { ...prev, ...fields } : prev);
             }}
           />
-          <div className="mt-4 pt-4 border-t border-current/10">
+          <div className="mt-4 pt-4 border-t border-ink/10">
             <NameUpdateForm
               onNameUpdated={handleNameUpdated}
               className="text-ink"
@@ -894,142 +758,94 @@ export default function Profile() {
       )}
 
       {isOwnProfile && isNotificationsExpanded && (
-        <div className="mb-6 p-4 rounded-lg bg-ink/5">
+        <div className="mb-6 pb-6 border-b border-ink/10">
           <NotificationPreferencesPanel />
         </div>
       )}
 
       {isOwnProfile && isPrivacyExpanded && (
-        <div className="mb-6 p-4 rounded-lg bg-ink/5">
+        <div className="mb-6 pb-6 border-b border-ink/10">
           <PrivacyPreferencesPanel />
         </div>
       )}
 
-      {/* Total likes count and publications count */}
-      {userProfile && (
-        <div className="flex justify-around mb-8 p-4 rounded-lg shadow-md bg-canvas">
-          <div className="flex flex-col items-center">
-            <div className="mb-1">
-              <HeartIcon />
-            </div>
-            <span className="font-bold text-lg">
-              {formatLikeCount(userProfile.total_likes)}
-            </span>
-            <span className="text-xs opacity-70">Likes</span>
-          </div>
-          <div className="flex flex-col items-center">
-            <div className="mb-1">
-              <PostIcon />
-            </div>
-            <span className="font-bold text-lg">
-              {entries.length}
-            </span>
-            <span className="text-xs opacity-70">Whispers</span>
-          </div>
-          <div className="flex flex-col items-center">
-            <div className="mb-1">
-              <ObjectiveIcon />
-            </div>
-            <span className="font-bold text-lg">
-              {userProfile.completed_objectives}
-            </span>
-            <span className="text-xs opacity-70">Objetivos</span>
-          </div>
-        </div>
-      )}
-      
-      {/* Stats charts */}
       {isOwnProfile && userProfile && (
         <StatsSection userId={userId} isDay={isDay} isOwnProfile={isOwnProfile} />
       )}
 
-      {/* On This Day - memories from same date in past */}
       {isOwnProfile && userProfile && (
         <OnThisDaySection userId={userId} />
       )}
 
-      {/* Profile Tabs */}
-      <div className="flex gap-1 mb-4 p-1 rounded-xl" role="tablist" aria-label="Secciones del perfil">
+      <div className="flex gap-6 mb-2 border-b border-ink/10" role="tablist" aria-label="Secciones del perfil">
         {(['whispers', 'reposts'] as const).map(tab => (
           <button
             key={tab}
             role="tab"
             aria-selected={activeProfileTab === tab}
             onClick={() => setActiveProfileTab(tab)}
-            className={`flex-1 py-2.5 px-4 rounded-lg text-sm font-medium transition-all duration-200 flex items-center justify-center gap-1.5 ${
+            className={`py-2.5 text-sm border-b-2 -mb-px transition-colors ${
               activeProfileTab === tab
-                ? 'shadow-sm bg-ink text-canvas'
-                : 'text-ink/60 hover:bg-ink/10'
+                ? 'border-ink text-ink font-medium'
+                : 'border-transparent text-ink/60'
             }`}
           >
-            {tab === 'reposts' && <Repeat2 size={14} />}
             {tab === 'whispers' ? 'Whispers' : 'Reposts'}
           </button>
         ))}
       </div>
 
-      {/* Whispers Tab */}
       {activeProfileTab === 'whispers' && (
       <>
       {entries.length === 0 ? (
-        <div className="bg-white/10 p-6 text-center rounded-lg shadow-md transition-all duration-300">
-          <p className="font-montserrat">
+        <div className="py-10 text-center">
+          <p>
             {isOwnProfile ? 'No has publicado susurros aún.' : 'Este usuario no ha publicado susurros aún.'}
           </p>
-          <p className="text-sm mt-2 opacity-75">
+          <p className="text-meta text-ink/60 mt-2">
             {isOwnProfile ? 'Tus susurros aparecerán aquí cuando los publiques.' : 'Los susurros aparecerán aquí cuando se publiquen.'}
           </p>
         </div>
       ) : (
-        <div className="space-y-4">
+        <div>
           {entries.map((entry) => (
-            <div
+            <article
               key={entry.id}
-              className="bg-white/10 p-4 rounded-lg shadow-md transition-all duration-300"
+              className="py-5 border-b border-ink/10"
             >
-              <div className="flex items-center justify-between mb-3 border-b pb-2 border-opacity-20 border-current">
-                <span className="font-bold text-sm">
-                  {userProfile?.name || (isOwnProfile ? session?.user?.name : 'Usuario')}
-                  <span className="font-normal opacity-70 ml-1">
-                    {userProfile?.bsy_id || userProfile?.alias || ''}
-                  </span>
-                </span>
-                <div className="flex items-center gap-2 text-xs">
-                  <span>
-                    {formatTime(entry.fecha)} {formatDate(entry.fecha)}
-                  </span>
-                  {entry.franja === 'DIA' ? <SunIcon /> : <MoonIcon />}
-                  {entry.mood && isMood(entry.mood) && (
-                    <span className="text-sm" title={entry.mood}>{getMoodEmoji(entry.mood)}</span>
-                  )}
-                  {entry.is_private && <LockIcon />}
-                </div>
-              </div>
-              
-              {/* Si el post está siendo editado, mostrar formulario de edición */}
+              <p className="text-meta text-ink/60 mb-2 tabular-nums">
+                {[
+                  formatDate(entry.fecha),
+                  formatTime(entry.fecha),
+                  entry.franja === 'DIA' ? 'Día' : 'Noche',
+                  entry.mood && isMood(entry.mood) ? getMoodLabel(entry.mood) : null,
+                  entry.is_private ? 'Privado' : null,
+                ].filter(Boolean).join(' · ')}
+              </p>
+
               {editingPostId === entry.id ? (
                 <div className="mb-4">
                   <textarea
                     value={editingMessage}
                     onChange={(e) => setEditingMessage(e.target.value)}
-                    className="w-full p-3 rounded-lg border-2 focus:outline-none focus:ring-2 resize-none transition-all duration-300 bg-field border-ink focus:ring-ink/30 font-reading"
+                    className="w-full p-3 rounded-lg border border-ink/30 focus:outline-none focus:border-ink resize-none transition-colors bg-field font-reading text-reading"
                     rows={3}
                     maxLength={300}
                   />
-                  <div className="flex justify-between mt-2">
-                    <div className="text-sm opacity-70">
+                  <div className="flex justify-between items-center mt-2">
+                    <div className="text-meta text-ink/60 tabular-nums">
                       {editingMessage.length}/300
                     </div>
-                    <div className="flex gap-2">
+                    <div className="flex items-center gap-4">
                       <button
                         onClick={cancelEditingPost}
-                        className="px-3 py-1 rounded-md text-sm bg-ink/10 text-ink/80 hover:bg-ink/20"
+                        className="py-1 text-sm font-medium text-ink underline underline-offset-4 active:opacity-60"
                       >
                         Cancelar
                       </button>
                       <button
                         onClick={() => saveEditedPost(entry.id)}
-                        className="px-3 py-1 rounded-md text-sm hover:opacity-90 bg-ink text-canvas"
+                        className="px-3 py-1 rounded-lg text-sm bg-ink text-canvas hover:bg-ink-hover transition-colors active:opacity-60"
                       >
                         Guardar
                       </button>
@@ -1037,185 +853,157 @@ export default function Profile() {
                   </div>
                 </div>
               ) : (
-                <p className="mb-2 text-reading font-reading break-words whitespace-pre-wrap overflow-hidden">{entry.mensaje}</p>
+                <p className="mb-3 text-reading font-reading max-w-[65ch] break-words whitespace-pre-wrap overflow-hidden">{entry.mensaje}</p>
               )}
-              
-              {/* Mostrar objetivos solo si la franja es DIA */}
+
               {entry.franja === 'DIA' && (
-                <ObjectivesList 
-                  entryId={entry.id} 
+                <ObjectivesList
+                  entryId={entry.id}
                   authorId={userId || null}
                 />
               )}
-              
-              <div className="flex justify-between items-center">
-                <div className="flex items-center gap-2">
-                  {/* Like count using the LikeButton component */}
-                  <LikeButton
-                    entryId={entry.id}
-                    initialLikeCount={entry.likes_count}
-                    isDay={isDay}
-                  />
-                  <RepostButton
-                    entryId={entry.id}
-                    isDay={isDay}
-                  />
 
-                  {/* Menu de opciones - solo mostrar para posts propios */}
-                  {isOwnProfile && (
-                    <div className="relative">
-                      <button
-                        onClick={() => setShowOptionsMenu(showOptionsMenu === entry.id ? null : entry.id)}
-                        className="p-2 rounded-full transition-colors hover:bg-ink/10"
-                        aria-label="Opciones"
-                        title="Opciones"
-                      >
-                        <MenuDotsIcon />
-                      </button>
-                      
-                      {/* Menú desplegable de opciones */}
-                      {showOptionsMenu === entry.id && (
-                        <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 rounded-lg shadow-lg z-10 w-48 overflow-hidden">
-                          <div className="bg-canvas">
-                            {/* Opción de editar */}
+              <div className="flex items-center gap-2">
+                <LikeButton
+                  entryId={entry.id}
+                  initialLikeCount={entry.likes_count}
+                  isDay={isDay}
+                  showCount={showCounts}
+                />
+                <RepostButton
+                  entryId={entry.id}
+                  isDay={isDay}
+                  showCount={showCounts}
+                />
+
+                {isOwnProfile && (
+                  <div className="relative">
+                    <button
+                      onClick={() => setShowOptionsMenu(showOptionsMenu === entry.id ? null : entry.id)}
+                      className="p-2 rounded-full transition-opacity active:opacity-60"
+                      aria-label="Opciones"
+                      title="Opciones"
+                    >
+                      <Ellipsis className="w-5 h-5" strokeWidth={1.5} />
+                    </button>
+
+                    {showOptionsMenu === entry.id && (
+                      <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 rounded-xl shadow-sheet z-10 w-48 overflow-hidden bg-field border border-ink/10">
+                        <button
+                          onClick={() => startEditingPost(entry)}
+                          className="w-full px-4 py-3 text-left text-sm text-ink border-b border-ink/10 active:opacity-60 transition-opacity"
+                        >
+                          Editar
+                        </button>
+                        <button
+                          onClick={() => togglePostPrivacy(entry)}
+                          disabled={privacyLoading === entry.id}
+                          className={`w-full px-4 py-3 text-left text-sm text-ink border-b border-ink/10 transition-opacity ${
+                            privacyLoading === entry.id ? 'opacity-60 cursor-not-allowed' : 'active:opacity-60'
+                          }`}
+                        >
+                          {privacyLoading === entry.id
+                            ? 'Cambiando...'
+                            : entry.is_private
+                              ? 'Hacer público'
+                              : 'Hacer privado'
+                          }
+                        </button>
+                        <button
+                          onClick={() => setDeleteConfirmation(entry.id)}
+                          className="w-full px-4 py-3 text-left text-sm font-medium text-ink active:opacity-60 transition-opacity"
+                        >
+                          Eliminar
+                        </button>
+                      </div>
+                    )}
+
+                    {deleteConfirmation === entry.id && (
+                      <>
+                        <button type="button" aria-label="Cerrar" className="modal-overlay cursor-default" onClick={() => setDeleteConfirmation(null)} />
+                        <div className="fixed sm:absolute bottom-auto sm:bottom-full left-1/2 sm:left-0 -translate-x-1/2 sm:translate-x-0 top-1/2 sm:top-auto -translate-y-1/2 sm:translate-y-0 sm:mb-2 p-4 rounded-xl shadow-sheet z-50 w-[90vw] max-w-xs sm:w-64 bg-field">
+                          <p className="text-meta text-ink mb-3">
+                            ¿Estás seguro de que quieres eliminar este post? Esta acción no se puede deshacer.
+                          </p>
+                          <div className="flex justify-between items-center gap-2">
                             <button
-                              onClick={() => startEditingPost(entry)}
-                              className="flex items-center gap-2 w-full px-4 py-3 text-left text-sm text-ink hover:bg-ink/10 transition-colors"
+                              onClick={() => handleDeletePost(entry.id)}
+                              disabled={deleteLoading}
+                              className={`px-3 py-1 border border-ink text-ink text-meta font-medium rounded-lg ${deleteLoading ? 'opacity-60 cursor-not-allowed' : 'active:opacity-60'}`}
                             >
-                              <EditIcon /> Editar
+                              {deleteLoading ? 'Eliminando...' : 'Eliminar'}
                             </button>
-                            
-                            {/* Opción de privacidad */}
                             <button
-                              onClick={() => togglePostPrivacy(entry)}
-                              disabled={privacyLoading === entry.id}
-                              className={`flex items-center gap-2 w-full px-4 py-3 text-left text-sm ${
-                                privacyLoading === entry.id
-                                  ? 'opacity-50 cursor-not-allowed'
-                                  : 'text-ink hover:bg-ink/10'
-                              } transition-colors`}
+                              onClick={() => setDeleteConfirmation(null)}
+                              className="py-1 text-meta font-medium text-ink underline underline-offset-4 active:opacity-60"
                             >
-                              {entry.is_private ? <GlobeIcon /> : <LockIcon />}
-                              {privacyLoading === entry.id 
-                                ? 'Cambiando...' 
-                                : entry.is_private 
-                                  ? 'Hacer público' 
-                                  : 'Hacer privado'
-                              }
-                            </button>
-                            
-                            {/* Opción de eliminar */}
-                            <button
-                              onClick={() => setDeleteConfirmation(entry.id)}
-                              className="flex items-center gap-2 w-full px-4 py-3 text-left text-sm text-danger hover:bg-ink/10 transition-colors"
-                            >
-                              <DeleteIcon /> Eliminar
+                              Cancelar
                             </button>
                           </div>
                         </div>
-                      )}
-                      
-                      {/* Confirmación de eliminación */}
-                      {deleteConfirmation === entry.id && (
-                        <>
-                          <button type="button" aria-label="Cerrar" className="modal-overlay cursor-default" onClick={() => setDeleteConfirmation(null)} />
-                          <div className="fixed sm:absolute bottom-auto sm:bottom-full left-1/2 sm:left-0 -translate-x-1/2 sm:translate-x-0 top-1/2 sm:top-auto -translate-y-1/2 sm:translate-y-0 sm:mb-2 p-3 rounded-lg shadow-lg z-50 w-[90vw] max-w-xs sm:w-64 bg-white">
-                            <p className="text-xs text-ink mb-2">
-                              ¿Estás seguro de que quieres eliminar este post? Esta acción no se puede deshacer.
-                            </p>
-                            <div className="flex justify-between gap-2">
-                              <button
-                                onClick={() => handleDeletePost(entry.id)}
-                                disabled={deleteLoading}
-                                className={`px-2 py-1 bg-danger-solid text-white text-xs rounded-md ${deleteLoading ? 'opacity-50 cursor-not-allowed' : 'hover:bg-danger-solid'}`}
-                              >
-                                {deleteLoading ? 'Eliminando...' : 'Eliminar'}
-                              </button>
-                              <button
-                                onClick={() => setDeleteConfirmation(null)}
-                                className="px-2 py-1 bg-ink/20 text-ink text-xs rounded-md hover:bg-ink/30"
-                              >
-                                Cancelar
-                              </button>
-                            </div>
-                          </div>
-                        </>
-                      )}
-                    </div>
-                  )}
-                </div>
+                      </>
+                    )}
+                  </div>
+                )}
               </div>
-            </div>
+            </article>
           ))}
         </div>
       )}
       </>
       )}
 
-      {/* Reposts Tab */}
       {activeProfileTab === 'reposts' && (
         <>
           {repostsLoading ? (
             <div className="w-full text-center py-8 text-ink">
-              <p className="opacity-80">Cargando reposts...</p>
+              <p className="text-meta text-ink/60">Cargando reposts...</p>
             </div>
           ) : repostedEntries.length === 0 ? (
-            <div className="bg-white/10 p-6 text-center rounded-lg shadow-md transition-all duration-300">
-              <Repeat2 size={32} className="mx-auto mb-2 opacity-40" />
-              <p className="font-montserrat">
+            <div className="py-10 text-center">
+              <p>
                 {isOwnProfile ? 'No has reposteado nada aún.' : 'Este usuario no ha reposteado nada aún.'}
               </p>
-              <p className="text-sm mt-2 opacity-75">
+              <p className="text-meta text-ink/60 mt-2">
                 {isOwnProfile ? 'Los whispers que repostees aparecerán aquí.' : 'Los reposts aparecerán aquí.'}
               </p>
             </div>
           ) : (
-            <div className="space-y-4">
+            <div>
               {repostedEntries.map((entry) => (
-                <div
+                <article
                   key={`repost-${entry.id}`}
-                  className="bg-white/10 p-4 rounded-lg shadow-md transition-all duration-300"
+                  className="py-5 border-b border-ink/10"
                 >
-                  <div className="flex items-center gap-1.5 text-xs mb-2 text-ink/60">
-                    <Repeat2 size={12} />
-                    <span>
-                      {isOwnProfile ? 'Reposteaste' : `${userProfile?.name || 'Usuario'} reposteó`}
-                      {' · '}
-                      {new Date(entry.reposted_at).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })}
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between mb-3 border-b pb-2 border-opacity-20 border-current">
-                    <span className="font-bold text-sm">
-                      {entry.display_name}
-                      <span className="font-normal opacity-70 ml-1">
-                        {entry.display_id}
-                      </span>
-                    </span>
-                    <div className="flex items-center gap-2 text-xs">
-                      <span>
-                        {new Date(entry.fecha).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}
-                        {' '}
-                        {new Date(entry.fecha).toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit', year: '2-digit' })}
-                      </span>
-                      {entry.franja === 'DIA' ? <SunIcon /> : <MoonIcon />}
-                      {entry.mood && isMood(entry.mood) && (
-                        <span className="text-sm" title={entry.mood}>{getMoodEmoji(entry.mood)}</span>
-                      )}
-                    </div>
-                  </div>
-                  <p className="mb-2 text-reading font-reading break-words whitespace-pre-wrap overflow-hidden">{entry.mensaje}</p>
+                  <p className="text-meta text-ink/60 mb-1">
+                    {isOwnProfile ? 'Reposteaste' : `${userProfile?.name || 'Usuario'} reposteó`}
+                    {' · '}
+                    {new Date(entry.reposted_at).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })}
+                  </p>
+                  <p className="text-meta text-ink/60 mb-2 tabular-nums">
+                    {[
+                      `${entry.display_name} ${entry.display_id}`.trim(),
+                      new Date(entry.fecha).toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit', year: '2-digit' }),
+                      new Date(entry.fecha).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }),
+                      entry.franja === 'DIA' ? 'Día' : 'Noche',
+                      entry.mood && isMood(entry.mood) ? getMoodLabel(entry.mood) : null,
+                    ].filter(Boolean).join(' · ')}
+                  </p>
+                  <p className="mb-3 text-reading font-reading max-w-[65ch] break-words whitespace-pre-wrap overflow-hidden">{entry.mensaje}</p>
                   <div className="flex items-center gap-2">
                     <LikeButton
                       entryId={entry.id}
                       initialLikeCount={entry.likes_count}
                       isDay={isDay}
+                      showCount={SHOW_PUBLIC_COUNTS}
                     />
                     <RepostButton
                       entryId={entry.id}
                       isDay={isDay}
+                      showCount={SHOW_PUBLIC_COUNTS}
                     />
                   </div>
-                </div>
+                </article>
               ))}
             </div>
           )}
@@ -1234,12 +1022,4 @@ export default function Profile() {
       )}
     </div>
   );
-} 
-
-// Nuevo icono para el botón de descarga
-const DownloadIcon = () => (
-  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill={'rgb(var(--ink-rgb))'} viewBox="0 0 16 16">
-    <path d="M.5 9.9a.5.5 0 0 1 .5.5v2.5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-2.5a.5.5 0 0 1 1 0v2.5a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2v-2.5a.5.5 0 0 1 .5-.5z"/>
-    <path d="M7.646 11.854a.5.5 0 0 0 .708 0l3-3a.5.5 0 0 0-.708-.708L8.5 10.293V1.5a.5.5 0 0 0-1 0v8.793L5.354 8.146a.5.5 0 1 0-.708.708l3 3z"/>
-  </svg>
-); 
+}

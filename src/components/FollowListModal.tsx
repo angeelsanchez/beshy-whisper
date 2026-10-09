@@ -75,21 +75,21 @@ export default function FollowListModal({ isOpen, onClose, userId, type }: Reado
 
   return (
     <>
-      <div className="fixed inset-0 bg-black/50 z-40" aria-hidden="true" onClick={onClose} />
+      <div className="fixed inset-0 bg-ink/40 z-40" aria-hidden="true" onClick={onClose} />
       <div
         ref={modalRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="follow-modal-title"
-        className="fixed inset-x-4 top-1/2 -translate-y-1/2 max-w-md mx-auto max-h-[70vh] rounded-xl shadow-xl z-50 flex flex-col bg-canvas"
+        className="fixed inset-x-4 top-1/2 -translate-y-1/2 max-w-md mx-auto max-h-[70vh] rounded-xl shadow-sheet z-50 flex flex-col bg-field"
       >
         <div className="flex items-center justify-between p-4 border-b border-ink/10">
-          <h3 id="follow-modal-title" className="font-bold text-lg text-ink">
+          <h3 id="follow-modal-title" className="text-heading font-semibold text-ink">
             {type === 'followers' ? 'Seguidores' : 'Siguiendo'} ({total})
           </h3>
           <button
             onClick={onClose}
-            className="p-2 rounded-full transition-colors hover:bg-ink/10 text-ink"
+            className="p-2 rounded-full transition-opacity active:opacity-60 text-ink"
             aria-label="Cerrar"
           >
             <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor" viewBox="0 0 16 16">
@@ -100,21 +100,21 @@ export default function FollowListModal({ isOpen, onClose, userId, type }: Reado
 
         <div className="overflow-y-auto flex-1 p-4">
           {users.length === 0 && !loading && (
-            <p className="text-center text-sm opacity-70 py-8 text-ink">
-              {type === 'followers' ? 'No tiene seguidores aun' : 'No sigue a nadie aun'}
+            <p className="text-center text-sm text-ink/70 py-8">
+              {type === 'followers' ? 'No tiene seguidores aún' : 'No sigue a nadie aún'}
             </p>
           )}
 
-          <div className="space-y-3">
+          <div>
             {users.map(user => (
-              <div key={user.id} className="flex items-center justify-between p-3 rounded-lg bg-ink/5">
+              <div key={user.id} className="flex items-center justify-between py-3 border-b border-ink/10">
                 <Link
                   href={`/profile?user=${user.id}`}
                   onClick={onClose}
                   className="flex-1 min-w-0 text-ink"
                 >
                   <p className="font-medium text-sm truncate">{user.name || user.alias}</p>
-                  <p className="text-xs opacity-60 truncate">{user.bsy_id || user.alias}</p>
+                  <p className="text-meta text-ink/60 truncate">{user.bsy_id || user.alias}</p>
                 </Link>
                 <div className="ml-3 flex-shrink-0">
                   <FollowButton targetUserId={user.id} compact />
@@ -124,7 +124,7 @@ export default function FollowListModal({ isOpen, onClose, userId, type }: Reado
           </div>
 
           {loading && (
-            <div aria-live="polite" className="text-center py-4 text-sm opacity-70 text-ink">
+            <div aria-live="polite" className="text-center py-4 text-sm text-ink/70">
               Cargando...
             </div>
           )}
@@ -132,9 +132,9 @@ export default function FollowListModal({ isOpen, onClose, userId, type }: Reado
           {hasMore && !loading && (
             <button
               onClick={loadMore}
-              className="w-full mt-3 py-2 rounded-lg text-sm font-medium transition-colors bg-ink/10 text-ink hover:bg-ink/20"
+              className="w-full mt-3 py-2 text-sm font-medium transition-opacity active:opacity-60 text-ink underline underline-offset-4"
             >
-              Ver mas
+              Ver más
             </button>
           )}
         </div>

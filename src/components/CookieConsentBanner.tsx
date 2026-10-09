@@ -39,29 +39,29 @@ export default function CookieConsentBanner() {
         <div
           role="dialog"
           aria-label="Preferencias de cookies"
-          className="fixed bottom-0 inset-x-0 z-50 p-4 sm:p-5 bg-app-form-bg border-t border-app-divider shadow-2xl"
+          className="fixed inset-x-0 bottom-0 z-50 border-t border-ink/10 bg-canvas px-4 py-3 text-ink"
         >
-          <div className="max-w-4xl mx-auto flex flex-col sm:flex-row items-center gap-4">
-            <p className="text-sm opacity-90 flex-1">
+          <div className="mx-auto flex max-w-4xl flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
+            <p className="flex-1 text-meta text-ink/70">
               Usamos cookies esenciales para que la app funcione. Con tu permiso, usamos también
               analítica para entender qué funciones te resultan útiles.{' '}
-              <Link href="/legal/cookies" className="text-accent hover:underline">
+              <Link href="/legal/cookies" className="text-ink underline underline-offset-4">
                 Más información
               </Link>
               .
             </p>
-            <div className="flex gap-3 shrink-0">
+            <div className="flex shrink-0 gap-4">
               <button
                 type="button"
                 onClick={() => handleChoice('rejected')}
-                className="px-4 py-2 rounded-full text-sm font-semibold border border-app-divider hover:bg-app-bg"
+                className="py-2 text-meta font-medium text-ink/70 transition-opacity hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/40 active:opacity-60"
               >
                 Rechazar
               </button>
               <button
                 type="button"
                 onClick={() => handleChoice('accepted')}
-                className="px-4 py-2 rounded-full text-sm font-semibold bg-accent text-canvas"
+                className="py-2 text-meta font-semibold text-ink underline underline-offset-4 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/40 active:opacity-60"
               >
                 Aceptar
               </button>

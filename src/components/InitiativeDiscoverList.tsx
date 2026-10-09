@@ -9,7 +9,7 @@ interface InitiativeDiscoverListProps {
   readonly onJoin: (initiativeId: string) => void;
 }
 
-function DiscoverCard({
+function DiscoverItem({
   initiative,
   joining,
   onJoin,
@@ -18,54 +18,31 @@ function DiscoverCard({
   readonly joining: string | null;
   readonly onJoin: (id: string) => void;
 }): React.ReactElement {
-  const bgColor = 'bg-ink/5';
-  const textColor = 'text-ink';
-  const subtextColor = 'text-ink/50';
   const isJoining = joining === initiative.id;
   const isFull = initiative.max_participants !== null && initiative.participant_count >= initiative.max_participants;
+  const peopleLabel = initiative.participant_count === 1 ? 'persona' : 'personas';
 
   return (
-    <div className={`p-3 rounded-xl ${bgColor}`}>
-      <div className="flex items-start gap-3">
-        <span className="text-xl flex-shrink-0 mt-0.5" aria-hidden="true">
-          {initiative.icon ?? '\uD83C\uDFAF'}
-        </span>
-
-        <div className="flex-1 min-w-0">
-          <p className={`text-sm font-medium ${textColor}`}>{initiative.name}</p>
-          <p className={`text-xs mt-0.5 line-clamp-2 ${subtextColor}`}>
-            {initiative.description}
-          </p>
-          <div className={`flex items-center gap-3 mt-1.5 text-[10px] ${subtextColor}`}>
-            <span>{initiative.participant_count} {initiative.participant_count === 1 ? 'persona' : 'personas'}</span>
-            {initiative.tracking_type !== 'binary' && initiative.target_value !== null && initiative.unit && (
-              <span>{initiative.target_value} {initiative.unit}/día</span>
-            )}
-            {initiative.community_streak > 0 && (
-              <span>{'\uD83D\uDD25'} {initiative.community_streak} días</span>
-            )}
-          </div>
-        </div>
-
-        <button
-          onClick={() => onJoin(initiative.id)}
-          disabled={isJoining || isFull}
-          className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex-shrink-0 transition-all ${
-            isFull
-              ? 'opacity-40 cursor-not-allowed'
-              : isJoining
-                ? 'opacity-50 cursor-not-allowed'
-                : 'active:scale-95'
-          }`}
-          style={{
-            backgroundColor: isFull ? undefined : initiative.color,
-            color: isFull ? undefined : '#FFFFFF',
-          }}
-        >
-          {isFull ? 'Lleno' : isJoining ? 'Uniendo...' : 'Unirse'}
-        </button>
+    <li className="flex items-start gap-3 py-3 border-b border-ink/10">
+      <div className="flex-1 min-w-0">
+        <p className="text-sm font-medium text-ink">{initiative.name}</p>
+        <p className="text-sm mt-0.5 line-clamp-2 text-ink/70">{initiative.description}</p>
+        <p className="mt-1 text-meta tabular-nums text-ink/60">
+          {initiative.participant_count} {peopleLabel}
+          {initiative.tracking_type !== 'binary' && initiative.target_value !== null && initiative.unit &&
+            ` · ${initiative.target_value} ${initiative.unit}/día`}
+          {initiative.community_streak > 0 && ` · Racha: ${initiative.community_streak} días`}
+        </p>
       </div>
-    </div>
+
+      <button
+        onClick={() => onJoin(initiative.id)}
+        disabled={isJoining || isFull}
+        className="px-3 py-1.5 rounded-lg text-sm font-medium shrink-0 transition-opacity bg-ink text-canvas active:opacity-60 disabled:opacity-40 disabled:cursor-not-allowed"
+      >
+        {isFull ? 'Lleno' : isJoining ? 'Uniendo...' : 'Unirse'}
+      </button>
+    </li>
   );
 }
 
@@ -79,15 +56,15 @@ export default function InitiativeDiscoverList({
   }
 
   return (
-    <div className="space-y-2">
+    <ul>
       {initiatives.map(initiative => (
-        <DiscoverCard
+        <DiscoverItem
           key={initiative.id}
           initiative={initiative}
           joining={joining}
           onJoin={onJoin}
         />
       ))}
-    </div>
+    </ul>
   );
 }

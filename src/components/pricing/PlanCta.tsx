@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useSession } from 'next-auth/react';
+import { CircleAlert } from 'lucide-react';
 import { TRIAL_DAYS, type BillingInterval, type Plan } from '@/lib/pricing';
 import { logger } from '@/lib/logger';
 
@@ -22,9 +23,9 @@ const ERROR_MESSAGES: Record<number, string> = {
 };
 const GENERIC_ERROR = 'No se pudo abrir el pago. Inténtalo de nuevo.';
 
-const PRIMARY = 'bg-accent text-canvas shadow-lg';
-const SECONDARY = 'border-2 border-accent/50 hover:border-accent/40 hover:bg-accent/10';
-const BASE = 'block w-full text-center px-6 py-3 rounded-full font-semibold transition-transform hover:scale-105 disabled:opacity-60 disabled:hover:scale-100';
+const PRIMARY = 'bg-ink text-canvas hover:bg-ink-hover';
+const SECONDARY = 'border border-ink text-ink';
+const BASE = 'block w-full text-center px-6 py-3 rounded-full font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/40 active:opacity-60 disabled:opacity-40';
 
 async function redirectToBilling(endpoint: string, body?: object): Promise<number | null> {
   const res = await fetch(endpoint, {
@@ -79,7 +80,7 @@ export default function PlanCta({ plan, interval }: PlanCtaProps) {
   }
 
   if (session.user.isFounder) {
-    return <p className="text-center text-sm font-semibold text-accent">Eres fundador: Pro de por vida</p>;
+    return <p className="text-center text-meta font-semibold">Eres fundador: Pro de por vida</p>;
   }
 
   return (
@@ -90,11 +91,16 @@ export default function PlanCta({ plan, interval }: PlanCtaProps) {
       </button>
       {session.user.plan !== 'free' && (
         <button type="button" disabled={busy} onClick={() => run('/api/billing/portal')}
-          className="block w-full text-center text-sm underline opacity-70 hover:opacity-100">
+          className="block w-full text-center text-meta text-ink/70 underline underline-offset-4 hover:text-ink">
           Gestionar suscripción
         </button>
       )}
-      {error && <p role="alert" className="text-center text-sm text-danger">{error}</p>}
+      {error && (
+        <p role="alert" className="flex items-center justify-center gap-2 text-meta font-medium">
+          <CircleAlert size={18} strokeWidth={1.5} aria-hidden="true" />
+          {error}
+        </p>
+      )}
     </div>
   );
 }

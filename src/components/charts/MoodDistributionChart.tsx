@@ -3,12 +3,13 @@
 import {
   PieChart,
   Pie,
+  Cell,
   Tooltip,
   ResponsiveContainer,
   Legend,
 } from 'recharts';
 import type { MoodCount } from '@/hooks/useChartData';
-import { getMoodColor, getMoodEmoji, getMoodLabel } from '@/types/mood';
+import { getMoodLabel } from '@/types/mood';
 
 interface MoodDistributionChartProps {
   readonly data: readonly MoodCount[];
@@ -19,16 +20,20 @@ function legendFormatter(value: string, _entry: unknown, textColor: string) {
   return <span style={{ color: textColor }}>{value}</span>;
 }
 
-export default function MoodDistributionChart({ data, isDay }: MoodDistributionChartProps) {
+const SLICE_OPACITY_STEP = 0.15;
+const MIN_SLICE_OPACITY = 0.1;
+
+export default function MoodDistributionChart({ data }: MoodDistributionChartProps) {
   const textColor = 'rgb(var(--ink-rgb))';
-  const tooltipBg = isDay ? '#FFFFFF' : '#3A2723';
+  const tooltipBg = 'rgb(var(--field-rgb))';
+  const strokeColor = 'rgb(var(--ink-rgb))';
 
   if (data.length === 0) return null;
 
-  const chartData = data.map(item => ({
-    name: `${getMoodEmoji(item.mood)} ${getMoodLabel(item.mood)}`,
+  const chartData = data.map((item, index) => ({
+    name: getMoodLabel(item.mood),
     value: item.count,
-    fill: getMoodColor(item.mood),
+    fillOpacity: Math.max(MIN_SLICE_OPACITY, 1 - index * SLICE_OPACITY_STEP),
   }));
 
   return (
@@ -42,12 +47,17 @@ export default function MoodDistributionChart({ data, isDay }: MoodDistributionC
           outerRadius={70}
           paddingAngle={3}
           dataKey="value"
-          strokeWidth={0}
-        />
+          stroke={strokeColor}
+          strokeWidth={1}
+        >
+          {chartData.map(entry => (
+            <Cell key={entry.name} fill={strokeColor} fillOpacity={entry.fillOpacity} />
+          ))}
+        </Pie>
         <Tooltip
           contentStyle={{
             backgroundColor: tooltipBg,
-            border: 'none',
+            border: '1px solid rgb(var(--ink-rgb) / 0.1)',
             borderRadius: '8px',
             color: textColor,
             fontSize: 12,

@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useRef } from 'react';
+import { CircleAlert } from 'lucide-react';
 import { useFocusTrap } from '@/hooks/useFocusTrap';
 
 interface DownloadPDFModalProps {
@@ -126,28 +127,29 @@ export default function DownloadPDFModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center backdrop-blur-sm bg-black/30">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-ink/40">
       <div className="fixed inset-0" aria-hidden="true" onClick={onClose} />
       <div
         ref={modalRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="pdf-modal-title"
-        className="relative w-full max-w-md p-6 rounded-lg shadow-lg bg-canvas text-ink"
+        className="relative w-full max-w-md p-6 rounded-xl shadow-sheet bg-field text-ink"
       >
-        <h2 id="pdf-modal-title" className="text-xl font-bold mb-4">Descargar mis pensamientos</h2>
+        <h2 id="pdf-modal-title" className="text-heading font-semibold mb-4">Descargar mis pensamientos</h2>
 
         {error && (
-          <div role="alert" className="mb-4 p-3 bg-danger/10 text-danger rounded-lg">
-            <p>{error}</p>
-          </div>
+          <p role="alert" className="flex items-center gap-1.5 mb-4 font-medium">
+            <CircleAlert className="w-4 h-4 shrink-0" strokeWidth={1.5} />
+            {error}
+          </p>
         )}
 
         {isGenerating ? (
           <div className="text-center py-6">
             <div className="inline-block animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-current mb-4"></div>
             <p className="mb-2">{progressMessage}</p>
-            <p className="text-sm opacity-75">Se generará un PDF con {entries.length} whispers.</p>
+            <p className="text-sm text-ink/70">Se generará un PDF con {entries.length} whispers.</p>
           </div>
         ) : (
           <>
@@ -155,17 +157,17 @@ export default function DownloadPDFModal({
               Estás a punto de guardar una copia de todo lo que has escrito aquí. Nadie más verá este archivo: es solo para ti.
             </p>
 
-            <p className="text-sm opacity-75 mb-6">
+            <p className="text-sm text-ink/70 mb-6">
               Guárdalo en un lugar seguro.
             </p>
           </>
         )}
 
-        <div className="flex justify-end gap-4">
+        <div className="flex justify-end items-center gap-5 pt-4 border-t border-ink/10">
           <button
             onClick={onClose}
             disabled={isGenerating}
-            className="px-4 py-2 rounded-md transition-colors cursor-pointer bg-ink/10 hover:bg-ink/20 text-ink disabled:opacity-50 disabled:cursor-not-allowed"
+            className="py-2 text-sm font-medium underline underline-offset-4 transition-opacity cursor-pointer text-ink active:opacity-60 disabled:opacity-60 disabled:cursor-not-allowed"
             aria-label="Cancelar descarga"
           >
             Cancelar
@@ -174,7 +176,7 @@ export default function DownloadPDFModal({
           <button
             onClick={generatePDF}
             disabled={isGenerating}
-            className="px-4 py-2 rounded-md transition-all duration-200 cursor-pointer bg-ink text-canvas hover:bg-ink-hover disabled:opacity-50 disabled:cursor-not-allowed active:scale-95 shadow-sm hover:shadow-md"
+            className="px-4 py-2 rounded-lg transition-colors duration-200 cursor-pointer bg-ink text-canvas hover:bg-ink-hover disabled:opacity-60 disabled:cursor-not-allowed active:opacity-60"
             style={{ cursor: isGenerating ? 'wait' : 'pointer' }}
             aria-label="Descargar PDF con mis pensamientos"
           >

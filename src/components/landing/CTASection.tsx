@@ -2,45 +2,38 @@ import Link from 'next/link';
 
 export default function CTASection() {
   return (
-    <section
-      id="cta"
-      aria-labelledby="cta-title"
-      className="py-20 bg-app-form-bg text-app-text"
-    >
-      <div className="max-w-4xl mx-auto text-center px-4 sm:px-6 lg:px-8">
-        <h2 id="cta-title" className="text-4xl md:text-5xl font-bold mb-6">
-          ¿Listo para Transformar tu Vida?
+    <section id="cta" aria-labelledby="cta-title" className="bg-canvas py-16 text-ink">
+      <div className="mx-auto max-w-[65ch] px-6 text-center">
+        <h2 id="cta-title" className="text-heading font-semibold tracking-tight">
+          ¿Listo para empezar?
         </h2>
-        <p className="text-xl mb-6 opacity-80">
-          Únete a personas que ya están experimentando los beneficios del journaling diario
-        </p>
-        <p className="text-lg mb-8 opacity-70">
-          <span className="font-semibold">Compromiso:</span> unos minutos al día — la mayoría nota el
-          cambio de hábito entre las semanas 3 y 9, no en 21 días mágicos
+        <p className="mt-2 font-reading text-ink/70">
+          Unos minutos al día. La mayoría nota el cambio de hábito entre las semanas 3 y 9, no
+          en 21 días mágicos.
         </p>
 
-        <div className="flex flex-col items-center gap-4 mb-6">
+        <div className="mt-8 flex flex-col items-center gap-4">
           <Link
             href="/login"
-            className="w-full sm:w-auto px-10 py-4 bg-ink text-canvas font-semibold rounded-full text-lg shadow-lift hover:bg-ink-hover transform hover:scale-105 transition-all duration-300 btn-landing gradient-button text-center"
+            className="rounded-full bg-ink px-8 py-3 font-medium text-canvas transition-colors hover:bg-ink-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/40 active:opacity-60"
           >
-            Crear Cuenta Gratis
+            Crear cuenta gratis
           </Link>
-          <p className="text-sm opacity-70">
-            o{' '}
-            <Link href="/guest" className="underline hover:opacity-100 transition-opacity">
-              probar ahora como invitado
-            </Link>
-          </p>
+          <Link
+            href="/guest"
+            className="text-meta text-ink/70 underline underline-offset-4 transition-colors hover:text-ink"
+          >
+            Probar ahora como invitado
+          </Link>
         </div>
 
-        <div className="text-sm opacity-60 space-y-1">
-          <p>Sin tarjeta de crédito &middot; Lo esencial gratis para siempre &middot; Empieza en 30 segundos</p>
-          <p>Tus datos están seguros &middot; Cancelas cuando quieras</p>
-        </div>
-        <p className="text-sm mt-4">
-          <Link href="/precios" className="text-accent hover:underline">
-            Ver planes y precios →
+        <p className="mt-8 text-meta text-ink/60">
+          Sin tarjeta de crédito · Lo esencial gratis para siempre · Tus datos están seguros ·
+          Cancelas cuando quieras
+        </p>
+        <p className="mt-2 text-meta">
+          <Link href="/precios" className="text-ink/70 underline underline-offset-4 hover:text-ink">
+            Ver planes y precios
           </Link>
         </p>
       </div>

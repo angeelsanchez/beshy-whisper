@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useCallback, useRef, useEffect } from 'react';
+import { Send } from 'lucide-react';
 
 interface InitiativeChatInputProps {
   readonly sending: boolean;
@@ -55,14 +56,10 @@ export default function InitiativeChatInput({
           maxLength={500}
           rows={1}
           disabled={sending}
-          className={`w-full px-3 py-2 rounded-2xl text-sm resize-none outline-none transition-colors bg-ink/5 text-ink placeholder-ink/40 focus:bg-ink/10 ${sending ? 'opacity-50' : ''}`}
+          className={`w-full px-3 py-2 rounded-lg text-sm resize-none outline-none transition-colors bg-field border border-ink/10 text-ink placeholder-ink/60 focus:border-ink/30 ${sending ? 'opacity-50' : ''}`}
         />
         {value.length > 400 && (
-          <span className={`absolute right-2 bottom-1 text-[10px] ${
-            value.length > 480
-              ? 'text-danger'
-              : 'text-ink/40'
-          }`}>
+          <span className="absolute right-2 bottom-1 text-meta tabular-nums text-ink/60">
             {value.length}/500
           </span>
         )}
@@ -71,10 +68,10 @@ export default function InitiativeChatInput({
         onClick={handleSend}
         disabled={!canSend}
         aria-label="Enviar mensaje"
-        className={`shrink-0 w-9 h-9 flex items-center justify-center rounded-full transition-all ${
+        className={`shrink-0 w-9 h-9 flex items-center justify-center rounded-full transition-colors ${
           canSend
-            ? 'active:scale-95 bg-ink text-canvas'
-            : 'bg-ink/10 text-ink/30'
+            ? 'active:opacity-60 bg-ink text-canvas'
+            : 'bg-ink/10 text-ink/40'
         }`}
       >
         {sending ? (
@@ -82,9 +79,7 @@ export default function InitiativeChatInput({
             <circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeDasharray="31.4 31.4" />
           </svg>
         ) : (
-          <svg className="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
-            <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z" />
-          </svg>
+          <Send className="w-[18px] h-[18px]" strokeWidth={1.5} />
         )}
       </button>
     </div>

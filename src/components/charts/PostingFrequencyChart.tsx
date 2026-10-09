@@ -16,18 +16,18 @@ interface PostingFrequencyChartProps {
   readonly isDay: boolean;
 }
 
-export default function PostingFrequencyChart({ data, isDay }: PostingFrequencyChartProps) {
+export default function PostingFrequencyChart({ data }: PostingFrequencyChartProps) {
   const textColor = 'rgb(var(--ink-rgb))';
   const barColor = 'rgb(var(--ink-rgb))';
-  const gridColor = isDay ? 'rgba(74,46,27,0.1)' : 'rgba(245,240,225,0.1)';
-  const tooltipBg = isDay ? '#FFFFFF' : '#3A2723';
+  const gridColor = 'rgb(var(--ink-rgb) / 0.1)';
+  const tooltipBg = 'rgb(var(--field-rgb))';
 
   if (data.length === 0) return null;
 
   return (
     <ResponsiveContainer width="100%" height={200}>
       <BarChart data={[...data]} margin={{ top: 5, right: 5, left: -20, bottom: 5 }}>
-        <CartesianGrid strokeDasharray="3 3" stroke={gridColor} />
+        <CartesianGrid stroke={gridColor} />
         <XAxis
           dataKey="week"
           tick={{ fill: textColor, fontSize: 10 }}
@@ -44,12 +44,12 @@ export default function PostingFrequencyChart({ data, isDay }: PostingFrequencyC
         <Tooltip
           contentStyle={{
             backgroundColor: tooltipBg,
-            border: 'none',
+            border: '1px solid rgb(var(--ink-rgb) / 0.1)',
             borderRadius: '8px',
             color: textColor,
             fontSize: 12,
           }}
-          labelStyle={{ color: textColor, fontWeight: 'bold' }}
+          labelStyle={{ color: textColor, fontWeight: 500 }}
           formatter={(value: number | undefined) => [value ?? 0, 'Whispers']}
         />
         <Bar
@@ -57,7 +57,6 @@ export default function PostingFrequencyChart({ data, isDay }: PostingFrequencyC
           fill={barColor}
           radius={[4, 4, 0, 0]}
           maxBarSize={40}
-          opacity={0.8}
         />
       </BarChart>
     </ResponsiveContainer>

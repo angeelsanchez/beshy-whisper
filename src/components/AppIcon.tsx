@@ -14,7 +14,7 @@ export default function AppIcon({
   identifier,
   type = 'habit',
   className = 'w-5 h-5',
-  strokeWidth = 2,
+  strokeWidth = 1.5,
   color,
 }: AppIconProps): React.ReactElement {
   const IconComponent = resolveIcon(identifier, type);

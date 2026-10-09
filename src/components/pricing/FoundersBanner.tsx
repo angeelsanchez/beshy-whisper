@@ -9,11 +9,11 @@ export default function FoundersBanner() {
   const remaining = FOUNDERS_CAP - FOUNDERS_CLAIMED_PLACEHOLDER;
 
   return (
-    <div className="max-w-2xl mx-auto mb-14 p-5 rounded-2xl border border-accent/40 bg-accent/10 text-center">
+    <div className="mx-auto mb-12 max-w-2xl border-y border-ink/10 py-5 text-center">
       <p className="font-semibold">
-        🎉 Fundadores: quedan <span className="text-accent">{remaining} de {FOUNDERS_CAP}</span> plazas
+        Fundadores: quedan <span className="tabular-nums">{remaining} de {FOUNDERS_CAP}</span> plazas
       </p>
-      <p className="text-sm opacity-70 mt-1">
+      <p className="mt-1 text-meta text-ink/70">
         Los primeros {FOUNDERS_CAP} en activar su cuenta consiguen Pro gratis de por vida.
       </p>
     </div>

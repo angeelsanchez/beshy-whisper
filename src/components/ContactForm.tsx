@@ -1,87 +1,80 @@
 'use client';
 
 import { useState } from 'react';
-import { useTheme } from '@/context/ThemeContext';
+import { Check, CircleAlert, X } from 'lucide-react';
+import { logger } from '@/lib/logger';
 
 interface ContactFormProps {
-  isOpen: boolean;
-  onClose: () => void;
+  readonly isOpen: boolean;
+  readonly onClose: () => void;
 }
 
-export default function ContactForm({ isOpen, onClose }: ContactFormProps) {
-  const { colors } = useTheme();
-  const [formData, setFormData] = useState({
-    name: '',
-    email: '',
-    subject: 'Soporte BESHY',
-    message: ''
-  });
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [submitStatus, setSubmitStatus] = useState<'idle' | 'success' | 'error'>('idle');
+type SubmitStatus = 'idle' | 'success' | 'error';
 
-  const handleSubmit = async (e: React.FormEvent) => {
+const SIMULATED_SEND_MS = 1000;
+const CLOSE_AFTER_SUCCESS_MS = 2000;
+const INITIAL_FORM = { name: '', email: '', subject: 'Soporte BESHY', message: '' };
+
+const FIELD_CLASS =
+  'w-full rounded-lg border border-ink/10 bg-field px-4 py-3 text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/40';
+const LABEL_CLASS = 'mb-2 block text-meta font-medium';
+
+export default function ContactForm({ isOpen, onClose }: ContactFormProps) {
+  const [formData, setFormData] = useState(INITIAL_FORM);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitStatus, setSubmitStatus] = useState<SubmitStatus>('idle');
+
+  const handleSubmit = async (e: React.FormEvent): Promise<void> => {
     e.preventDefault();
     setIsSubmitting(true);
-    
+
     try {
-      // Simular envío del formulario
-      await new Promise(resolve => setTimeout(resolve, 1000));
-      
-      // Aquí podrías integrar con tu API de contacto
-      // Por ahora solo simulamos el éxito
+      await new Promise((resolve) => setTimeout(resolve, SIMULATED_SEND_MS));
       setSubmitStatus('success');
-      
-      // Resetear formulario después de 2 segundos
+
       setTimeout(() => {
-        setFormData({ name: '', email: '', subject: 'Soporte BESHY', message: '' });
+        setFormData(INITIAL_FORM);
         setSubmitStatus('idle');
         onClose();
-      }, 2000);
-      
-    } catch {
+      }, CLOSE_AFTER_SUCCESS_MS);
+    } catch (err) {
+      logger.error('Contact form failed', { detail: err instanceof Error ? err.message : String(err) });
       setSubmitStatus('error');
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>): void => {
     const { name, value } = e.target;
-    setFormData(prev => ({ ...prev, [name]: value }));
+    setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
-      <div 
-        className="relative w-full max-w-md rounded-2xl shadow-2xl transition-all duration-300 transform"
-        style={{
-          background: `linear-gradient(135deg, ${colors.background}, ${colors.formBg})`,
-          border: `2px solid ${colors.inputBorder}`
-        }}
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-canvas/80 p-4">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="contact-title"
+        className="relative max-h-[90vh] w-full max-w-md overflow-y-auto rounded-xl border border-ink/10 bg-canvas text-ink shadow-sheet"
       >
-        {/* Header */}
-        <div className="flex items-center justify-between p-6 border-b" style={{ borderColor: colors.divider }}>
-          <h2 className="text-2xl font-bold">Contactar Soporte</h2>
+        <div className="flex items-center justify-between border-b border-ink/10 p-5">
+          <h2 id="contact-title" className="text-heading font-semibold">Contactar soporte</h2>
           <button
+            type="button"
             onClick={onClose}
-            className="w-8 h-8 rounded-full flex items-center justify-center hover:bg-opacity-20 transition-all duration-200"
-            style={{ backgroundColor: colors.inputBg }}
+            aria-label="Cerrar"
+            className="rounded-lg p-1 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/40 active:opacity-60"
           >
-            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-            </svg>
+            <X size={20} strokeWidth={1.5} aria-hidden="true" />
           </button>
         </div>
 
-        {/* Form */}
-        <form onSubmit={handleSubmit} className="p-6 space-y-4">
-          {/* Name */}
+        <form onSubmit={handleSubmit} className="space-y-4 p-5">
           <div>
-            <label htmlFor="name" className="block text-sm font-medium mb-2">
-              Nombre *
-            </label>
+            <label htmlFor="name" className={LABEL_CLASS}>Nombre *</label>
             <input
               type="text"
               id="name"
@@ -89,21 +82,13 @@ export default function ContactForm({ isOpen, onClose }: ContactFormProps) {
               required
               value={formData.name}
               onChange={handleInputChange}
-              className="w-full px-4 py-3 rounded-xl transition-all duration-300 focus:ring-2 focus:ring-accent/40"
-              style={{
-                backgroundColor: colors.inputBg,
-                border: `1px solid ${colors.inputBorder}`,
-                color: colors.text
-              }}
+              className={FIELD_CLASS}
               placeholder="Tu nombre completo"
             />
           </div>
 
-          {/* Email */}
           <div>
-            <label htmlFor="email" className="block text-sm font-medium mb-2">
-              Email *
-            </label>
+            <label htmlFor="email" className={LABEL_CLASS}>Email *</label>
             <input
               type="email"
               id="email"
@@ -111,42 +96,26 @@ export default function ContactForm({ isOpen, onClose }: ContactFormProps) {
               required
               value={formData.email}
               onChange={handleInputChange}
-              className="w-full px-4 py-3 rounded-xl transition-all duration-300 focus:ring-2 focus:ring-accent/40"
-              style={{
-                backgroundColor: colors.inputBg,
-                border: `1px solid ${colors.inputBorder}`,
-                color: colors.text
-              }}
+              className={FIELD_CLASS}
               placeholder="tu@email.com"
             />
           </div>
 
-          {/* Subject */}
           <div>
-            <label htmlFor="subject" className="block text-sm font-medium mb-2">
-              Asunto
-            </label>
+            <label htmlFor="subject" className={LABEL_CLASS}>Asunto</label>
             <input
               type="text"
               id="subject"
               name="subject"
               value={formData.subject}
               onChange={handleInputChange}
-              className="w-full px-4 py-3 rounded-xl transition-all duration-300 focus:ring-2 focus:ring-accent/40"
-              style={{
-                backgroundColor: colors.inputBg,
-                border: `1px solid ${colors.inputBorder}`,
-                color: colors.text
-              }}
+              className={FIELD_CLASS}
               placeholder="Asunto de tu consulta"
             />
           </div>
 
-          {/* Message */}
           <div>
-            <label htmlFor="message" className="block text-sm font-medium mb-2">
-              Mensaje *
-            </label>
+            <label htmlFor="message" className={LABEL_CLASS}>Mensaje *</label>
             <textarea
               id="message"
               name="message"
@@ -154,64 +123,41 @@ export default function ContactForm({ isOpen, onClose }: ContactFormProps) {
               rows={4}
               value={formData.message}
               onChange={handleInputChange}
-              className="w-full px-4 py-3 rounded-xl resize-none transition-all duration-300 focus:ring-2 focus:ring-accent/40"
-              style={{
-                backgroundColor: colors.inputBg,
-                border: `1px solid ${colors.inputBorder}`,
-                color: colors.text
-              }}
+              className={`${FIELD_CLASS} resize-none`}
               placeholder="Describe tu consulta o problema..."
             />
           </div>
 
-          {/* Submit Button */}
           <button
             type="submit"
             disabled={isSubmitting}
-            className="w-full py-3 px-6 bg-accent text-canvas font-semibold rounded-xl hover:shadow-lg transform hover:scale-105 transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed btn-landing gradient-button"
+            className="w-full rounded-full bg-ink px-6 py-3 font-medium text-canvas transition-colors hover:bg-ink-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/40 active:opacity-60 disabled:opacity-40"
           >
-            {isSubmitting ? 'Enviando...' : 'Enviar Mensaje'}
+            {isSubmitting ? 'Enviando...' : 'Enviar mensaje'}
           </button>
         </form>
 
-        {/* Success/Error Messages */}
         {submitStatus === 'success' && (
-          <div className="p-6 text-center">
-            <div className="w-16 h-16 bg-success/10 rounded-full flex items-center justify-center mx-auto mb-4">
-              <svg className="w-8 h-8 text-success" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-              </svg>
-            </div>
-            <h3 className="text-xl font-semibold text-success mb-2">¡Mensaje Enviado!</h3>
-            <p className="text-success">Te responderemos en las próximas 24 horas.</p>
-          </div>
+          <p role="status" className="flex items-center gap-2 px-5 pb-5 font-medium">
+            <Check size={18} strokeWidth={1.5} aria-hidden="true" />
+            Mensaje enviado. Te responderemos en las próximas 24 horas.
+          </p>
         )}
 
         {submitStatus === 'error' && (
-          <div className="p-6 text-center">
-            <div className="w-16 h-16 bg-danger/10 rounded-full flex items-center justify-center mx-auto mb-4">
-              <svg className="w-8 h-8 text-danger" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-              </svg>
-            </div>
-            <h3 className="text-xl font-semibold text-danger mb-2">Error al Enviar</h3>
-            <p className="text-danger">Por favor, inténtalo de nuevo o contacta directamente a your@email.com</p>
-          </div>
+          <p role="alert" className="flex items-center gap-2 px-5 pb-5 font-medium">
+            <CircleAlert size={18} strokeWidth={1.5} aria-hidden="true" />
+            Error al enviar. Inténtalo de nuevo o escribe a your@email.com
+          </p>
         )}
 
-        {/* Footer */}
-        <div className="p-6 text-center border-t" style={{ borderColor: colors.divider }}>
-          <p className="text-sm opacity-70 mb-2">
-            También puedes contactarnos directamente:
-          </p>
-          <a
-            href="mailto:your@email.com"
-            className="text-accent hover:text-accent font-medium transition-colors duration-200"
-          >
+        <div className="border-t border-ink/10 p-5 text-center text-meta text-ink/70">
+          También puedes escribirnos directamente a{' '}
+          <a href="mailto:your@email.com" className="text-ink underline underline-offset-4">
             your@email.com
           </a>
         </div>
       </div>
     </div>
   );
-} 
+}

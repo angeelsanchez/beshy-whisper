@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useAuthSession } from '@/hooks/useAuthSession';
 import { useSession } from 'next-auth/react';
+import { Check, CircleAlert } from 'lucide-react';
 import { logger } from '@/lib/logger';
 
 interface NameUpdateFormProps {
@@ -170,19 +171,19 @@ export default function NameUpdateForm({
   }
 
   return (
-    <div className={`p-6 rounded-lg shadow-md transition-all duration-300 bg-canvas text-ink ${className}`}>
-      <h3 className="text-lg font-bold mb-4">Tu Identidad</h3>
+    <div className={`p-6 rounded-lg border border-ink/10 bg-canvas text-ink ${className}`}>
+      <h3 className="text-heading font-semibold mb-4">Tu identidad</h3>
       
       <div className="mb-6">
-        <p className="text-sm font-medium mb-1 opacity-80">BSY ID (Permanente)</p>
-        <p className="text-lg font-bold">{bsyId}</p>
+        <p className="text-sm font-medium mb-1 text-ink/70">BSY ID (Permanente)</p>
+        <p className="text-heading font-semibold tabular-nums">{bsyId}</p>
       </div>
       
       <form onSubmit={handleSubmit}>
         <div className="mb-6">
           <label htmlFor="name" className="block text-sm font-medium mb-2">
-            Nombre de Perfil {!canUpdate && !needsNameInput && (
-              <span className="font-normal text-xs opacity-70">
+            Nombre de perfil {!canUpdate && !needsNameInput && (
+              <span className="font-normal text-meta text-ink/60">
                 {daysRemaining === 0 
                   ? '(Disponible hoy)'
                   : daysRemaining === 1 
@@ -197,7 +198,7 @@ export default function NameUpdateForm({
             id="name"
             value={name}
             onChange={(e) => setName(e.target.value)}
-            className={`w-full px-4 py-3 border-2 rounded-lg focus:outline-none focus:ring-2 transition-colors duration-300 bg-field border-ink focus:ring-ink/30 text-ink ${!canUpdate && !needsNameInput ? 'opacity-50 cursor-not-allowed' : ''}`}
+            className={`w-full px-4 py-3 border border-ink/30 rounded-lg focus:outline-none focus:border-ink transition-colors duration-200 bg-field text-ink ${!canUpdate && !needsNameInput ? 'opacity-60 cursor-not-allowed' : ''}`}
             placeholder="Ingresa tu nombre de perfil"
             maxLength={50}
             disabled={!canUpdate && !needsNameInput}
@@ -205,7 +206,7 @@ export default function NameUpdateForm({
               fontSize: '16px', // Prevent zoom on iOS
             }}
           />
-          <p className="text-xs mt-2 opacity-70">
+          <p className="text-meta mt-2 text-ink/60 tabular-nums">
             {name.length}/50 caracteres
           </p>
         </div>
@@ -213,19 +214,19 @@ export default function NameUpdateForm({
         {(canUpdate || needsNameInput) && (
           <button
             type="submit"
-            className={`w-full py-3 px-6 font-medium rounded-lg transition-all duration-300 flex items-center justify-center gap-2 ${
+            className={`w-full py-3 px-6 font-medium rounded-lg transition-colors duration-200 flex items-center justify-center gap-2 ${
               loading
-                ? 'opacity-50 cursor-not-allowed' 
-                : 'hover:shadow-md active:scale-[0.98]'
+                ? 'opacity-60 cursor-not-allowed' 
+                : 'hover:bg-ink-hover active:opacity-60'
             } bg-ink text-canvas`}
             disabled={loading}
           >
-            {loading ? 'Actualizando...' : 'Actualizar Nombre'}
+            {loading ? 'Actualizando...' : 'Actualizar nombre'}
           </button>
         )}
         
         {!canUpdate && !needsNameInput && nextUpdateDate && (
-          <p className="text-sm opacity-70 mb-4">
+          <p className="text-sm text-ink/70 mb-4">
             {daysRemaining === 0 
               ? 'Podrás actualizar tu nombre hoy mismo'
               : daysRemaining === 1 
@@ -236,15 +237,17 @@ export default function NameUpdateForm({
         )}
         
         {error && (
-          <div className="mt-4 p-3 bg-danger/10 text-danger rounded-lg">
+          <p role="alert" className="mt-4 flex items-center gap-1.5 font-medium">
+            <CircleAlert className="w-4 h-4 shrink-0" strokeWidth={1.5} />
             {error}
-          </div>
+          </p>
         )}
         
         {success && (
-          <div className="mt-4 p-3 bg-success/10 text-success rounded-lg">
+          <p role="status" className="mt-4 flex items-center gap-1.5">
+            <Check className="w-4 h-4 shrink-0" strokeWidth={1.5} />
             {success}
-          </div>
+          </p>
         )}
       </form>
     </div>

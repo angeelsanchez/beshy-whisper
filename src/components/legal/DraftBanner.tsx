@@ -1,13 +1,13 @@
-import { AlertTriangle } from 'lucide-react';
+import { CircleAlert } from 'lucide-react';
 
 export default function DraftBanner() {
   return (
     <div
       role="alert"
-      className="flex items-start gap-3 p-4 mb-10 rounded-xl border border-accent/50 bg-accent/10"
+      className="mb-10 flex items-start gap-3 rounded-lg border border-ink p-4"
     >
-      <AlertTriangle className="w-5 h-5 mt-0.5 shrink-0 text-accent" strokeWidth={2} />
-      <p className="text-sm">
+      <CircleAlert size={18} strokeWidth={1.5} className="mt-0.5 shrink-0" aria-hidden="true" />
+      <p className="text-meta">
         <strong>Borrador — pendiente de revisión legal.</strong> Este texto describe la
         intención del servicio pero todavía no ha sido revisado por un gestor/abogado
         (ver Fase 1 de <code>docs/PLAN_MVP_MONETIZACION.md</code>). No tiene validez legal

@@ -16,13 +16,13 @@ export default function FollowButton({ targetUserId, compact = false }: FollowBu
     <button
       onClick={toggleFollow}
       disabled={toggling}
-      className={`font-medium rounded-full transition-all duration-300 ${
-        compact ? 'px-3 py-1 text-xs' : 'px-4 py-2 text-sm'
+      className={`font-medium rounded-full transition-colors duration-200 ${
+        compact ? 'px-3 py-1 text-meta' : 'px-4 py-2 text-sm'
       } ${
-        toggling ? 'opacity-60 cursor-not-allowed' : 'hover:opacity-90 active:scale-[0.97]'
+        toggling ? 'opacity-60 cursor-not-allowed' : 'active:opacity-60'
       } ${
         isFollowing
-          ? 'border bg-ink/10 text-ink border-ink/30'
+          ? 'border border-ink text-ink'
           : 'bg-ink text-canvas'
       }`}
       aria-label={isFollowing ? 'Dejar de seguir' : 'Seguir'}

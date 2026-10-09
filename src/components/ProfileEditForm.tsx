@@ -2,7 +2,7 @@
 
 import { useState, useRef, useCallback } from 'react';
 import { useSession } from 'next-auth/react';
-import { useTheme } from '@/context/ThemeContext';
+import { Camera, Check, CircleAlert } from 'lucide-react';
 import Avatar from './Avatar';
 import { compressAvatar } from '@/utils/image-compress';
 
@@ -21,7 +21,6 @@ export default function ProfileEditForm({
   userName,
   onUpdate,
 }: ProfileEditFormProps) {
-  const { isDay } = useTheme();
   const { update: updateSession } = useSession();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -159,18 +158,13 @@ export default function ProfileEditForm({
           className="relative group cursor-pointer"
           aria-label="Cambiar foto de perfil"
         >
-          <Avatar src={displayPhoto} name={userName} size="lg" />
-          <div className={`absolute inset-0 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity ${
-            isDay ? 'bg-[#4A2E1B]/50' : 'bg-[#F5F0E1]/30'
-          }`}>
-            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="white" viewBox="0 0 16 16">
-              <path d="M10.5 8.5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0z"/>
-              <path d="M2 4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-1.172a2 2 0 0 1-1.414-.586l-.828-.828A2 2 0 0 0 9.172 2H6.828a2 2 0 0 0-1.414.586l-.828.828A2 2 0 0 1 3.172 4H2zm.5 2a.5.5 0 1 1 0-1 .5.5 0 0 1 0 1zm9 2.5a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0z"/>
-            </svg>
+          <Avatar src={displayPhoto} name={userName} size="lg" keepColor />
+          <div className="absolute inset-0 rounded-full flex items-center justify-center bg-ink/50 text-canvas opacity-0 group-hover:opacity-100 transition-opacity">
+            <Camera className="w-5 h-5" strokeWidth={1.5} />
           </div>
           {uploading && (
-            <div className="absolute inset-0 rounded-full flex items-center justify-center bg-black/40">
-              <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+            <div className="absolute inset-0 rounded-full flex items-center justify-center bg-ink/50">
+              <div className="w-5 h-5 border-2 border-canvas border-t-transparent rounded-full animate-spin" />
             </div>
           )}
         </button>
@@ -188,7 +182,7 @@ export default function ProfileEditForm({
             type="button"
             onClick={() => fileInputRef.current?.click()}
             disabled={uploading}
-            className="text-sm font-medium text-ink hover:underline disabled:opacity-50"
+            className="text-sm font-medium text-ink underline underline-offset-4 active:opacity-60 disabled:opacity-60"
           >
             Cambiar foto
           </button>
@@ -197,7 +191,7 @@ export default function ProfileEditForm({
               type="button"
               onClick={handleDeletePhoto}
               disabled={uploading}
-              className="text-sm text-danger hover:underline disabled:opacity-50 text-left"
+              className="text-sm text-ink underline underline-offset-4 active:opacity-60 disabled:opacity-60 text-left"
             >
               Eliminar foto
             </button>
@@ -222,11 +216,11 @@ export default function ProfileEditForm({
           maxLength={BIO_MAX}
           rows={3}
           placeholder="Cuéntanos algo sobre ti..."
-          className="w-full rounded-lg px-3 py-2 text-sm resize-none border transition-colors placeholder-[#8A7B6C] border-ink/20 text-ink focus:border-ink/50 bg-field focus:outline-none"
+          className="w-full rounded-lg px-3 py-2 text-sm resize-none border transition-colors placeholder:text-ink/60 border-ink/20 text-ink focus:border-ink bg-field focus:outline-none"
         />
         <div className="flex items-center justify-between mt-1">
-          <span className={`text-xs ${
-            bio.length > BIO_MAX ? 'text-danger' : 'text-[#8A7B6C]'
+          <span className={`text-meta tabular-nums ${
+            bio.length > BIO_MAX ? 'text-ink font-medium' : 'text-ink/60'
           }`}>
             {bio.length}/{BIO_MAX}
           </span>
@@ -235,7 +229,7 @@ export default function ProfileEditForm({
               type="button"
               onClick={handleSaveBio}
               disabled={savingBio || bio.length > BIO_MAX}
-              className={`text-sm font-medium px-3 py-1 rounded-lg transition-colors disabled:opacity-50 bg-ink hover:bg-ink-hover ${isDay ? 'text-[#F5F0E1]' : 'text-[#4A2E1B]'}`}
+              className="text-sm font-medium px-3 py-1 rounded-lg transition-colors disabled:opacity-60 bg-ink text-canvas hover:bg-ink-hover active:opacity-60"
             >
               {savingBio ? 'Guardando...' : 'Guardar'}
             </button>
@@ -244,10 +238,16 @@ export default function ProfileEditForm({
       </div>
 
       {error && (
-        <p className="text-sm text-danger">{error}</p>
+        <p role="alert" className="flex items-center gap-1.5 text-sm font-medium text-ink">
+          <CircleAlert className="w-4 h-4 shrink-0" strokeWidth={1.5} />
+          {error}
+        </p>
       )}
       {success && (
-        <p className="text-sm text-success">{success}</p>
+        <p role="status" className="flex items-center gap-1.5 text-sm text-ink">
+          <Check className="w-4 h-4 shrink-0" strokeWidth={1.5} />
+          {success}
+        </p>
       )}
     </div>
   );

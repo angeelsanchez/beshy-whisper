@@ -2,9 +2,7 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
-import { MessageCircle } from 'lucide-react';
 import { useAuthSession } from '@/hooks/useAuthSession';
-import { useTheme } from '@/context/ThemeContext';
 import { useConversations } from '@/hooks/useConversations';
 import DmInbox from '@/components/DmInbox';
 import DmConversation from '@/components/DmConversation';
@@ -12,7 +10,6 @@ import type { ConversationListItem, ConversationParticipant } from '@/types/dm';
 
 export default function MessagesPage(): React.ReactElement {
   const { session, status } = useAuthSession();
-  const { isDay } = useTheme();
   const searchParams = useSearchParams();
   const router = useRouter();
 
@@ -22,7 +19,7 @@ export default function MessagesPage(): React.ReactElement {
   );
   const fetchedChatIdRef = useRef<string | null>(null);
 
-  const { conversations, loading, error, totalUnread, refresh } = useConversations(
+  const { conversations, loading, error, refresh } = useConversations(
     session?.user?.id
   );
 
@@ -90,8 +87,7 @@ export default function MessagesPage(): React.ReactElement {
       <div
         className="min-h-screen flex flex-col items-center justify-center gap-4 px-4 bg-canvas text-ink"
       >
-        <MessageCircle className="w-12 h-12 opacity-40" strokeWidth={1.5} />
-        <p className="text-center">Inicia sesion para ver tus mensajes</p>
+        <p className="text-center">Inicia sesión para ver tus mensajes</p>
       </div>
     );
   }
@@ -120,7 +116,6 @@ export default function MessagesPage(): React.ReactElement {
           userName={userName}
           userAlias={userAlias}
           userPhotoUrl={userPhotoUrl}
-          isDay={isDay}
           onBack={handleBack}
         />
       </div>
@@ -136,11 +131,6 @@ export default function MessagesPage(): React.ReactElement {
         style={{ paddingTop: 'env(safe-area-inset-top, 0px)' }}
       >
         <h1 className="text-title font-semibold">Mensajes</h1>
-        {totalUnread > 0 && (
-          <p className="text-sm text-ink/60">
-            {totalUnread} {totalUnread === 1 ? 'mensaje sin leer' : 'mensajes sin leer'}
-          </p>
-        )}
       </header>
 
       <DmInbox

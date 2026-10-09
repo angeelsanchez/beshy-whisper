@@ -16,19 +16,19 @@ interface ObjectivesRateChartProps {
   readonly isDay: boolean;
 }
 
-export default function ObjectivesRateChart({ data, isDay }: ObjectivesRateChartProps) {
+export default function ObjectivesRateChart({ data }: ObjectivesRateChartProps) {
   const textColor = 'rgb(var(--ink-rgb))';
   const areaColor = 'rgb(var(--ink-rgb))';
-  const gridColor = isDay ? 'rgba(74,46,27,0.1)' : 'rgba(245,240,225,0.1)';
-  const tooltipBg = isDay ? '#FFFFFF' : '#3A2723';
-  const areaFillColor = isDay ? 'rgba(74,46,27,0.15)' : 'rgba(245,240,225,0.15)';
+  const gridColor = 'rgb(var(--ink-rgb) / 0.1)';
+  const tooltipBg = 'rgb(var(--field-rgb))';
+  const areaFillColor = 'rgb(var(--ink-rgb) / 0.1)';
 
   if (data.length === 0) return null;
 
   return (
     <ResponsiveContainer width="100%" height={200}>
       <AreaChart data={[...data]} margin={{ top: 5, right: 5, left: -20, bottom: 5 }}>
-        <CartesianGrid strokeDasharray="3 3" stroke={gridColor} />
+        <CartesianGrid stroke={gridColor} />
         <XAxis
           dataKey="week"
           tick={{ fill: textColor, fontSize: 10 }}
@@ -46,12 +46,12 @@ export default function ObjectivesRateChart({ data, isDay }: ObjectivesRateChart
         <Tooltip
           contentStyle={{
             backgroundColor: tooltipBg,
-            border: 'none',
+            border: '1px solid rgb(var(--ink-rgb) / 0.1)',
             borderRadius: '8px',
             color: textColor,
             fontSize: 12,
           }}
-          labelStyle={{ color: textColor, fontWeight: 'bold' }}
+          labelStyle={{ color: textColor, fontWeight: 500 }}
           formatter={(value: number | undefined) => [`${value ?? 0}%`, 'Completados']}
         />
         <Area

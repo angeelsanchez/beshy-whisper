@@ -5,49 +5,44 @@ import { useMemo } from 'react';
 interface InitiativeProgressRingProps {
   readonly completedCount: number;
   readonly totalParticipants: number;
-  readonly color: string;
+  readonly color?: string;
   readonly icon?: string | null;
   readonly size?: number;
-  readonly isDay: boolean;
+  readonly isDay?: boolean;
 }
 
-function getProgressColor(rate: number, baseColor: string): string {
-  if (rate >= 100) return '#F59E0B';
-  if (rate >= 67) return baseColor;
-  if (rate >= 34) return `${baseColor}B3`;
-  return `${baseColor}66`;
+const STROKE_RATIO = 0.06;
+const HIGH_RATE = 67;
+const MID_RATE = 34;
+
+function getProgressOpacityClass(rate: number): string {
+  if (rate >= HIGH_RATE) return 'text-ink';
+  if (rate >= MID_RATE) return 'text-ink/70';
+  return 'text-ink/40';
 }
 
 export default function InitiativeProgressRing({
   completedCount,
   totalParticipants,
-  color,
-  icon,
   size = 160,
-  isDay,
 }: InitiativeProgressRingProps): React.ReactElement {
   const rate = totalParticipants > 0
     ? Math.round((completedCount / totalParticipants) * 100)
     : 0;
 
   const { radius, circumference, strokeDashoffset, strokeWidth } = useMemo(() => {
-    const sw = size * 0.06;
+    const sw = size * STROKE_RATIO;
     const r = (size - sw * 2) / 2;
     const c = 2 * Math.PI * r;
     const clampedRate = Math.min(Math.max(rate, 0), 100);
-    const offset = c * (1 - clampedRate / 100);
-    return { radius: r, circumference: c, strokeDashoffset: offset, strokeWidth: sw };
+    return { radius: r, circumference: c, strokeDashoffset: c * (1 - clampedRate / 100), strokeWidth: sw };
   }, [size, rate]);
 
-  const progressColor = getProgressColor(rate, color);
-  const isPerfect = rate >= 100 && totalParticipants > 0;
   const center = size / 2;
-  const trackColor = isDay ? 'rgba(74, 46, 27, 0.1)' : 'rgba(245, 240, 225, 0.1)';
-  const textColor = 'rgb(var(--ink-rgb))';
 
   return (
     <div
-      className={`relative flex items-center justify-center ${isPerfect ? 'animate-pulse' : ''}`}
+      className="relative flex items-center justify-center"
       style={{ width: size, height: size }}
       role="progressbar"
       aria-valuenow={rate}
@@ -66,7 +61,7 @@ export default function InitiativeProgressRing({
           cy={center}
           r={radius}
           fill="none"
-          stroke={trackColor}
+          className="stroke-ink/10"
           strokeWidth={strokeWidth}
         />
         <circle
@@ -74,29 +69,20 @@ export default function InitiativeProgressRing({
           cy={center}
           r={radius}
           fill="none"
-          stroke={progressColor}
+          stroke="currentColor"
+          className={`${getProgressOpacityClass(rate)} transition-[stroke-dashoffset] duration-200`}
           strokeWidth={strokeWidth}
           strokeDasharray={circumference}
           strokeDashoffset={strokeDashoffset}
           strokeLinecap="round"
-          className="transition-[stroke-dashoffset] duration-700 ease-out"
         />
       </svg>
 
-      <div className="flex flex-col items-center justify-center z-10 gap-0.5">
-        {icon && (
-          <span className="text-2xl" aria-hidden="true">{icon}</span>
-        )}
-        <span
-          className="font-bold tabular-nums"
-          style={{ color: textColor, fontSize: size * 0.15 }}
-        >
+      <div className="flex flex-col items-center justify-center z-10 gap-0.5 text-ink">
+        <span className="font-semibold tabular-nums" style={{ fontSize: size * 0.15 }}>
           {completedCount}/{totalParticipants}
         </span>
-        <span
-          className="font-medium tabular-nums"
-          style={{ color: `${textColor}80`, fontSize: size * 0.09 }}
-        >
+        <span className="tabular-nums text-ink/60" style={{ fontSize: size * 0.09 }}>
           {rate}%
         </span>
       </div>

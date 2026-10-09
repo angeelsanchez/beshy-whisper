@@ -44,7 +44,7 @@ export default function PricingTable() {
         <div
           role="group"
           aria-label="Periodo de facturación"
-          className="inline-flex rounded-full border border-app-divider bg-app-form-bg p-1"
+          className="inline-flex gap-6"
         >
           {(Object.keys(INTERVAL_LABELS) as BillingInterval[]).map((key) => (
             <button
@@ -52,10 +52,10 @@ export default function PricingTable() {
               type="button"
               onClick={() => setInterval(key)}
               aria-pressed={interval === key}
-              className={`px-4 sm:px-6 py-2 rounded-full text-sm font-semibold transition-colors ${
+              className={`border-b-2 py-2 text-meta font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/40 ${
                 interval === key
-                  ? 'bg-accent text-canvas shadow'
-                  : 'opacity-70 hover:opacity-100'
+                  ? 'border-ink text-ink'
+                  : 'border-transparent text-ink/70 hover:text-ink'
               }`}
             >
               {INTERVAL_LABELS[key]}
@@ -65,12 +65,12 @@ export default function PricingTable() {
       </div>
 
       {INTERVAL_DISCOUNT[interval] && (
-        <p className="text-center text-sm text-accent font-medium mb-8">
+        <p className="text-center text-meta text-ink/70 mb-8">
           {INTERVAL_DISCOUNT[interval]}
         </p>
       )}
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-stretch">
         {PLANS.map((plan) => {
           const isPro = plan.code === 'pro';
           const monthlyPrice = plan.price ? monthlyEquivalent(plan.price, interval) : null;
@@ -79,32 +79,26 @@ export default function PricingTable() {
           return (
             <div
               key={plan.code}
-              className={`relative flex flex-col p-8 rounded-2xl border transition-transform hover:-translate-y-1 ${
-                isPro
-                  ? 'border-accent/40 bg-app-form-bg shadow-2xl shadow-amber-500/10 md:scale-105'
-                  : 'border-app-divider bg-app-form-bg'
+              className={`flex flex-col rounded-lg p-6 ${
+                isPro ? 'border-2 border-ink' : 'border border-ink/10'
               }`}
             >
-              {isPro && (
-                <span className="absolute -top-3 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full text-xs font-bold bg-accent text-canvas">
-                  Más popular
-                </span>
-              )}
+              {isPro && <p className="mb-2 text-meta font-semibold">Recomendado</p>}
 
-              <h3 className="text-2xl font-bold mb-1">{plan.name}</h3>
-              <p className="text-sm opacity-70 mb-6">{plan.tagline}</p>
+              <h3 className="text-heading font-semibold mb-1">{plan.name}</h3>
+              <p className="text-meta text-ink/70 mb-6">{plan.tagline}</p>
 
               <div className="mb-6">
                 {monthlyPrice === null || totalPrice === null ? (
-                  <p className="text-4xl font-bold">0€</p>
+                  <p className="text-title font-semibold tabular-nums">0€</p>
                 ) : (
                   <>
-                    <p className="text-4xl font-bold">
+                    <p className="text-title font-semibold tabular-nums">
                       {formatPrice(monthlyPrice)}€
-                      <span className="text-base font-normal opacity-60">/mes</span>
+                      <span className="text-meta font-normal text-ink/60">/mes</span>
                     </p>
                     {interval !== 'monthly' && (
-                      <p className="text-sm opacity-60 mt-1">
+                      <p className="text-meta text-ink/60 mt-1 tabular-nums">
                         {formatPrice(totalPrice)}€ facturado cada {interval === 'annual' ? '12 meses' : '6 meses'}
                       </p>
                     )}
@@ -114,9 +108,9 @@ export default function PricingTable() {
 
               <ul className="flex-1 space-y-3 mb-8">
                 {plan.features.map((feature) => (
-                  <li key={feature} className="flex items-start gap-2 text-sm">
-                    <Check className="w-4 h-4 mt-0.5 shrink-0 text-accent" strokeWidth={2.5} />
-                    <span className="opacity-90">{feature}</span>
+                  <li key={feature} className="flex items-start gap-2 text-meta">
+                    <Check size={18} strokeWidth={1.5} className="shrink-0" aria-hidden="true" />
+                    <span>{feature}</span>
                   </li>
                 ))}
               </ul>
@@ -127,7 +121,7 @@ export default function PricingTable() {
         })}
       </div>
 
-      <p className="text-center text-sm opacity-60 mt-10">
+      <p className="text-center text-meta text-ink/60 mt-1 tabular-nums0">
         Prueba de {TRIAL_DAYS} días de Pro sin tarjeta de crédito. Al terminar, eliges tu plan o
         sigues en Base. Cancela cuando quieras desde tu perfil.
       </p>

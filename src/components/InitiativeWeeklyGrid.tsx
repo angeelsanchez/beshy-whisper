@@ -7,6 +7,9 @@ interface InitiativeWeeklyGridProps {
 }
 
 const DAY_LABELS = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
+const FULL_RATE = 100;
+const HIGH_RATE = 80;
+const MID_RATE = 50;
 
 function getDayLabel(dateStr: string): string {
   const d = new Date(dateStr + 'T12:00:00');
@@ -16,11 +19,11 @@ function getDayLabel(dateStr: string): string {
 }
 
 function getCircleColor(rate: number): string {
-  if (rate >= 100) return 'bg-accent';
-  if (rate >= 80) return 'bg-success/60';
-  if (rate >= 50) return 'bg-accent/50';
-  if (rate > 0) return 'bg-danger/30';
-  return '';
+  if (rate >= FULL_RATE) return 'bg-ink';
+  if (rate >= HIGH_RATE) return 'bg-ink/70';
+  if (rate >= MID_RATE) return 'bg-ink/40';
+  if (rate > 0) return 'bg-ink/20';
+  return 'bg-ink/5';
 }
 
 function isToday(dateStr: string): boolean {
@@ -33,34 +36,21 @@ export default function InitiativeWeeklyGrid({
   weekly,
 }: InitiativeWeeklyGridProps): React.ReactElement {
   const last7 = weekly.slice(-7);
-  const labelColor = 'text-ink/40';
-  const rateColor = 'text-ink/50';
-  const emptyBg = 'bg-ink/5';
-  const todayRing = 'ring-2 ring-ink/30';
 
   return (
     <div className="flex justify-between gap-1" role="group" aria-label="Progreso semanal">
-      {last7.map(day => {
-        const circleColor = getCircleColor(day.completion_rate);
-        const today = isToday(day.date);
-
-        return (
-          <div key={day.date} className="flex flex-col items-center gap-1 flex-1 min-w-0">
-            <span className={`text-[10px] font-medium ${labelColor}`}>
-              {getDayLabel(day.date)}
-            </span>
-            <div
-              className={`w-7 h-7 rounded-full flex items-center justify-center ${
-                circleColor || emptyBg
-              } ${today ? todayRing : ''}`}
-              aria-label={`${day.date}: ${day.completion_rate}%`}
-            />
-            <span className={`text-[9px] tabular-nums ${rateColor}`}>
-              {day.completion_rate}%
-            </span>
-          </div>
-        );
-      })}
+      {last7.map(day => (
+        <div key={day.date} className="flex flex-col items-center gap-1 flex-1 min-w-0">
+          <span className="text-meta text-ink/60">{getDayLabel(day.date)}</span>
+          <div
+            className={`w-7 h-7 rounded-full ${getCircleColor(day.completion_rate)} ${
+              isToday(day.date) ? 'ring-1 ring-ink ring-offset-2 ring-offset-canvas' : ''
+            }`}
+            aria-label={`${day.date}: ${day.completion_rate}%`}
+          />
+          <span className="text-meta tabular-nums text-ink/60">{day.completion_rate}%</span>
+        </div>
+      ))}
     </div>
   );
 }

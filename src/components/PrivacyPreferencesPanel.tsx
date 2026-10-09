@@ -3,6 +3,17 @@
 import { useState, useEffect } from 'react';
 import { logger } from '@/lib/logger';
 
+function RadioDot({ checked }: { readonly checked: boolean }): React.ReactElement {
+  return (
+    <span
+      aria-hidden="true"
+      className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full border border-ink"
+    >
+      {checked && <span className="h-2 w-2 rounded-full bg-ink" />}
+    </span>
+  );
+}
+
 export default function PrivacyPreferencesPanel(): React.ReactElement {
   const [defaultPostPrivacy, setDefaultPostPrivacy] = useState<'public' | 'private'>('public');
   const [loading, setLoading] = useState(true);
@@ -49,8 +60,8 @@ export default function PrivacyPreferencesPanel(): React.ReactElement {
   const textMuted = 'text-ink/60';
   const bgOption = (isSelected: boolean) =>
     isSelected
-      ? 'bg-ink/15 border-ink'
-      : 'bg-ink/5 border-ink/20';
+      ? 'border-ink'
+      : 'border-ink/20';
 
   if (loading) {
     return (
@@ -66,48 +77,44 @@ export default function PrivacyPreferencesPanel(): React.ReactElement {
         <h3 className={`text-sm font-semibold mb-2 ${text}`}>
           Privacidad de whispers
         </h3>
-        <p className={`text-xs mb-3 ${textMuted}`}>
+        <p className={`text-meta mb-3 ${textMuted}`}>
           Elige la privacidad por defecto para tus nuevos whispers
         </p>
 
-        <div className="space-y-2">
+        <div role="radiogroup" aria-label="Privacidad por defecto" className="space-y-2">
           <button
+            type="button"
+            role="radio"
+            aria-checked={defaultPostPrivacy === 'public'}
             onClick={() => handlePrivacyChange('public')}
             disabled={saving}
-            className={`w-full flex items-center gap-3 p-3 rounded-lg border-2 transition-all ${bgOption(
+            className={`w-full flex items-center gap-3 p-3 rounded-lg border transition-colors ${bgOption(
               defaultPostPrivacy === 'public'
-            )} ${saving ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
+            )} ${saving ? 'opacity-60 cursor-not-allowed' : 'cursor-pointer'}`}
           >
-            <input
-              type="radio"
-              checked={defaultPostPrivacy === 'public'}
-              disabled
-              className="w-4 h-4 cursor-pointer"
-            />
+            <RadioDot checked={defaultPostPrivacy === 'public'} />
             <div className="flex-1 text-left">
               <p className={`text-sm font-medium ${text}`}>Público</p>
-              <p className={`text-xs ${textMuted}`}>
+              <p className={`text-meta ${textMuted}`}>
                 Visible en el feed para otros usuarios
               </p>
             </div>
           </button>
 
           <button
+            type="button"
+            role="radio"
+            aria-checked={defaultPostPrivacy === 'private'}
             onClick={() => handlePrivacyChange('private')}
             disabled={saving}
-            className={`w-full flex items-center gap-3 p-3 rounded-lg border-2 transition-all ${bgOption(
+            className={`w-full flex items-center gap-3 p-3 rounded-lg border transition-colors ${bgOption(
               defaultPostPrivacy === 'private'
-            )} ${saving ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
+            )} ${saving ? 'opacity-60 cursor-not-allowed' : 'cursor-pointer'}`}
           >
-            <input
-              type="radio"
-              checked={defaultPostPrivacy === 'private'}
-              disabled
-              className="w-4 h-4 cursor-pointer"
-            />
+            <RadioDot checked={defaultPostPrivacy === 'private'} />
             <div className="flex-1 text-left">
               <p className={`text-sm font-medium ${text}`}>Privado</p>
-              <p className={`text-xs ${textMuted}`}>
+              <p className={`text-meta ${textMuted}`}>
                 Solo visible para ti
               </p>
             </div>
@@ -116,7 +123,7 @@ export default function PrivacyPreferencesPanel(): React.ReactElement {
       </div>
 
       {saving && (
-        <p className={`text-xs ${textMuted}`}>Actualizando...</p>
+        <p className={`text-meta ${textMuted}`}>Actualizando...</p>
       )}
     </div>
   );

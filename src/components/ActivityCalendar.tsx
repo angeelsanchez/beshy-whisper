@@ -16,20 +16,13 @@ interface ActivityCalendarProps {
   readonly showStreakGuidance?: boolean;
 }
 
-// Fire icon for streak
-const FireIcon = () => (
-  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill={'rgb(var(--ink-rgb))'} viewBox="0 0 16 16">
-    <path d="M8 16c3.314 0 6-2 6-5.5 0-1.5-.5-4-2.5-6 .25 1.5-1.25 2-1.25 2C11 4 9 .5 6 0c.357 2 .5 4-2 6-1.25 1-2 2.729-2 4.5C2 14 4.686 16 8 16Zm0-1c-1.657 0-3-1-3-2.75 0-.75.25-2 1.25-3C6.125 10 7 10.5 7 10.5c-.375-1.25.5-3.25 2-3.5-.179 1-.25 2 1 3 .625.5 1 1.364 1 2.25C11 14 9.657 15 8 15Z"/>
-  </svg>
-);
-
 export default function ActivityCalendar({ userId, showStreakGuidance = false }: ActivityCalendarProps) {
   const { days, streak, streakStatus, loading, streakStartDate } = useActivityData(userId);
   const [hoveredDay, setHoveredDay] = useState<string | null>(null);
 
   if (loading) {
     return (
-      <div className="p-4 rounded-lg transition-all duration-300 bg-field/60">
+      <div>
         <div className="animate-pulse">
           <div className="h-4 w-32 bg-ink/20 rounded mb-3"></div>
           <div className="overflow-hidden">
@@ -49,22 +42,10 @@ export default function ActivityCalendar({ userId, showStreakGuidance = false }:
   }
 
   const getIntensityClass = (count: number, hasDayPost: boolean, hasNightPost: boolean) => {
-    if (count === 0) {
-      return 'bg-ink/10';
-    }
-    
-    // Perfect day (both day and night posts)
-    if (hasDayPost && hasNightPost) {
-      return 'bg-ink';
-    }
-    
-    // Partial day (only one post)
-    if (count === 1) {
-      return 'bg-ink/60';
-    }
-    
-    // More than 2 posts (rare, but possible)
-    return 'bg-ink';
+    if (count === 0) return 'bg-ink/10';
+    if (hasDayPost && hasNightPost) return 'bg-ink';
+    if (count === 1) return 'bg-ink/30';
+    return 'bg-ink/60';
   };
 
   const formatDate = (dateStr: string) => {
@@ -142,12 +123,11 @@ export default function ActivityCalendar({ userId, showStreakGuidance = false }:
   
   
   return (
-    <div className="p-4 rounded-lg transition-all duration-300 border border-ink/10 bg-field/60">
+    <div>
       {/* Header */}
       <div className="flex justify-between items-center mb-3">
-        <h3 className="text-sm font-medium">Actividad del año</h3>
-        <div className="flex items-center gap-2 text-xs opacity-70">
-          <FireIcon />
+        <h3 className="text-meta font-medium">Actividad del año</h3>
+        <div className="text-meta text-ink/60 tabular-nums">
           <span>Racha: {streak} {streak === 1 ? 'día' : 'días'}</span>
         </div>
       </div>
@@ -155,12 +135,12 @@ export default function ActivityCalendar({ userId, showStreakGuidance = false }:
       {showStreakGuidance && (() => {
         const guidance = getStreakGuidance({ streak, status: streakStatus, startDate: streakStartDate, graceDates: [] });
         return guidance ? (
-          <p className="text-xs mb-3 opacity-80" data-testid="streak-guidance">{guidance}</p>
+          <p className="text-meta text-ink/70 mb-3" data-testid="streak-guidance">{guidance}</p>
         ) : null;
       })()}
 
       {/* Month labels */}
-      <div className="flex justify-between mb-2 text-xs opacity-60">
+      <div className="flex justify-between mb-2 text-meta text-ink/60">
         {monthLabels.map((monthLabel, i) => (
           <div key={i} className="text-left">
             {monthLabel.month}
@@ -176,7 +156,7 @@ export default function ActivityCalendar({ userId, showStreakGuidance = false }:
               {week.map((day) => (
                 <div
                   key={day.date}
-                  className={`aspect-square rounded-sm cursor-pointer transition-all duration-150 hover:scale-110 ${getIntensityClass(
+                  className={`aspect-square rounded-sm ${getIntensityClass(
                     day.count, 
                     day.hasDayPost, 
                     day.hasNightPost
@@ -193,7 +173,7 @@ export default function ActivityCalendar({ userId, showStreakGuidance = false }:
 
         {/* Tooltip */}
         {hoveredDay && (
-          <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-2 py-1 rounded text-xs whitespace-nowrap z-10 bg-ink text-canvas">
+          <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-2 py-1 rounded text-meta whitespace-nowrap z-10 bg-ink text-canvas">
             {(() => {
               const day = weeks.flat().find(d => d.date === hoveredDay);
               if (!day) return '';
@@ -205,7 +185,7 @@ export default function ActivityCalendar({ userId, showStreakGuidance = false }:
       </div>
 
       {/* Legend */}
-      <div className="flex items-center justify-between mt-3 text-xs opacity-60">
+      <div className="flex items-center justify-between mt-3 text-meta text-ink/60">
         <span>Menos</span>
         <div className="flex items-center gap-1">
           <div className="w-2 h-2 rounded-sm bg-ink/10" />

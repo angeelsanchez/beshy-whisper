@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
+import { CircleAlert } from 'lucide-react';
 import { useAuthSession } from '@/hooks/useAuthSession';
 import { useSession } from 'next-auth/react';
 import { useFocusTrap } from '@/hooks/useFocusTrap';
@@ -119,20 +120,20 @@ export default function NameInputModal({ onClose }: Readonly<NameInputModalProps
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div className="fixed inset-0 bg-black bg-opacity-50" aria-hidden="true" onClick={onClose} />
+      <div className="fixed inset-0 bg-ink/40" aria-hidden="true" onClick={onClose} />
       <div
         ref={modalRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="name-modal-title"
-        className="relative rounded-lg shadow-lg max-w-md w-full p-6 transition-all duration-300 bg-canvas text-ink"
+        className="relative rounded-xl shadow-sheet max-w-md w-full p-6 bg-field text-ink"
       >
-        <h2 id="name-modal-title" className="text-xl font-bold mb-6">Completa tu perfil</h2>
+        <h2 id="name-modal-title" className="text-heading font-semibold mb-6">Completa tu perfil</h2>
 
         <div className="mb-6">
-          <p className="text-sm font-medium mb-1 opacity-80">Tu identificador unico</p>
-          <p className="text-lg font-bold">{bsyId}</p>
-          <p className="text-xs opacity-70 mt-1">Este identificador es permanente y no se puede cambiar.</p>
+          <p className="text-sm font-medium mb-1 text-ink/70">Tu identificador único</p>
+          <p className="text-heading font-semibold tabular-nums">{bsyId}</p>
+          <p className="text-meta text-ink/60 mt-1">Este identificador es permanente y no se puede cambiar.</p>
         </div>
 
         <form onSubmit={handleSubmit}>
@@ -145,7 +146,7 @@ export default function NameInputModal({ onClose }: Readonly<NameInputModalProps
               id="modal-name"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className="w-full px-4 py-3 border-2 rounded-lg focus:outline-none focus:ring-2 transition-colors duration-300 bg-field border-ink focus:ring-ink/30 text-ink"
+              className="w-full px-4 py-3 border border-ink/30 rounded-lg focus:outline-none focus:border-ink transition-colors duration-200 bg-field text-ink"
               placeholder="Escribe tu nombre"
               maxLength={50}
               aria-required="true"
@@ -154,32 +155,33 @@ export default function NameInputModal({ onClose }: Readonly<NameInputModalProps
                 fontSize: '16px',
               }}
             />
-            <p className="text-xs mt-2 opacity-70">
+            <p className="text-meta mt-2 text-ink/60 tabular-nums">
               {name.length}/50 caracteres
             </p>
           </div>
 
           {error && (
-            <div id="name-modal-error" role="alert" className="mb-4 p-3 bg-danger/10 text-danger rounded-lg">
+            <p id="name-modal-error" role="alert" className="mb-4 flex items-center gap-1.5 font-medium">
+              <CircleAlert className="w-4 h-4 shrink-0" strokeWidth={1.5} />
               {error}
-            </div>
+            </p>
           )}
 
           <div className="flex flex-col sm:flex-row justify-end gap-3">
             <button
               type="button"
               onClick={onClose}
-              className="px-6 py-3 font-medium rounded-lg transition-all duration-300 bg-ink/10 text-ink hover:bg-ink/20"
+              className="px-6 py-3 font-medium underline underline-offset-4 transition-opacity active:opacity-60 text-ink disabled:opacity-60"
               disabled={loading}
             >
               Omitir
             </button>
             <button
               type="submit"
-              className={`px-6 py-3 font-medium rounded-lg transition-all duration-300 flex items-center justify-center gap-2 ${
+              className={`px-6 py-3 font-medium rounded-lg transition-colors duration-200 flex items-center justify-center gap-2 ${
                 loading
-                  ? 'opacity-50 cursor-not-allowed'
-                  : 'hover:shadow-md active:scale-[0.98]'
+                  ? 'opacity-60 cursor-not-allowed'
+                  : 'hover:bg-ink-hover active:opacity-60'
               } bg-ink text-canvas`}
               disabled={loading}
             >

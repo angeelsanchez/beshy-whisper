@@ -30,24 +30,24 @@ export default function AdminValidationPanel(): React.JSX.Element {
   }, []);
 
   if (loading) return <p className="text-sm text-ink/60">Cargando validación...</p>;
-  if (error) return <div className="p-3 bg-danger/10 text-danger rounded text-sm">{error}</div>;
-  if (!data) return <p className="text-sm text-ink/50">Sin datos.</p>;
+  if (error) return <p role="alert" className="text-sm font-medium text-ink">{error}</p>;
+  if (!data) return <p className="text-sm text-ink/60">Sin datos.</p>;
 
   const dauEntries = Object.entries(data.dauByFeature).sort(([, a], [, b]) => b - a);
 
   return (
     <div className="space-y-4">
       <div>
-        <h3 className="text-sm font-semibold text-ink/80 mb-2">
+        <h3 className="text-sm font-semibold text-ink mb-2">
           Usuarios activos por feature (últimos {data.windowDays} días)
         </h3>
         {dauEntries.length === 0 ? (
-          <p className="text-sm text-ink/50">Sin eventos todavía.</p>
+          <p className="text-sm text-ink/60">Sin eventos todavía.</p>
         ) : (
           <div className="space-y-1">
             {dauEntries.map(([name, count]) => (
-              <div key={name} className="flex items-center justify-between text-sm p-2 bg-ink/5 rounded">
-                <span className="text-ink/80">{name}</span>
+              <div key={name} className="flex items-center justify-between text-sm py-2 border-b border-ink/10">
+                <span className="text-ink">{name}</span>
                 <span className="font-semibold text-ink">{count}</span>
               </div>
             ))}
@@ -56,25 +56,25 @@ export default function AdminValidationPanel(): React.JSX.Element {
       </div>
 
       <div>
-        <h3 className="text-sm font-semibold text-ink/80 mb-2">Funnel activación → prueba → pago</h3>
+        <h3 className="text-sm font-semibold text-ink mb-2">Funnel activación → prueba → pago</h3>
         <div className="flex gap-3 flex-wrap">
-          <div className="p-3 bg-ink/5 rounded-lg text-sm text-ink/70">
+          <div className="py-1 text-sm text-ink/70">
             Activados: <span className="font-semibold text-ink">{data.funnel.activated}</span>
           </div>
-          <div className="p-3 bg-ink/5 rounded-lg text-sm text-ink/70">
+          <div className="py-1 text-sm text-ink/70">
             En prueba: <span className="font-semibold text-ink">{data.funnel.trialing}</span>
           </div>
-          <div className="p-3 bg-ink/5 rounded-lg text-sm text-ink/70">
+          <div className="py-1 text-sm text-ink/70">
             Pagando: <span className="font-semibold text-ink">{data.funnel.subscribed}</span>
           </div>
         </div>
       </div>
 
       <div>
-        <h3 className="text-sm font-semibold text-ink/80 mb-2">Mezcla de planes</h3>
+        <h3 className="text-sm font-semibold text-ink mb-2">Mezcla de planes</h3>
         <div className="flex gap-3 flex-wrap">
           {Object.entries(data.tierMix).map(([tier, count]) => (
-            <div key={tier} className="p-3 bg-ink/5 rounded-lg text-sm text-ink/70">
+            <div key={tier} className="py-1 text-sm text-ink/70">
               {tier}: <span className="font-semibold text-ink">{count}</span>
             </div>
           ))}

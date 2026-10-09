@@ -2,11 +2,12 @@
 
 import { useEffect, useState } from 'react';
 import { useSession } from 'next-auth/react';
+import { Check } from 'lucide-react';
 
 type CheckoutStatus = 'success' | 'cancelled' | null;
 
 const MESSAGES: Record<Exclude<CheckoutStatus, null>, string> = {
-  success: '¡Gracias! Tu suscripción se está activando; en unos segundos verás tu nuevo plan.',
+  success: 'Gracias. Tu suscripción se está activando; en unos segundos verás tu nuevo plan.',
   cancelled: 'Has cancelado el pago. No se te ha cobrado nada.',
 };
 
@@ -32,7 +33,8 @@ export default function CheckoutStatusBanner() {
   if (!checkoutStatus) return null;
 
   return (
-    <p role="status" className="mb-8 rounded-xl border border-accent/40 bg-accent/10 p-4 text-center text-sm">
+    <p role="status" className="mb-8 flex items-center justify-center gap-2 border-y border-ink/10 py-4 text-center text-meta font-medium">
+      {checkoutStatus === 'success' && <Check size={18} strokeWidth={1.5} aria-hidden="true" />}
       {MESSAGES[checkoutStatus]}
     </p>
   );

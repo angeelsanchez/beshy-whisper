@@ -6,7 +6,7 @@ import type { DirectMessage } from '@/types/dm';
 interface DmMessageProps {
   readonly message: DirectMessage;
   readonly isOwnMessage: boolean;
-  readonly isDay: boolean;
+  readonly isDay?: boolean;
   readonly showHeader: boolean;
 }
 
@@ -26,7 +26,6 @@ function formatTime(dateStr: string): string {
 export default function DmMessage({
   message,
   isOwnMessage,
-  isDay,
   showHeader,
 }: DmMessageProps): React.ReactElement {
   const displayName = message.sender_name ?? message.sender_alias ?? 'Usuario';
@@ -37,17 +36,11 @@ export default function DmMessage({
       <div className={`flex justify-end ${showHeader ? 'mt-3' : 'mt-0.5'}`}>
         <div className="max-w-[80%] w-fit">
           <div
-            className={`px-3 py-2 rounded-2xl rounded-br-md ${
-              isDay
-                ? 'bg-[#4A2E1B] text-[#F5F0E1]'
-                : 'bg-[#F5F0E1]/20 text-[#F5F0E1]'
-            } ${isTemp ? 'opacity-60' : ''}`}
+            className={`px-3 py-2 rounded-xl bg-ink text-canvas ${isTemp ? 'opacity-60' : ''}`}
           >
             <p className="text-sm whitespace-pre-wrap break-words">{message.content}</p>
           </div>
-          <p
-            className="text-[10px] text-right mt-0.5 text-ink/40"
-          >
+          <p className="text-meta tabular-nums text-right mt-0.5 text-ink/60">
             {formatTime(message.created_at)}
           </p>
         </div>
@@ -68,20 +61,14 @@ export default function DmMessage({
       </div>
       <div className="max-w-[80%]">
         {showHeader && (
-          <p
-            className="text-xs font-medium mb-0.5 text-ink/70"
-          >
+          <p className="text-meta font-medium mb-0.5 text-ink/70">
             {displayName}
           </p>
         )}
-        <div
-          className="w-fit px-3 py-2 rounded-2xl rounded-bl-md bg-ink/10 text-ink"
-        >
+        <div className="w-fit px-3 py-2 rounded-xl bg-ink/5 text-ink">
           <p className="text-sm whitespace-pre-wrap break-words">{message.content}</p>
         </div>
-        <p
-          className="text-[10px] mt-0.5 text-ink/40"
-        >
+        <p className="text-meta tabular-nums mt-0.5 text-ink/60">
           {formatTime(message.created_at)}
         </p>
       </div>

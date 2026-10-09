@@ -2,9 +2,9 @@
 
 import { useParams, useRouter } from 'next/navigation';
 import { useState, useCallback } from 'react';
+import { ArrowLeft, Check } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import { useAuthSession } from '@/hooks/useAuthSession';
-import { useTheme } from '@/context/ThemeContext';
 import { useInitiativeDetail } from '@/hooks/useInitiativeDetail';
 import { useInitiativeCheckin } from '@/hooks/useInitiativeCheckin';
 import { useInitiatives } from '@/hooks/useInitiatives';
@@ -31,9 +31,10 @@ function getTrackingLabel(type: string, targetValue: number | null, unit: string
   return type;
 }
 
-function getTabClass(isActive: boolean, isDay: boolean, subtextColor: string): string {
-  if (!isActive) return subtextColor;
-  return 'bg-ink text-canvas';
+const TOAST_DURATION_MS = 3000;
+
+function getTabClass(isActive: boolean): string {
+  return isActive ? 'border-ink text-ink' : 'border-transparent text-ink/60';
 }
 
 interface InitiativeDetailsProps {
@@ -48,11 +49,7 @@ interface InitiativeDetailsProps {
   readonly checking: boolean;
   readonly joiningFromDetail: boolean;
   readonly leaving: boolean;
-  readonly isDay: boolean;
-  readonly textColor: string;
-  readonly subtextColor: string;
   readonly dividerColor: string;
-  readonly sectionBg: string;
   readonly onCheckin: (value?: number) => void;
   readonly onJoin: () => void;
   readonly onLeave: () => void;
@@ -70,11 +67,7 @@ function InitiativeDetails({
   checking,
   joiningFromDetail,
   leaving,
-  isDay,
-  textColor,
-  subtextColor,
   dividerColor,
-  sectionBg,
   onCheckin,
   onJoin,
   onLeave,
@@ -85,10 +78,7 @@ function InitiativeDetails({
         <InitiativeProgressRing
           completedCount={todayProgress?.completed_count ?? 0}
           totalParticipants={todayProgress?.total_participants ?? Math.max(initiative.participant_count, 1)}
-          color={initiative.color}
-          icon={initiative.icon}
           size={160}
-          isDay={isDay}
         />
       </div>
 
@@ -101,7 +91,6 @@ function InitiativeDetails({
           currentValue={userTodayValue}
           isCheckedIn={userCheckedInToday}
           checking={checking}
-          color={initiative.color}
           onCheckin={onCheckin}
         />
       )}
@@ -110,24 +99,23 @@ function InitiativeDetails({
         <button
           onClick={onJoin}
           disabled={joiningFromDetail}
-          className={`w-full py-3 rounded-xl font-semibold text-sm text-white transition-all ${
-            joiningFromDetail ? 'opacity-50 cursor-not-allowed' : 'active:scale-[0.98]'
+          className={`w-full py-3 rounded-lg font-semibold text-sm bg-ink text-canvas transition-opacity ${
+            joiningFromDetail ? 'opacity-50 cursor-not-allowed' : 'active:opacity-60'
           }`}
-          style={{ backgroundColor: initiative.color }}
         >
           {joiningFromDetail ? 'Uniéndose...' : 'Unirse a esta iniciativa'}
         </button>
       )}
 
       {isExpired && (
-        <div className={`text-center py-3 rounded-xl text-sm font-medium ${sectionBg} ${subtextColor}`}>
+        <div className="text-center py-3 text-sm text-ink/70">
           Esta iniciativa ha finalizado
         </div>
       )}
 
       {progress && progress.weekly.length > 0 && (
         <section>
-          <h2 className={`text-sm font-semibold mb-2 ${subtextColor}`}>
+          <h2 className="text-heading font-semibold mb-2 text-ink">
             Última semana
           </h2>
           <InitiativeWeeklyGrid weekly={progress.weekly} />
@@ -140,7 +128,7 @@ function InitiativeDetails({
 
       {participants.length > 0 && (
         <section>
-          <h2 className={`text-sm font-semibold mb-2 ${subtextColor}`}>
+          <h2 className="text-heading font-semibold mb-2 text-ink">
             Participantes ({participants.length})
           </h2>
           <InitiativeParticipantList
@@ -150,11 +138,11 @@ function InitiativeDetails({
       )}
 
       <div className={`border-t pt-4 space-y-2 ${dividerColor}`}>
-        <h2 className={`text-sm font-semibold ${subtextColor}`}>
+        <h2 className="text-heading font-semibold text-ink">
           Información
         </h2>
-        <p className={`text-sm ${textColor}`}>{initiative.description}</p>
-        <div className={`grid grid-cols-2 gap-2 text-xs ${subtextColor}`}>
+        <p className="text-sm text-ink">{initiative.description}</p>
+        <div className="grid grid-cols-2 gap-2 text-meta text-ink/70">
           <div>
             <span className="font-medium">Inicio:</span> {formatDate(initiative.start_date)}
           </div>
@@ -183,9 +171,9 @@ function InitiativeDetails({
         <button
           onClick={onLeave}
           disabled={leaving}
-          className={`w-full py-2.5 rounded-xl text-xs font-medium text-danger/70 transition-all ${
-            leaving ? 'opacity-50 cursor-not-allowed' : 'active:scale-[0.98]'
-          } ${sectionBg}`}
+          className={`w-full py-2.5 rounded-lg text-sm font-medium border border-ink text-ink transition-opacity ${
+            leaving ? 'opacity-50 cursor-not-allowed' : 'active:opacity-60'
+          }`}
         >
           {leaving ? 'Saliendo...' : 'Salir de esta iniciativa'}
         </button>
@@ -198,7 +186,6 @@ export default function InitiativeDetailPage(): React.ReactElement | null {
   const params = useParams();
   const router = useRouter();
   const { session, isLoading: authLoading } = useAuthSession();
-  const { isDay } = useTheme();
 
   const initiativeId = typeof params?.id === 'string' ? params.id : null;
   const {
@@ -220,16 +207,12 @@ export default function InitiativeDetailPage(): React.ReactElement | null {
   const [leaving, setLeaving] = useState(false);
   const [joiningFromDetail, setJoiningFromDetail] = useState(false);
 
-  const bgColor = 'bg-canvas';
-  const textColor = 'text-ink';
-  const subtextColor = 'text-ink/50';
   const dividerColor = 'border-ink/10';
-  const sectionBg = 'bg-ink/5';
 
   const showToastMsg = useCallback((message: string) => {
     setToastMessage(message);
     setShowToast(true);
-    setTimeout(() => setShowToast(false), 3000);
+    setTimeout(() => setShowToast(false), TOAST_DURATION_MS);
   }, []);
 
   const handleCheckin = useCallback(async (value?: number) => {
@@ -239,7 +222,7 @@ export default function InitiativeDetailPage(): React.ReactElement | null {
       if (result.milestone) {
         showToastMsg(result.milestone.message);
       } else if (result.community_progress.is_perfect_day) {
-        showToastMsg('Día perfecto! Todos completaron hoy');
+        showToastMsg('¡Día perfecto! Todos completaron hoy');
       }
       refetch();
     }
@@ -268,8 +251,8 @@ export default function InitiativeDetailPage(): React.ReactElement | null {
 
   if (authLoading || loading) {
     return (
-      <div className={`min-h-screen flex items-center justify-center ${bgColor}`}>
-        <p className={`text-sm ${subtextColor}`}>Cargando...</p>
+      <div className="min-h-screen flex items-center justify-center bg-canvas">
+        <p className="text-sm text-ink/60">Cargando...</p>
       </div>
     );
   }
@@ -281,11 +264,11 @@ export default function InitiativeDetailPage(): React.ReactElement | null {
 
   if (!initiative) {
     return (
-      <div className={`min-h-screen flex flex-col items-center justify-center gap-4 ${bgColor}`}>
-        <p className={`text-sm ${textColor}`}>Iniciativa no encontrada</p>
+      <div className="min-h-screen flex flex-col items-center justify-center gap-4 bg-canvas">
+        <p className="text-sm text-ink">Iniciativa no encontrada</p>
         <button
           onClick={() => router.push('/habits')}
-          className={`text-sm underline ${subtextColor}`}
+          className="text-sm underline text-ink/70"
         >
           Volver
         </button>
@@ -298,7 +281,7 @@ export default function InitiativeDetailPage(): React.ReactElement | null {
   const isChatActive = activeTab === 'chat' && isJoined;
 
   return (
-    <div className={`${bgColor} ${
+    <div className={`bg-canvas text-ink ${
       isChatActive
         ? 'chat-fullscreen flex flex-col overflow-hidden'
         : 'lg:pl-20 min-h-screen pb-24 lg:pb-8'
@@ -309,34 +292,27 @@ export default function InitiativeDetailPage(): React.ReactElement | null {
         <div className="flex items-center gap-3">
           <button
             onClick={() => router.push('/habits')}
-            className={`w-8 h-8 rounded-lg flex items-center justify-center ${sectionBg}`}
+            className="w-8 h-8 flex items-center justify-center text-ink transition-opacity active:opacity-60"
             aria-label="Volver"
           >
-            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16" className={textColor}>
-              <path fillRule="evenodd" d="M11.354 1.646a.5.5 0 0 1 0 .708L5.707 8l5.647 5.646a.5.5 0 0 1-.708.708l-6-6a.5.5 0 0 1 0-.708l6-6a.5.5 0 0 1 .708 0z"/>
-            </svg>
+            <ArrowLeft className="w-5 h-5" strokeWidth={1.5} />
           </button>
-          <div className="flex items-center gap-2 flex-1 min-w-0">
-            {initiative.icon && (
-              <span className="text-xl flex-shrink-0">{initiative.icon}</span>
-            )}
-            <h1 className={`text-lg font-bold truncate ${textColor}`}>
-              {initiative.name}
-            </h1>
-          </div>
+          <h1 className="text-title font-semibold truncate flex-1 min-w-0">
+            {initiative.name}
+          </h1>
         </div>
 
         {isJoined && (
-          <div className={`flex gap-1 rounded-xl p-1 ${sectionBg}`}>
+          <div className="flex border-b border-ink/10">
             <button
               onClick={() => setActiveTab('details')}
-              className={`flex-1 py-2 rounded-lg text-sm font-medium transition-colors ${getTabClass(activeTab === 'details', isDay, subtextColor)}`}
+              className={`flex-1 py-2 -mb-px border-b-2 text-sm font-medium transition-colors ${getTabClass(activeTab === 'details')}`}
             >
               Detalles
             </button>
             <button
               onClick={() => setActiveTab('chat')}
-              className={`flex-1 py-2 rounded-lg text-sm font-medium transition-colors ${getTabClass(activeTab === 'chat', isDay, subtextColor)}`}
+              className={`flex-1 py-2 -mb-px border-b-2 text-sm font-medium transition-colors ${getTabClass(activeTab === 'chat')}`}
             >
               Chat
             </button>
@@ -356,11 +332,7 @@ export default function InitiativeDetailPage(): React.ReactElement | null {
             checking={checking}
             joiningFromDetail={joiningFromDetail}
             leaving={leaving}
-            isDay={isDay}
-            textColor={textColor}
-            subtextColor={subtextColor}
             dividerColor={dividerColor}
-            sectionBg={sectionBg}
             onCheckin={handleCheckin}
             onJoin={handleJoinFromDetail}
             onLeave={handleLeave}
@@ -375,16 +347,17 @@ export default function InitiativeDetailPage(): React.ReactElement | null {
             userAlias={session.user.alias ?? null}
             userPhotoUrl={session.user.profile_photo_url ?? null}
             participants={participants}
-            isDay={isDay}
           />
         )}
       </div>
 
       {showToast && (
         <div
+          role="status"
           style={{ top: 'calc(env(safe-area-inset-top, 0px) + 1rem)' }}
-          className="fixed left-1/2 transform -translate-x-1/2 bg-[#4A2E1B] text-[#F5F0E1] px-6 py-3 rounded-lg shadow-lg opacity-90 z-[70]"
+          className="fixed left-1/2 -translate-x-1/2 flex items-center gap-2 bg-ink text-canvas px-4 py-3 rounded-lg text-sm z-[70]"
         >
+          <Check className="w-[18px] h-[18px] shrink-0" strokeWidth={1.5} />
           {toastMessage}
         </div>
       )}

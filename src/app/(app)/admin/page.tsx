@@ -53,7 +53,7 @@ export default function AdminPage() {
     name: '',
     description: '',
     icon: '',
-    color: '#4A2E1B',
+    color: '#141414',
     category: '' as string,
     trackingType: 'binary' as string,
     targetValue: '',
@@ -260,7 +260,7 @@ export default function AdminPage() {
       }
 
       setNewInitiative({
-        name: '', description: '', icon: '', color: '#4A2E1B',
+        name: '', description: '', icon: '', color: '#141414',
         category: '', trackingType: 'binary', targetValue: '', unit: '',
         startDate: '', endDate: '', maxParticipants: '', reminderTime: '',
       });
@@ -318,23 +318,23 @@ export default function AdminPage() {
 
   return (
     <div className="w-full max-w-[800px] mx-auto px-4 py-6">
-      <h1 className="text-xl font-bold font-montserrat mb-4">Admin</h1>
+      <h1 className="text-title font-semibold mb-4">Admin</h1>
 
       {/* Tabs */}
-      <div className="flex gap-1 mb-5 bg-ink/5 rounded-lg p-1">
+      <div className="flex gap-5 mb-5 border-b border-ink/10 overflow-x-auto">
         {tabs.map(tab => (
           <button
             key={tab.key}
             onClick={() => setActiveTab(tab.key)}
-            className={`flex-1 py-2 px-2 rounded-md text-sm font-medium transition-colors ${
+            className={`py-2 text-sm whitespace-nowrap border-b-2 -mb-px transition-colors ${
               activeTab === tab.key
-                ? 'bg-white text-ink shadow-sm'
-                : 'text-ink/60 hover:text-ink/80'
+                ? 'border-ink text-ink font-medium'
+                : 'border-transparent text-ink/60'
             }`}
           >
             {tab.label}
             {tab.count !== undefined && (
-              <span className={`ml-1 text-xs ${activeTab === tab.key ? 'text-ink/60' : 'text-ink/50'}`}>
+              <span className={`ml-1 text-xs ${activeTab === tab.key ? 'text-ink/60' : 'text-ink/60'}`}>
                 {tab.count}
               </span>
             )}
@@ -346,7 +346,7 @@ export default function AdminPage() {
       {activeTab === 'entries' && (
         <div>
           {error && (
-            <div className="mb-4 p-3 bg-danger/10 text-danger rounded text-sm">{error}</div>
+            <p role="alert" className="mb-4 text-sm font-medium text-ink">{error}</p>
           )}
 
           {loading ? (
@@ -356,7 +356,7 @@ export default function AdminPage() {
           ) : (
             <div className="space-y-2">
               {entries.map((entry) => (
-                <div key={entry.id} className="bg-white border border-ink/15 rounded-lg p-3">
+                <div key={entry.id} className="border border-ink/10 rounded-lg p-3">
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 mb-1">
@@ -365,16 +365,16 @@ export default function AdminPage() {
                             ? `${entry.nombre} (Guest)`
                             : entry.users?.alias || 'Unknown'}
                         </span>
-                        <span className={`text-xs px-1.5 py-0.5 rounded ${
+                        <span className={`text-xs px-1.5 py-0.5 rounded-full ${
                           entry.franja === 'DIA'
-                            ? 'bg-accent/10 text-accent'
-                            : 'bg-ink/10 text-ink/80'
+                            ? 'border border-ink text-ink'
+                            : 'border border-ink/30 text-ink/70'
                         }`}>
                           {entry.franja}
                         </span>
                       </div>
                       <p className="text-sm text-ink/80 line-clamp-2">{entry.mensaje}</p>
-                      <div className="flex items-center gap-3 mt-1.5 text-xs text-ink/50">
+                      <div className="flex items-center gap-3 mt-1.5 text-xs text-ink/60">
                         <span>{formatDate(entry.fecha)}</span>
                         <span>{entry.ip}</span>
                         <span className="font-mono">{entry.id.slice(0, 8)}</span>
@@ -382,7 +382,7 @@ export default function AdminPage() {
                     </div>
                     <button
                       onClick={() => deleteEntry(entry.id)}
-                      className="shrink-0 text-xs text-danger hover:text-danger px-2 py-1 rounded hover:bg-danger/10"
+                      className="shrink-0 text-xs text-ink border border-ink px-2 py-1 rounded-lg active:opacity-60"
                     >
                       Borrar
                     </button>
@@ -398,24 +398,24 @@ export default function AdminPage() {
       {activeTab === 'challenges' && (
         <div>
           {challengeError && (
-            <div className="mb-4 p-3 bg-danger/10 text-danger rounded text-sm">{challengeError}</div>
+            <p role="alert" className="mb-4 text-sm font-medium text-ink">{challengeError}</p>
           )}
 
-          <form onSubmit={handleCreateChallenge} className="mb-6 p-4 bg-ink/5 rounded-lg space-y-3">
+          <form onSubmit={handleCreateChallenge} className="mb-6 p-4 border border-ink/10 rounded-lg space-y-3">
             <h3 className="font-semibold text-sm">Crear nuevo reto</h3>
             <input
               type="text"
               placeholder="Título *"
               value={newChallenge.title}
               onChange={(e) => setNewChallenge(prev => ({ ...prev, title: e.target.value }))}
-              className="w-full p-2.5 border rounded-lg text-sm"
+              className="w-full p-2.5 border border-ink/20 bg-field rounded-lg text-sm"
               maxLength={100}
             />
             <textarea
               placeholder="Descripción *"
               value={newChallenge.description}
               onChange={(e) => setNewChallenge(prev => ({ ...prev, description: e.target.value }))}
-              className="w-full p-2.5 border rounded-lg text-sm resize-none"
+              className="w-full p-2.5 border border-ink/20 bg-field rounded-lg text-sm resize-none"
               rows={2}
               maxLength={500}
             />
@@ -424,7 +424,7 @@ export default function AdminPage() {
               placeholder="Tema (opcional)"
               value={newChallenge.theme}
               onChange={(e) => setNewChallenge(prev => ({ ...prev, theme: e.target.value }))}
-              className="w-full p-2.5 border rounded-lg text-sm"
+              className="w-full p-2.5 border border-ink/20 bg-field rounded-lg text-sm"
               maxLength={50}
             />
             <div className="grid grid-cols-2 gap-3">
@@ -435,7 +435,7 @@ export default function AdminPage() {
                   type="date"
                   value={newChallenge.start_date}
                   onChange={(e) => setNewChallenge(prev => ({ ...prev, start_date: e.target.value }))}
-                  className="w-full p-2.5 border rounded-lg text-sm"
+                  className="w-full p-2.5 border border-ink/20 bg-field rounded-lg text-sm"
                 />
               </div>
               <div>
@@ -445,7 +445,7 @@ export default function AdminPage() {
                   type="date"
                   value={newChallenge.end_date}
                   onChange={(e) => setNewChallenge(prev => ({ ...prev, end_date: e.target.value }))}
-                  className="w-full p-2.5 border rounded-lg text-sm"
+                  className="w-full p-2.5 border border-ink/20 bg-field rounded-lg text-sm"
                 />
               </div>
             </div>
@@ -464,13 +464,13 @@ export default function AdminPage() {
           ) : (
             <div className="space-y-2">
               {challenges.map((challenge) => (
-                <div key={challenge.id} className="bg-white border border-ink/15 rounded-lg p-3">
+                <div key={challenge.id} className="border border-ink/10 rounded-lg p-3">
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 mb-0.5">
                         <span className="text-sm font-medium">{challenge.title}</span>
                         <span className={`text-xs px-1.5 py-0.5 rounded-full ${
-                          challenge.is_active ? 'bg-success/10 text-success' : 'bg-ink/5 text-ink/60'
+                          challenge.is_active ? 'border border-ink text-ink' : 'border border-ink/20 text-ink/60'
                         }`}>
                           {challenge.is_active ? 'Activo' : 'Inactivo'}
                         </span>
@@ -478,16 +478,14 @@ export default function AdminPage() {
                       {challenge.theme && (
                         <span className="text-xs text-ink/60">Tema: {challenge.theme}</span>
                       )}
-                      <div className="text-xs text-ink/50 mt-1">
+                      <div className="text-xs text-ink/60 mt-1">
                         {challenge.start_date} → {challenge.end_date}
                       </div>
                     </div>
                     <button
                       onClick={() => toggleChallengeActive(challenge.id, challenge.is_active)}
-                      className={`shrink-0 text-xs px-2 py-1 rounded hover:bg-opacity-10 ${
-                        challenge.is_active
-                          ? 'text-danger hover:bg-danger/10'
-                          : 'text-success hover:bg-success/10'
+                      className={`shrink-0 text-xs px-2 py-1 rounded-lg border text-ink active:opacity-60 ${
+                        challenge.is_active ? 'border-ink' : 'border-ink/30'
                       }`}
                     >
                       {challenge.is_active ? 'Desactivar' : 'Activar'}
@@ -504,24 +502,24 @@ export default function AdminPage() {
       {activeTab === 'initiatives' && (
         <div>
           {initiativeError && (
-            <div className="mb-4 p-3 bg-danger/10 text-danger rounded text-sm">{initiativeError}</div>
+            <p role="alert" className="mb-4 text-sm font-medium text-ink">{initiativeError}</p>
           )}
 
-          <form onSubmit={handleCreateInitiative} className="mb-6 p-4 bg-ink/5 rounded-lg space-y-3">
+          <form onSubmit={handleCreateInitiative} className="mb-6 p-4 border border-ink/10 rounded-lg space-y-3">
             <h3 className="font-semibold text-sm">Crear nueva iniciativa</h3>
             <input
               type="text"
               placeholder="Nombre *"
               value={newInitiative.name}
               onChange={(e) => setNewInitiative(prev => ({ ...prev, name: e.target.value }))}
-              className="w-full p-2.5 border rounded-lg text-sm"
+              className="w-full p-2.5 border border-ink/20 bg-field rounded-lg text-sm"
               maxLength={100}
             />
             <textarea
               placeholder="Descripción *"
               value={newInitiative.description}
               onChange={(e) => setNewInitiative(prev => ({ ...prev, description: e.target.value }))}
-              className="w-full p-2.5 border rounded-lg text-sm resize-none"
+              className="w-full p-2.5 border border-ink/20 bg-field rounded-lg text-sm resize-none"
               rows={2}
               maxLength={500}
             />
@@ -534,7 +532,7 @@ export default function AdminPage() {
                   placeholder="🎯"
                   value={newInitiative.icon}
                   onChange={(e) => setNewInitiative(prev => ({ ...prev, icon: e.target.value }))}
-                  className="w-14 p-2.5 border rounded-lg text-sm text-center"
+                  className="w-14 p-2.5 border border-ink/20 bg-field rounded-lg text-sm text-center"
                   maxLength={10}
                 />
               </div>
@@ -545,7 +543,7 @@ export default function AdminPage() {
                   type="color"
                   value={newInitiative.color}
                   onChange={(e) => setNewInitiative(prev => ({ ...prev, color: e.target.value }))}
-                  className="w-10 h-[42px] border rounded-lg cursor-pointer"
+                  className="w-10 h-[42px] border border-ink/20 rounded-lg cursor-pointer"
                 />
               </div>
               <div>
@@ -554,7 +552,7 @@ export default function AdminPage() {
                   id="init-category"
                   value={newInitiative.category}
                   onChange={(e) => setNewInitiative(prev => ({ ...prev, category: e.target.value }))}
-                  className="w-full p-2.5 border rounded-lg text-sm"
+                  className="w-full p-2.5 border border-ink/20 bg-field rounded-lg text-sm"
                 >
                   <option value="">Opcional</option>
                   <option value="health">Salud</option>
@@ -573,7 +571,7 @@ export default function AdminPage() {
                 id="init-tracking"
                 value={newInitiative.trackingType}
                 onChange={(e) => setNewInitiative(prev => ({ ...prev, trackingType: e.target.value }))}
-                className="w-full p-2.5 border rounded-lg text-sm"
+                className="w-full p-2.5 border border-ink/20 bg-field rounded-lg text-sm"
               >
                 <option value="binary">Check-in (sí/no diario)</option>
                 <option value="quantity">Cantidad (meta numérica)</option>
@@ -591,7 +589,7 @@ export default function AdminPage() {
                     placeholder="Ej: 10"
                     value={newInitiative.targetValue}
                     onChange={(e) => setNewInitiative(prev => ({ ...prev, targetValue: e.target.value }))}
-                    className="w-full p-2.5 border rounded-lg text-sm"
+                    className="w-full p-2.5 border border-ink/20 bg-field rounded-lg text-sm"
                     min="1"
                   />
                 </div>
@@ -603,7 +601,7 @@ export default function AdminPage() {
                     placeholder="Ej: min, vasos, km"
                     value={newInitiative.unit}
                     onChange={(e) => setNewInitiative(prev => ({ ...prev, unit: e.target.value }))}
-                    className="w-full p-2.5 border rounded-lg text-sm"
+                    className="w-full p-2.5 border border-ink/20 bg-field rounded-lg text-sm"
                     maxLength={20}
                   />
                 </div>
@@ -618,7 +616,7 @@ export default function AdminPage() {
                   type="date"
                   value={newInitiative.startDate}
                   onChange={(e) => setNewInitiative(prev => ({ ...prev, startDate: e.target.value }))}
-                  className="w-full p-2.5 border rounded-lg text-sm"
+                  className="w-full p-2.5 border border-ink/20 bg-field rounded-lg text-sm"
                 />
               </div>
               <div>
@@ -628,7 +626,7 @@ export default function AdminPage() {
                   type="date"
                   value={newInitiative.endDate}
                   onChange={(e) => setNewInitiative(prev => ({ ...prev, endDate: e.target.value }))}
-                  className="w-full p-2.5 border rounded-lg text-sm"
+                  className="w-full p-2.5 border border-ink/20 bg-field rounded-lg text-sm"
                 />
               </div>
             </div>
@@ -642,7 +640,7 @@ export default function AdminPage() {
                   placeholder="Sin límite"
                   value={newInitiative.maxParticipants}
                   onChange={(e) => setNewInitiative(prev => ({ ...prev, maxParticipants: e.target.value }))}
-                  className="w-full p-2.5 border rounded-lg text-sm"
+                  className="w-full p-2.5 border border-ink/20 bg-field rounded-lg text-sm"
                   min="1"
                 />
               </div>
@@ -675,7 +673,7 @@ export default function AdminPage() {
           ) : (
             <div className="space-y-2">
               {initiatives.map((init) => (
-                <div key={init.id} className="bg-white border border-ink/15 rounded-lg p-3">
+                <div key={init.id} className="border border-ink/10 rounded-lg p-3">
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 mb-0.5">
@@ -684,7 +682,7 @@ export default function AdminPage() {
                           {init.name}
                         </span>
                         <span className={`text-xs px-1.5 py-0.5 rounded-full ${
-                          init.is_active ? 'bg-success/10 text-success' : 'bg-ink/5 text-ink/60'
+                          init.is_active ? 'border border-ink text-ink' : 'border border-ink/20 text-ink/60'
                         }`}>
                           {init.is_active ? 'Activa' : 'Inactiva'}
                         </span>
@@ -692,19 +690,17 @@ export default function AdminPage() {
                       <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-ink/60 mt-1">
                         <span>{trackingLabel(init.tracking_type, init.target_value, init.unit)}</span>
                         <span>{init.participant_count} participantes</span>
-                        {init.community_streak > 0 && <span>🔥 {init.community_streak}</span>}
+                        {init.community_streak > 0 && <span>Racha: {init.community_streak}</span>}
                       </div>
-                      <div className="text-xs text-ink/50 mt-0.5">
+                      <div className="text-xs text-ink/60 mt-0.5">
                         Desde {init.start_date}
                         {init.end_date ? ` → ${init.end_date}` : ''}
                       </div>
                     </div>
                     <button
                       onClick={() => toggleInitiativeActive(init.id, init.is_active)}
-                      className={`shrink-0 text-xs px-2 py-1 rounded ${
-                        init.is_active
-                          ? 'text-danger hover:bg-danger/10'
-                          : 'text-success hover:bg-success/10'
+                      className={`shrink-0 text-xs px-2 py-1 rounded-lg border text-ink active:opacity-60 ${
+                        init.is_active ? 'border-ink' : 'border-ink/30'
                       }`}
                     >
                       {init.is_active ? 'Desactivar' : 'Activar'}

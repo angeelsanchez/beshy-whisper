@@ -40,13 +40,13 @@ export default function StartDmButton({
     <button
       onClick={handleClick}
       disabled={loading}
-      className={`flex items-center justify-center gap-2 px-4 py-2 rounded-full text-sm font-medium transition-all active:scale-95 bg-ink/10 text-ink hover:bg-ink/20 ${loading ? 'opacity-50' : ''} ${className}`}
+      className={`flex items-center justify-center gap-2 px-4 py-2 rounded-full text-sm font-medium transition-colors active:opacity-60 border border-ink/10 text-ink hover:bg-ink/5 ${loading ? 'opacity-50' : ''} ${className}`}
       aria-label="Enviar mensaje"
     >
       {loading ? (
         <Loader2 className="w-4 h-4 animate-spin" />
       ) : (
-        <MessageCircle className="w-4 h-4" strokeWidth={2} />
+        <MessageCircle className="w-[18px] h-[18px]" strokeWidth={1.5} />
       )}
       <span>Enviar mensaje</span>
     </button>

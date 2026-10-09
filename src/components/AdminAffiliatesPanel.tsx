@@ -91,7 +91,7 @@ export default function AdminAffiliatesPanel(): React.JSX.Element {
 
   return (
     <div className="space-y-6">
-      {error && <p role="alert" className="text-sm text-danger">{error}</p>}
+      {error && <p role="alert" className="text-sm font-medium text-ink">{error}</p>}
 
       <div className="flex flex-wrap items-end gap-3">
         <label className="text-sm">
@@ -100,7 +100,7 @@ export default function AdminAffiliatesPanel(): React.JSX.Element {
             type="month"
             value={period}
             onChange={e => setPeriod(e.target.value)}
-            className="ml-2 border rounded px-2 py-1"
+            className="ml-2 border border-ink/20 bg-field rounded px-2 py-1"
           />
         </label>
         <a
@@ -120,7 +120,7 @@ export default function AdminAffiliatesPanel(): React.JSX.Element {
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="text-left text-xs text-ink/60">
+              <tr className="text-left text-meta text-ink/60">
                 <th className="py-1">Afiliado</th>
                 <th className="py-1">Códigos</th>
                 <th className="py-1 text-right">Activ.</th>
@@ -131,10 +131,10 @@ export default function AdminAffiliatesPanel(): React.JSX.Element {
             </thead>
             <tbody>
               {affiliates.map(affiliate => (
-                <tr key={affiliate.id} className="border-t">
+                <tr key={affiliate.id} className="border-t border-ink/10">
                   <td className="py-1">
                     {affiliate.name}
-                    <span className="block text-xs text-ink/60">{affiliate.commissionPct}% · {affiliate.status}</span>
+                    <span className="block text-meta text-ink/60">{affiliate.commissionPct}% · {affiliate.status}</span>
                   </td>
                   <td className="py-1">{affiliate.codes.join(', ')}</td>
                   <td className="py-1 text-right">{affiliate.activations}</td>
@@ -150,22 +150,22 @@ export default function AdminAffiliatesPanel(): React.JSX.Element {
         </div>
       )}
 
-      <form onSubmit={e => void createAffiliate(e)} className="space-y-2 border-t pt-4" aria-label="Nuevo afiliado">
+      <form onSubmit={e => void createAffiliate(e)} className="space-y-2 border-t border-ink/10 pt-4" aria-label="Nuevo afiliado">
         <h3 className="font-semibold text-sm">Nuevo afiliado</h3>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-          <input required placeholder="Nombre o razón social" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} className="border rounded px-2 py-1 text-sm" />
-          <input type="email" placeholder="Email (opcional)" value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} className="border rounded px-2 py-1 text-sm" />
-          <input required placeholder="Código (p. ej. LUCIA10)" value={form.code} onChange={e => setForm({ ...form, code: e.target.value })} className="border rounded px-2 py-1 text-sm" />
+          <input required placeholder="Nombre o razón social" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} className="border border-ink/20 bg-field rounded px-2 py-1 text-sm" />
+          <input type="email" placeholder="Email (opcional)" value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} className="border border-ink/20 bg-field rounded px-2 py-1 text-sm" />
+          <input required placeholder="Código (p. ej. LUCIA10)" value={form.code} onChange={e => setForm({ ...form, code: e.target.value })} className="border border-ink/20 bg-field rounded px-2 py-1 text-sm" />
           <label className="text-sm flex items-center gap-2">
             Comisión %
-            <input type="number" min={0} max={50} step={0.5} value={form.commissionPct} onChange={e => setForm({ ...form, commissionPct: Number(e.target.value) })} className="border rounded px-2 py-1 w-20" />
+            <input type="number" min={0} max={50} step={0.5} value={form.commissionPct} onChange={e => setForm({ ...form, commissionPct: Number(e.target.value) })} className="border border-ink/20 bg-field rounded px-2 py-1 w-20" />
           </label>
         </div>
-        <label className="text-xs flex items-start gap-2">
+        <label className="text-meta flex items-start gap-2">
           <input type="checkbox" checked={form.isBusiness} onChange={e => setForm({ ...form, isBusiness: e.target.checked })} />
           Confirmo que es autónomo o empresa y emitirá factura por sus comisiones (con IVA y retención IRPF).
         </label>
-        <button type="submit" disabled={saving || !form.isBusiness} className="rounded bg-black text-white px-3 py-1.5 text-sm disabled:opacity-50">
+        <button type="submit" disabled={saving || !form.isBusiness} className="rounded bg-ink text-canvas px-3 py-1.5 text-sm disabled:opacity-60">
           {saving ? 'Creando…' : 'Crear afiliado'}
         </button>
       </form>

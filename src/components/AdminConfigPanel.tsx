@@ -71,22 +71,22 @@ export default function AdminConfigPanel(): React.JSX.Element {
 
   return (
     <div className="space-y-3">
-      {error && <div className="p-3 bg-danger/10 text-danger rounded text-sm">{error}</div>}
-      <div className="p-3 bg-ink/5 rounded-lg text-sm text-ink/70">
+      {error && <p role="alert" className="text-sm font-medium text-ink">{error}</p>}
+      <div className="py-3 border-b border-ink/10 text-sm text-ink/70">
         Fundadores reclamados: <span className="font-semibold text-ink">{foundersClaimed}</span>
       </div>
       {config.map(row => (
-        <div key={row.key} className="flex items-center justify-between p-3 border border-ink/15 rounded-lg">
+        <div key={row.key} className="flex items-center justify-between py-3 border-b border-ink/10">
           <div>
             <p className="text-sm font-medium text-ink">{CONFIG_LABELS[row.key]}</p>
-            <p className="text-xs text-ink/50">Actualizado: {new Date(row.updated_at).toLocaleString('es-ES')}</p>
+            <p className="text-meta text-ink/60">Actualizado: {new Date(row.updated_at).toLocaleString('es-ES')}</p>
           </div>
           {typeof row.value === 'boolean' ? (
             <button
               onClick={() => updateValue(row.key, !row.value)}
               disabled={savingKey === row.key}
-              className={`text-xs px-3 py-1.5 rounded font-medium ${
-                row.value ? 'bg-success/10 text-success' : 'bg-ink/5 text-ink/60'
+              className={`text-meta px-3 py-1.5 rounded-full font-medium border ${
+                row.value ? 'border-ink text-ink' : 'border-ink/20 text-ink/60'
               }`}
             >
               {row.value ? 'Activado' : 'Desactivado'}

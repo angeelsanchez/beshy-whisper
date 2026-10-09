@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback } from 'react';
-import { Play, Square } from 'lucide-react';
+import { Check, Play, Square } from 'lucide-react';
 import { useTimer } from '@/hooks/useTimer';
 
 interface InitiativeCheckinButtonProps {
@@ -12,7 +12,7 @@ interface InitiativeCheckinButtonProps {
   readonly currentValue: number | null;
   readonly isCheckedIn: boolean;
   readonly checking: boolean;
-  readonly color: string;
+  readonly color?: string;
   readonly onCheckin: (value?: number) => void;
 }
 
@@ -25,33 +25,24 @@ function formatTimerDisplay(totalSeconds: number): string {
 function BinaryCheckin({
   isCheckedIn,
   checking,
-  color,
   onCheckin,
 }: {
   readonly isCheckedIn: boolean;
   readonly checking: boolean;
-  readonly color: string;
   readonly onCheckin: () => void;
 }): React.ReactElement {
-  const textOnColor = '#FFFFFF';
-  const uncheckedBg = 'bg-ink/5';
-  const uncheckedText = 'text-ink';
-
   return (
     <button
       onClick={onCheckin}
       disabled={checking}
-      className={`w-full py-3 rounded-xl font-semibold text-sm transition-all duration-200 ${
-        checking ? 'opacity-50 cursor-not-allowed' : 'active:scale-[0.98]'
-      } ${isCheckedIn ? '' : `${uncheckedBg} ${uncheckedText}`}`}
-      style={isCheckedIn ? { backgroundColor: color, color: textOnColor } : undefined}
+      className={`w-full py-3 rounded-lg font-semibold text-sm transition-opacity ${
+        isCheckedIn ? 'border border-ink text-ink' : 'bg-ink text-canvas'
+      } ${checking ? 'opacity-50 cursor-not-allowed' : 'active:opacity-60'}`}
       aria-label={isCheckedIn ? 'Deshacer check-in' : 'Hacer check-in'}
     >
       {isCheckedIn ? (
         <span className="flex items-center justify-center gap-2">
-          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
-            <path d="M13.854 3.646a.5.5 0 0 1 0 .708l-7 7a.5.5 0 0 1-.708 0l-3.5-3.5a.5.5 0 1 1 .708-.708L6.5 10.293l6.646-6.647a.5.5 0 0 1 .708 0z"/>
-          </svg>
+          <Check className="w-[18px] h-[18px]" strokeWidth={1.5} />
           Completado
         </span>
       ) : (
@@ -65,38 +56,36 @@ function QuantityCheckin({
   currentValue,
   targetValue,
   unit,
-  color,
   checking,
   onCheckin,
 }: {
   readonly currentValue: number;
   readonly targetValue: number;
   readonly unit: string;
-  readonly color: string;
   readonly checking: boolean;
   readonly onCheckin: (value: number) => void;
 }): React.ReactElement {
   const progressPct = Math.min((currentValue / Math.max(targetValue, 1)) * 100, 100);
   const isComplete = currentValue >= targetValue;
-  const bgTrack = 'bg-ink/10';
-  const textColor = 'text-ink';
-  const btnBg = 'bg-ink/10';
 
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between">
-        <span className={`text-sm font-medium ${textColor}`}>
+        <span className="text-sm font-medium tabular-nums text-ink">
           {currentValue}/{targetValue} {unit}
         </span>
         {isComplete && (
-          <span className="text-xs font-semibold text-success">Completado</span>
+          <span className="flex items-center gap-1 text-meta font-medium text-ink">
+            <Check className="w-4 h-4" strokeWidth={1.5} />
+            Completado
+          </span>
         )}
       </div>
 
-      <div className={`w-full h-2.5 rounded-full overflow-hidden ${bgTrack}`}>
+      <div className="w-full h-1.5 rounded-full overflow-hidden bg-ink/10">
         <div
-          className="h-full rounded-full transition-all duration-300"
-          style={{ width: `${progressPct}%`, backgroundColor: color }}
+          className="h-full rounded-full bg-ink transition-[width] duration-200"
+          style={{ width: `${progressPct}%` }}
         />
       </div>
 
@@ -104,11 +93,11 @@ function QuantityCheckin({
         <button
           onClick={() => onCheckin(-1)}
           disabled={checking || currentValue <= 0}
-          className={`flex-1 py-2.5 rounded-xl font-semibold text-sm transition-all ${
+          className={`flex-1 py-2.5 rounded-lg font-semibold text-sm transition-opacity border border-ink/10 text-ink ${
             checking || currentValue <= 0
-              ? 'opacity-30 cursor-not-allowed'
-              : 'active:scale-[0.98]'
-          } ${btnBg} ${textColor}`}
+              ? 'opacity-40 cursor-not-allowed'
+              : 'active:opacity-60'
+          }`}
           aria-label="Decrementar"
         >
           −
@@ -116,9 +105,9 @@ function QuantityCheckin({
         <button
           onClick={() => onCheckin(1)}
           disabled={checking}
-          className={`flex-1 py-2.5 rounded-xl font-semibold text-sm transition-all ${
-            checking ? 'opacity-30 cursor-not-allowed' : 'active:scale-[0.98]'
-          } ${btnBg} ${textColor}`}
+          className={`flex-1 py-2.5 rounded-lg font-semibold text-sm transition-opacity bg-ink text-canvas ${
+            checking ? 'opacity-40 cursor-not-allowed' : 'active:opacity-60'
+          }`}
           aria-label="Incrementar"
         >
           +
@@ -133,14 +122,12 @@ function TimerCheckin({
   currentValue,
   targetValue,
   unit,
-  color,
   onCheckin,
 }: {
   readonly initiativeId: string;
   readonly currentValue: number;
   readonly targetValue: number;
   readonly unit: string;
-  readonly color: string;
   readonly onCheckin: (value: number) => void;
 }): React.ReactElement {
   const { isRunning, elapsedSeconds, start, stop } = useTimer();
@@ -149,9 +136,6 @@ function TimerCheckin({
   const elapsedMinutes = Math.floor(elapsedSeconds / 60);
   const displayValue = currentValue + elapsedMinutes;
   const progressPct = Math.min((displayValue / Math.max(targetValue, 1)) * 100, 100);
-  const bgTrack = 'bg-ink/10';
-  const textColor = 'text-ink';
-  const subtextColor = 'text-ink/60';
 
   const handleToggleTimer = useCallback((): void => {
     if (running) {
@@ -167,33 +151,34 @@ function TimerCheckin({
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between">
-        <span className={`text-sm font-medium ${textColor}`}>
+        <span className="text-sm font-medium tabular-nums text-ink">
           {displayValue}/{targetValue} {unit}
         </span>
         {running && (
-          <span className={`text-xs font-mono tabular-nums ${subtextColor}`}>
+          <span className="text-meta font-mono tabular-nums text-ink/60">
             {formatTimerDisplay(elapsedSeconds)}
           </span>
         )}
       </div>
 
-      <div className={`w-full h-2.5 rounded-full overflow-hidden ${bgTrack}`}>
+      <div className="w-full h-1.5 rounded-full overflow-hidden bg-ink/10">
         <div
-          className="h-full rounded-full transition-all duration-300"
-          style={{ width: `${progressPct}%`, backgroundColor: color }}
+          className="h-full rounded-full bg-ink transition-[width] duration-200"
+          style={{ width: `${progressPct}%` }}
         />
       </div>
 
       <button
         onClick={handleToggleTimer}
-        className={`w-full py-3 rounded-xl font-semibold text-sm transition-all active:scale-[0.98] ${
-          running
-            ? 'bg-danger/20 text-danger'
-            : 'bg-ink/10 text-ink'
+        className={`w-full py-3 rounded-lg font-semibold text-sm transition-opacity active:opacity-60 ${
+          running ? 'border border-ink text-ink' : 'bg-ink text-canvas'
         }`}
         aria-label={running ? 'Detener temporizador' : 'Iniciar temporizador'}
       >
-        {running ? <><Square className="w-4 h-4 inline mr-1" fill="currentColor" /> Detener</> : <><Play className="w-4 h-4 inline mr-1" fill="currentColor" /> Iniciar</>}
+        <span className="flex items-center justify-center gap-2">
+          {running ? <Square className="w-[18px] h-[18px]" strokeWidth={1.5} /> : <Play className="w-[18px] h-[18px]" strokeWidth={1.5} />}
+          {running ? 'Detener' : 'Iniciar'}
+        </span>
       </button>
     </div>
   );
@@ -207,7 +192,6 @@ export default function InitiativeCheckinButton({
   currentValue,
   isCheckedIn,
   checking,
-  color,
   onCheckin,
 }: InitiativeCheckinButtonProps): React.ReactElement {
   if (trackingType === 'timer' && targetValue !== null && unit !== null) {
@@ -217,7 +201,6 @@ export default function InitiativeCheckinButton({
         currentValue={currentValue ?? 0}
         targetValue={targetValue}
         unit={unit}
-        color={color}
         onCheckin={onCheckin}
       />
     );
@@ -229,7 +212,6 @@ export default function InitiativeCheckinButton({
         currentValue={currentValue ?? 0}
         targetValue={targetValue}
         unit={unit}
-        color={color}
         checking={checking}
         onCheckin={onCheckin}
       />
@@ -240,7 +222,6 @@ export default function InitiativeCheckinButton({
     <BinaryCheckin
       isCheckedIn={isCheckedIn}
       checking={checking}
-      color={color}
       onCheckin={() => onCheckin()}
     />
   );

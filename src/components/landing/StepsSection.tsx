@@ -1,92 +1,56 @@
-import { PenLine, Palette, Sprout } from 'lucide-react';
-import type { ElementType } from 'react';
-
 interface Step {
-  readonly number: string;
   readonly title: string;
   readonly description: string;
-  readonly Icon: ElementType;
   readonly duration: string;
-  readonly tip: string;
 }
 
 const steps: readonly Step[] = [
   {
-    number: '1',
-    title: 'Escribe tu Susurro',
+    title: 'Escribe tu susurro',
     description:
-      'Recibe prompts inteligentes según la hora del día. Reflexiona sobre tu día o noche con preguntas que te invitan a explorar tus pensamientos.',
-    Icon: PenLine,
+      'Recibe prompts según la hora del día y reflexiona con preguntas que te invitan a explorar tus pensamientos.',
     duration: '5-10 min',
-    tip: 'Mejor momento: mañana para planificar, noche para reflexionar',
   },
   {
-    number: '2',
-    title: 'Personaliza y Comparte',
+    title: 'Personaliza y comparte',
     description:
-      'Añade tu toque personal, exporta como imagen y comparte en redes sociales. Mantén privados los pensamientos más íntimos.',
-    Icon: Palette,
+      'Exporta como imagen y comparte donde quieras. Mantén privados los pensamientos más íntimos.',
     duration: '2-3 min',
-    tip: 'Usa las plantillas para compartir en redes sociales',
   },
   {
-    number: '3',
-    title: 'Conecta y Crece',
+    title: 'Conecta y crece',
     description:
-      'Interactúa con la comunidad, recibe likes y descubre cómo otros ven el mundo. Construye conexiones significativas.',
-    Icon: Sprout,
+      'Interactúa con la comunidad y descubre cómo otros ven el mundo. Construye conexiones significativas.',
     duration: '5-15 min',
-    tip: 'Lee otros susurros para inspirarte y aprender',
   },
 ];
 
 export default function StepsSection() {
   return (
-    <section id="steps" aria-labelledby="steps-title" className="py-20 bg-app-bg text-app-text">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="text-center mb-16">
-          <h2 id="steps-title" className="text-4xl md:text-5xl font-bold mb-6">
-            Tu Rutina Diaria en 3 Pasos
-          </h2>
-          <p className="text-xl opacity-80 max-w-2xl mx-auto">
-            Diseñado para ser simple, efectivo y formar un hábito duradero
-          </p>
-        </div>
+    <section id="steps" aria-labelledby="steps-title" className="bg-canvas py-16 text-ink">
+      <div className="mx-auto max-w-[65ch] px-6">
+        <h2 id="steps-title" className="text-heading font-semibold tracking-tight">
+          Tu rutina diaria en 3 pasos
+        </h2>
+        <p className="mt-2 font-reading text-ink/70">
+          Diseñado para ser simple y formar un hábito duradero.
+        </p>
 
-        <div className="grid md:grid-cols-3 gap-12">
-          {steps.map((step) => (
-            <div key={step.number} className="text-center group">
-              <div className="relative mb-6">
-                <div className="w-20 h-20 rounded-full bg-ink flex items-center justify-center text-3xl font-bold text-canvas mx-auto shadow-lg group-hover:shadow-xl transition-all duration-300">
-                  {step.number}
-                </div>
-                <div className="absolute -top-2 -right-2 w-10 h-10 bg-accent rounded-full flex items-center justify-center shadow-md">
-                  <step.Icon className="w-5 h-5 text-canvas" strokeWidth={2} />
-                </div>
-              </div>
-              <h3 className="text-2xl font-semibold mb-4">{step.title}</h3>
-              <p className="opacity-80 leading-relaxed mb-4">{step.description}</p>
-              <div className="space-y-2">
-                <div className="inline-block px-3 py-1 rounded-full text-sm font-medium bg-app-input-bg border border-app-divider">
-                  {step.duration}
-                </div>
-                <div className="block text-sm opacity-70 italic">{step.tip}</div>
-              </div>
-            </div>
+        <ol className="mt-8 border-t border-ink/10">
+          {steps.map((step, index) => (
+            <li key={step.title} className="border-b border-ink/10 py-5">
+              <h3 className="font-semibold">
+                <span className="tabular-nums">{index + 1}.</span> {step.title}
+              </h3>
+              <p className="mt-1 text-ink/70">{step.description}</p>
+              <p className="mt-1 text-meta text-ink/60 tabular-nums">{step.duration}</p>
+            </li>
           ))}
-        </div>
+        </ol>
 
-        <div className="text-center mt-12">
-          <div className="inline-block p-6 rounded-2xl bg-app-form-bg border border-app-divider">
-            <p className="text-lg font-semibold mb-2">
-              <span className="text-accent">Total Diario:</span>
-            </p>
-            <p className="opacity-80">
-              Solo <span className="font-bold text-accent">12-28 minutos</span> para transformar
-              tu vida
-            </p>
-          </div>
-        </div>
+        <p className="mt-8 text-meta text-ink/60">
+          En total, unos 12-28 minutos al día.
+        </p>
       </div>
     </section>
   );

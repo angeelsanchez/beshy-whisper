@@ -15,7 +15,7 @@ interface DmConversationProps {
   readonly userName: string | null;
   readonly userAlias: string | null;
   readonly userPhotoUrl: string | null;
-  readonly isDay: boolean;
+  readonly isDay?: boolean;
   readonly onBack: () => void;
 }
 
@@ -26,7 +26,6 @@ export default function DmConversation({
   userName,
   userAlias,
   userPhotoUrl,
-  isDay,
   onBack,
 }: DmConversationProps): React.ReactElement {
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -70,20 +69,16 @@ export default function DmConversation({
         <button
           onClick={onBack}
           aria-label="Volver"
-          className="p-1 -ml-1 rounded-lg transition-colors hover:bg-ink/10"
+          className="p-1 -ml-1 rounded-lg transition-opacity active:opacity-60"
         >
-          <ArrowLeft className="w-5 h-5" strokeWidth={2} />
+          <ArrowLeft className="w-5 h-5" strokeWidth={1.5} />
         </button>
         <Avatar src={otherUser.profile_photo_url} name={displayName} size="sm" />
         <div className="flex-1 min-w-0">
-          <p
-            className="font-medium truncate text-ink"
-          >
+          <p className="font-medium truncate text-ink">
             {displayName}
           </p>
-          <p
-            className="text-xs truncate text-ink/60"
-          >
+          <p className="text-meta truncate text-ink/60">
             @{otherUser.alias}
           </p>
         </div>
@@ -92,11 +87,11 @@ export default function DmConversation({
       <div
         ref={containerRef}
         onScroll={handleScroll}
-        className="flex-1 min-h-0 overflow-y-auto px-4 py-2 flex flex-col bg-canvas/50"
+        className="flex-1 min-h-0 overflow-y-auto px-4 py-2 flex flex-col bg-canvas"
       >
         {loading ? (
           <div className="flex items-center justify-center flex-1">
-            <Loader2 className="w-6 h-6 animate-spin" />
+            <Loader2 className="w-5 h-5 animate-spin text-ink/60" strokeWidth={1.5} />
           </div>
         ) : error ? (
           <div className="flex items-center justify-center flex-1">
@@ -106,16 +101,15 @@ export default function DmConversation({
           </div>
         ) : messages.length === 0 ? (
           <div className="flex flex-col items-center justify-center flex-1 gap-2">
-            <Avatar src={otherUser.profile_photo_url} name={displayName} size="lg" />
-            <p className="text-sm text-ink/60">
-              Inicia la conversacion con {displayName}
+            <p className="text-sm text-ink/70">
+              Inicia la conversación con {displayName}
             </p>
           </div>
         ) : (
           <div className="mt-auto">
             {loadingMore && (
               <div className="flex justify-center py-2">
-                <Loader2 className="w-5 h-5 animate-spin" />
+                <Loader2 className="w-5 h-5 animate-spin text-ink/60" strokeWidth={1.5} />
               </div>
             )}
             {messages.map((msg, idx) => {
@@ -126,7 +120,6 @@ export default function DmConversation({
                   key={msg.id}
                   message={msg}
                   isOwnMessage={msg.sender_id === userId}
-                  isDay={isDay}
                   showHeader={showHeader}
                 />
               );

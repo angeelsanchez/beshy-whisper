@@ -1,5 +1,6 @@
 'use client';
 
+import { CircleAlert } from 'lucide-react';
 import { useRef, useEffect, useCallback } from 'react';
 import { useInitiativeChat } from '@/hooks/useInitiativeChat';
 import type { InitiativeParticipant } from '@/types/initiative';
@@ -13,7 +14,7 @@ interface InitiativeChatProps {
   readonly userAlias: string | null;
   readonly userPhotoUrl: string | null;
   readonly participants: ReadonlyArray<InitiativeParticipant>;
-  readonly isDay: boolean;
+  readonly isDay?: boolean;
 }
 
 export default function InitiativeChat({
@@ -23,7 +24,6 @@ export default function InitiativeChat({
   userAlias,
   userPhotoUrl,
   participants,
-  isDay,
 }: InitiativeChatProps): React.ReactElement {
   const {
     messages,
@@ -78,7 +78,7 @@ export default function InitiativeChat({
   if (loading) {
     return (
       <div className="flex flex-col items-center justify-center flex-1 min-h-0">
-        <div className="w-6 h-6 border-2 rounded-full animate-spin border-ink/20 border-t-ink" />
+        <div className="w-5 h-5 border-2 rounded-full animate-spin border-ink/20 border-t-ink" />
       </div>
     );
   }
@@ -86,7 +86,10 @@ export default function InitiativeChat({
   return (
     <div className="flex flex-col flex-1 min-h-0">
       {error && (
-        <div className="px-4 py-2 text-xs text-danger text-center">{error}</div>
+        <div role="alert" className="flex items-center justify-center gap-2 px-4 py-2 text-meta font-medium text-ink">
+          <CircleAlert className="w-4 h-4 shrink-0" strokeWidth={1.5} />
+          {error}
+        </div>
       )}
 
       <div
@@ -99,7 +102,7 @@ export default function InitiativeChat({
             <button
               onClick={loadMore}
               disabled={loadingMore}
-              className="text-xs px-3 py-1.5 rounded-full transition-colors bg-ink/10 text-ink/60 hover:bg-ink/15"
+              className="text-meta px-3 py-1.5 rounded-full transition-opacity border border-ink/10 text-ink/70 active:opacity-60"
             >
               {loadingMore ? 'Cargando...' : 'Cargar más'}
             </button>
@@ -107,14 +110,8 @@ export default function InitiativeChat({
         )}
 
         {messages.length === 0 ? (
-          <div className="flex flex-col items-center justify-center h-full gap-3">
-            <span className="text-4xl">💬</span>
-            <p className="text-sm text-ink/50">
-              Todavía no hay mensajes
-            </p>
-            <p className="text-xs text-ink/30">
-              Sé el primero en escribir
-            </p>
+          <div className="flex items-center justify-center h-full">
+            <p className="text-sm text-ink/70">Todavía no hay mensajes. Sé el primero en escribir.</p>
           </div>
         ) : (
           messages.map((msg, idx) => {
@@ -126,7 +123,6 @@ export default function InitiativeChat({
                 key={msg.id}
                 message={msg}
                 isOwnMessage={msg.user_id === userId}
-                isDay={isDay}
                 showHeader={showHeader}
               />
             );

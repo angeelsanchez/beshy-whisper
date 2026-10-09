@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Copy, Check, Gift, Megaphone, Loader2 } from 'lucide-react';
+import { Copy, Check, CircleAlert, Loader2 } from 'lucide-react';
 import { useReferralDashboard, type AffiliateDashboardData } from '@/hooks/useReferralDashboard';
 
 const COPIED_FEEDBACK_MS = 2000;
@@ -16,14 +16,14 @@ function formatDate(iso: string): string {
 }
 
 function cardClasses(): string {
-  return `rounded-lg p-4 space-y-3 border border-ink/10 bg-field/60`;
+  return `rounded-lg p-4 space-y-3 border border-ink/10`;
 }
 
 function Stat({ label, value }: { readonly label: string; readonly value: string | number }) {
   return (
     <div className="text-center">
-      <p className="text-lg font-bold">{value}</p>
-      <p className="text-xs opacity-70">{label}</p>
+      <p className="font-semibold tabular-nums">{value}</p>
+      <p className="text-meta text-ink/70">{label}</p>
     </div>
   );
 }
@@ -31,10 +31,10 @@ function Stat({ label, value }: { readonly label: string; readonly value: string
 function AffiliateSection({ affiliate }: { readonly affiliate: AffiliateDashboardData }) {
   return (
     <section className={cardClasses()} aria-labelledby="affiliate-heading">
-      <h2 id="affiliate-heading" className="flex items-center gap-2 font-semibold">
-        <Megaphone className="w-5 h-5" strokeWidth={2} /> Panel de afiliado
+      <h2 id="affiliate-heading" className="font-semibold">
+        Panel de afiliado
       </h2>
-      <p className="text-xs opacity-70">
+      <p className="text-meta text-ink/70">
         Códigos: {affiliate.codes.join(', ') || '—'} · Comisión {affiliate.commissionPct}% sobre lo cobrado sin IVA, durante los 12 primeros meses de cada suscripción.
       </p>
       <div className="grid grid-cols-3 gap-2">
@@ -43,12 +43,12 @@ function AffiliateSection({ affiliate }: { readonly affiliate: AffiliateDashboar
         <Stat label="Suscripciones" value={affiliate.conversions} />
       </div>
       {affiliate.commissions.length === 0 ? (
-        <p className="text-sm opacity-70">Aún no hay comisiones.</p>
+        <p className="text-sm text-ink/70">Aún no hay comisiones.</p>
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="text-left text-xs opacity-70">
+              <tr className="text-left text-meta text-ink/70">
                 <th className="py-1">Mes</th>
                 <th className="py-1 text-right">Comisión</th>
                 <th className="py-1 text-right">Devoluciones</th>
@@ -68,7 +68,7 @@ function AffiliateSection({ affiliate }: { readonly affiliate: AffiliateDashboar
           </table>
         </div>
       )}
-      <p className="text-xs opacity-70">El pago es mensual, por transferencia, contra tu factura.</p>
+      <p className="text-meta text-ink/70">El pago es mensual, por transferencia, contra tu factura.</p>
     </section>
   );
 }
@@ -80,7 +80,7 @@ export default function ReferralDashboard() {
   if (loading) {
     return (
       <div className="flex justify-center py-8" role="status" aria-label="Cargando">
-        <Loader2 className="w-5 h-5 animate-spin" strokeWidth={2} />
+        <Loader2 className="w-5 h-5 animate-spin" strokeWidth={1.5} />
       </div>
     );
   }
@@ -93,27 +93,32 @@ export default function ReferralDashboard() {
 
   return (
     <div className="space-y-4">
-      {error && <p role="alert" className="text-sm text-danger">{error}</p>}
+      {error && (
+        <p role="alert" className="flex items-center gap-1.5 text-sm font-medium text-ink">
+          <CircleAlert className="w-4 h-4 shrink-0" strokeWidth={1.5} />
+          {error}
+        </p>
+      )}
 
       {data && (
         <section className={cardClasses()} aria-labelledby="invite-heading">
-          <h2 id="invite-heading" className="flex items-center gap-2 font-semibold">
-            <Gift className="w-5 h-5" strokeWidth={2} /> Invita a alguien a escribir contigo
+          <h2 id="invite-heading" className="font-semibold">
+            Invita a alguien a escribir contigo
           </h2>
-          <p className="text-sm opacity-80">
+          <p className="text-sm text-ink/70">
             Cuando alguien entre con tu enlace y publique su primer whisper, te regalamos 1 mes de Plus
             (hasta {data.rewardsCap} al año).
           </p>
 
           {data.inviteUrl ? (
             <div className="flex items-center gap-2">
-              <code className="flex-1 truncate rounded px-2 py-1.5 text-xs bg-black/5">{data.inviteUrl}</code>
+              <code className="flex-1 truncate rounded px-2 py-1.5 text-meta bg-ink/5">{data.inviteUrl}</code>
               <button
                 type="button"
                 onClick={() => void copyLink(data.inviteUrl as string)}
-                className="flex items-center gap-1 rounded-lg px-3 py-1.5 text-xs font-medium border"
+                className="flex items-center gap-1 rounded-lg px-3 py-1.5 text-meta font-medium border border-ink text-ink active:opacity-60"
               >
-                {copied ? <Check className="w-4 h-4" strokeWidth={2} /> : <Copy className="w-4 h-4" strokeWidth={2} />}
+                {copied ? <Check className="w-4 h-4" strokeWidth={1.5} /> : <Copy className="w-4 h-4" strokeWidth={1.5} />}
                 {copied ? 'Copiado' : 'Copiar'}
               </button>
             </div>
@@ -122,7 +127,7 @@ export default function ReferralDashboard() {
               type="button"
               onClick={() => void createInviteLink()}
               disabled={creating}
-              className="rounded-lg px-4 py-2 text-sm font-medium border disabled:opacity-60"
+              className="rounded-lg px-4 py-2 text-sm font-medium bg-ink text-canvas active:opacity-60 disabled:opacity-60"
             >
               {creating ? 'Creando…' : 'Crear mi enlace'}
             </button>
@@ -133,7 +138,7 @@ export default function ReferralDashboard() {
             <Stat label="Meses regalados este año" value={`${data.rewardsThisYear}/${data.rewardsCap}`} />
           </div>
           {data.rewardActiveUntil && (
-            <p className="text-xs opacity-70">Tienes Plus por invitaciones hasta el {formatDate(data.rewardActiveUntil)}.</p>
+            <p className="text-meta text-ink/70">Tienes Plus por invitaciones hasta el {formatDate(data.rewardActiveUntil)}.</p>
           )}
         </section>
       )}

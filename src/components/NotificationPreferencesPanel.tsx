@@ -1,17 +1,10 @@
 'use client';
 
-import { Users, Bell, Flag, Trophy, Loader2, type LucideIcon } from 'lucide-react';
+import { CircleAlert, Loader2 } from 'lucide-react';
 import { useNotificationPreferences } from '@/hooks/useNotificationPreferences';
 import { NOTIFICATION_CATEGORIES } from '@/types/notification-preferences';
 import ReminderSlotSelector from '@/components/ReminderSlotSelector';
 import type { NotificationType } from '@/types/notification-preferences';
-
-const CATEGORY_ICONS: Readonly<Record<string, LucideIcon>> = {
-  Users,
-  Bell,
-  Flag,
-  Trophy,
-};
 
 interface ToggleSwitchProps {
   readonly enabled: boolean;
@@ -25,12 +18,12 @@ function ToggleSwitch({ enabled, onChange, disabled, indeterminate }: ToggleSwit
   const trackColor = enabled
     ? 'bg-ink'
     : indeterminate
-      ? 'bg-ink/50'
+      ? 'bg-ink/60'
       : 'bg-ink/20';
 
   const thumbColor = enabled || indeterminate
     ? 'bg-canvas'
-    : 'bg-ink/40';
+    : 'bg-ink/60';
 
   return (
     <button
@@ -69,43 +62,39 @@ export default function NotificationPreferencesPanel() {
       <div className="flex items-center justify-center py-8">
         <Loader2
           className="w-5 h-5 animate-spin text-ink"
-          strokeWidth={2}
+          strokeWidth={1.5}
         />
       </div>
     );
   }
 
   return (
-    <div className="w-full space-y-4">
+    <div className="w-full space-y-2">
       {error && (
-        <p className="text-sm text-danger text-center">{error}</p>
+        <p role="alert" className="flex items-center justify-center gap-1.5 text-sm font-medium text-ink">
+          <CircleAlert className="w-4 h-4 shrink-0" strokeWidth={1.5} />
+          {error}
+        </p>
       )}
 
       <ReminderSlotSelector />
 
       {NOTIFICATION_CATEGORIES.map(category => {
-        const Icon = CATEGORY_ICONS[category.icon];
         const fullyEnabled = isCategoryFullyEnabled(category.id);
         const partial = isCategoryPartiallyEnabled(category.id);
 
         return (
           <div
             key={category.id}
-            className="rounded-lg overflow-hidden bg-ink/5"
+            className="border-b border-ink/10 pb-2"
           >
-            <div className="flex items-center justify-between px-4 py-3">
+            <div className="flex items-center justify-between py-3">
               <div className="flex items-center gap-2.5">
-                {Icon && (
-                  <Icon
-                    className="w-5 h-5 text-ink"
-                    strokeWidth={2}
-                  />
-                )}
                 <div>
                   <p className="text-sm font-semibold text-ink">
                     {category.label}
                   </p>
-                  <p className="text-xs text-ink/60">
+                  <p className="text-meta text-ink/60">
                     {category.description}
                   </p>
                 </div>
@@ -118,17 +107,17 @@ export default function NotificationPreferencesPanel() {
               />
             </div>
 
-            <div className="border-t border-ink/10">
+            <div>
               {category.types.map(notifType => (
                 <div
                   key={notifType.type}
-                  className="flex items-center justify-between px-4 py-2.5 pl-12 hover:bg-ink/5"
+                  className="flex items-center justify-between py-2.5 pl-4"
                 >
                   <div className="pr-3">
                     <p className="text-sm text-ink">
                       {notifType.label}
                     </p>
-                    <p className="text-xs text-ink/50">
+                    <p className="text-meta text-ink/60">
                       {notifType.description}
                     </p>
                   </div>

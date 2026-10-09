@@ -7,6 +7,7 @@ interface AvatarProps {
   name?: string | null;
   size?: AvatarSize;
   className?: string;
+  keepColor?: boolean;
 }
 
 const SIZE_MAP: Record<AvatarSize, number> = {
@@ -20,7 +21,7 @@ function getInitial(name?: string | null): string {
   return name.trim().charAt(0).toUpperCase();
 }
 
-export default function Avatar({ src, name, size = 'md', className = '' }: AvatarProps) {
+export default function Avatar({ src, name, size = 'md', className = '', keepColor = false }: AvatarProps) {
   const px = SIZE_MAP[size];
   const fontSize = Math.round(px * 0.4);
 
@@ -34,6 +35,7 @@ export default function Avatar({ src, name, size = 'md', className = '' }: Avata
         className={`rounded-full object-cover shrink-0 ${className}`}
         style={{ width: px, height: px }}
         loading="lazy"
+        data-color={keepColor ? '' : undefined}
       />
     );
   }

@@ -1,7 +1,6 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { Target, Flame } from 'lucide-react';
 import type { InitiativeListItem } from '@/types/initiative';
 
 interface InitiativeCardProps {
@@ -13,63 +12,32 @@ export default function InitiativeCard({
 }: InitiativeCardProps): React.ReactElement {
   const router = useRouter();
   const rate = initiative.today_completion_rate;
-  const bgColor = 'bg-ink/5';
-  const textColor = 'text-ink';
-  const subtextColor = 'text-ink/50';
-  const trackBg = 'bg-ink/10';
+  const peopleLabel = initiative.participant_count === 1 ? 'persona' : 'personas';
 
   return (
     <button
       onClick={() => router.push(`/initiatives/${initiative.id}`)}
-      className={`w-full p-3 rounded-xl ${bgColor} text-left transition-all active:scale-[0.98]`}
+      className="w-full py-3 text-left border-b border-ink/10 transition-opacity active:opacity-60"
     >
-      <div className="flex items-center gap-3">
-        <span className="flex-shrink-0 w-8 flex items-center justify-center" aria-hidden="true">
-          {initiative.icon
-            ? <span className="text-xl">{initiative.icon}</span>
-            : <Target className="w-5 h-5" strokeWidth={2} />}
+      <div className="flex items-baseline justify-between gap-3">
+        <span className="text-sm font-medium truncate text-ink">{initiative.name}</span>
+        <span className="text-meta tabular-nums shrink-0 text-ink/60">
+          {initiative.today_completed ? 'Hoy completada · ' : ''}
+          {rate}%
         </span>
-
-        <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-1.5">
-            <span className={`text-sm font-medium truncate ${textColor}`}>
-              {initiative.name}
-            </span>
-            {initiative.today_completed && (
-              <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" fill="currentColor" viewBox="0 0 16 16" className="text-success flex-shrink-0">
-                <path d="M13.854 3.646a.5.5 0 0 1 0 .708l-7 7a.5.5 0 0 1-.708 0l-3.5-3.5a.5.5 0 1 1 .708-.708L6.5 10.293l6.646-6.647a.5.5 0 0 1 .708 0z"/>
-              </svg>
-            )}
-          </div>
-
-          <div className="flex items-center gap-2 mt-1">
-            <div className={`flex-1 h-1.5 rounded-full overflow-hidden ${trackBg}`}>
-              <div
-                className="h-full rounded-full transition-all duration-300"
-                style={{
-                  width: `${Math.min(rate, 100)}%`,
-                  backgroundColor: rate >= 100 ? '#F59E0B' : initiative.color,
-                }}
-              />
-            </div>
-            <span className={`text-[10px] tabular-nums flex-shrink-0 ${subtextColor}`}>
-              {rate}%
-            </span>
-          </div>
-        </div>
-
-        <div className={`flex flex-col items-end gap-0.5 flex-shrink-0 ${subtextColor}`}>
-          {initiative.community_streak > 0 && (
-            <span className="flex items-center gap-0.5 text-[11px] tabular-nums">
-              <Flame className="w-3.5 h-3.5 text-accent" strokeWidth={2} />
-              {initiative.community_streak}
-            </span>
-          )}
-          <span className="text-[10px] tabular-nums">
-            {initiative.participant_count} {initiative.participant_count === 1 ? 'persona' : 'personas'}
-          </span>
-        </div>
       </div>
+
+      <div className="mt-2 h-1 rounded-full overflow-hidden bg-ink/10">
+        <div
+          className="h-full rounded-full bg-ink transition-[width] duration-200"
+          style={{ width: `${Math.min(rate, 100)}%` }}
+        />
+      </div>
+
+      <p className="mt-1.5 text-meta tabular-nums text-ink/60">
+        {initiative.participant_count} {peopleLabel}
+        {initiative.community_streak > 0 && ` · Racha: ${initiative.community_streak} días`}
+      </p>
     </button>
   );
 }

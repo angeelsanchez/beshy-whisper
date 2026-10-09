@@ -1,7 +1,6 @@
 'use client';
 
-import { useState } from 'react';
-import Link from 'next/link';
+import { useEffect, useState } from 'react';
 import { Check } from 'lucide-react';
 import {
   PLANS,
@@ -10,6 +9,8 @@ import {
   monthlyEquivalent,
   type BillingInterval,
 } from '@/lib/pricing';
+import PlanCta from '@/components/pricing/PlanCta';
+import CheckoutStatusBanner from '@/components/pricing/CheckoutStatusBanner';
 
 const INTERVAL_LABELS: Record<BillingInterval, string> = {
   monthly: 'Mensual',
@@ -23,11 +24,22 @@ const INTERVAL_DISCOUNT: Record<BillingInterval, string | null> = {
   annual: 'El precio por mes más bajo',
 };
 
+function intervalFromSearch(search: string): BillingInterval | null {
+  const value = new URLSearchParams(search).get('interval');
+  return value === 'monthly' || value === 'semiannual' || value === 'annual' ? value : null;
+}
+
 export default function PricingTable() {
   const [interval, setInterval] = useState<BillingInterval>('annual');
 
+  useEffect(() => {
+    const fromUrl = intervalFromSearch(globalThis.location.search);
+    if (fromUrl) setInterval(fromUrl);
+  }, []);
+
   return (
     <div>
+      <CheckoutStatusBanner />
       <div className="flex justify-center mb-10">
         <div
           role="group"
@@ -109,16 +121,7 @@ export default function PricingTable() {
                 ))}
               </ul>
 
-              <Link
-                href="/login"
-                className={`text-center px-6 py-3 rounded-full font-semibold transition-transform hover:scale-105 ${
-                  isPro
-                    ? 'bg-gradient-to-r from-amber-400 to-orange-500 text-white shadow-lg'
-                    : 'border-2 border-amber-400/50 hover:border-amber-400 hover:bg-amber-400/10'
-                }`}
-              >
-                {plan.code === 'free' ? 'Empezar gratis' : `Probar ${TRIAL_DAYS} días gratis`}
-              </Link>
+              <PlanCta plan={plan} interval={interval} />
             </div>
           );
         })}

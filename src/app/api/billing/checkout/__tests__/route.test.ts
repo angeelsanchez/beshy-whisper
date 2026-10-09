@@ -162,4 +162,41 @@ describe('POST /api/billing/checkout', () => {
     const res = await POST(makeRequest({ planCode: 'plus', interval: 'monthly' }));
     expect(res.status).toBe(500);
   });
+  describe('existing paid subscription guard', () => {
+    function mockTables(subscription: Record<string, unknown> | null) {
+      mockFrom.mockImplementation((table: string) => ({
+        select: vi.fn().mockReturnThis(),
+        eq: vi.fn().mockReturnThis(),
+        maybeSingle: vi.fn().mockResolvedValue(
+          table === 'subscriptions'
+            ? { data: subscription, error: null }
+            : { data: { stripe_price_id_monthly: 'price_123' }, error: null }
+        ),
+      }));
+    }
+
+    it('returns 409 instead of opening a second checkout for a live subscription', async () => {
+      mockGetServerSession.mockResolvedValue(mockSession);
+      const create = vi.fn();
+      mockGetStripeClient.mockReturnValue({ checkout: { sessions: { create } } });
+      mockTables({ stripe_subscription_id: 'sub_1', status: 'active' });
+
+      const res = await POST(makeRequest({ planCode: 'pro', interval: 'monthly' }));
+
+      expect(res.status).toBe(409);
+      expect(create).not.toHaveBeenCalled();
+    });
+
+    it('allows a new checkout once the previous subscription is canceled', async () => {
+      mockGetServerSession.mockResolvedValue(mockSession);
+      const create = vi.fn().mockResolvedValue({ url: 'https://checkout.stripe.com/x' });
+      mockGetStripeClient.mockReturnValue({ checkout: { sessions: { create } } });
+      mockTables({ stripe_subscription_id: 'sub_1', status: 'canceled' });
+
+      const res = await POST(makeRequest({ planCode: 'pro', interval: 'monthly' }));
+
+      expect(res.status).toBe(200);
+      expect(create).toHaveBeenCalled();
+    });
+  });
 });

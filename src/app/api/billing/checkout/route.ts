@@ -15,6 +15,23 @@ const PRICE_COLUMN = {
   annual: 'stripe_price_id_annual',
 } as const;
 
+const LIVE_SUBSCRIPTION_STATUSES = ['active', 'trialing', 'past_due'];
+
+/**
+ * A user who already pays must switch plans through the Stripe portal; a
+ * second checkout would create a second, parallel subscription and charge
+ * them twice.
+ */
+async function hasLivePaidSubscription(userId: string): Promise<boolean> {
+  const { data } = await supabaseAdmin
+    .from('subscriptions')
+    .select('stripe_subscription_id, status')
+    .eq('user_id', userId)
+    .maybeSingle();
+
+  return Boolean(data?.stripe_subscription_id) && LIVE_SUBSCRIPTION_STATUSES.includes(String(data?.status));
+}
+
 export async function POST(request: NextRequest) {
   const session = await getServerSession(authOptions);
   if (!session?.user?.id) {
@@ -36,6 +53,13 @@ export async function POST(request: NextRequest) {
   }
 
   const { planCode, interval } = parsed.data;
+
+  if (await hasLivePaidSubscription(session.user.id)) {
+    return NextResponse.json(
+      { error: 'Ya tienes una suscripción activa; cámbiala desde el portal de facturación' },
+      { status: 409 }
+    );
+  }
 
   const { data: plan, error: planError } = await supabaseAdmin
     .from('plans')

@@ -6,6 +6,7 @@ import { GoogleReCaptchaProvider, useGoogleReCaptcha } from 'react-google-recapt
 import { useTheme } from '@/context/ThemeContext';
 import { passwordConfirmSchema } from '@/lib/schemas/password';
 import PasswordStrengthIndicator from '@/components/PasswordStrengthIndicator';
+import { callbackPathFromSearch } from '@/utils/safe-redirect';
 
 const AUTH_ERROR_MESSAGES: Record<string, string> = {
   CredentialsSignin: 'Credenciales incorrectas',
@@ -130,7 +131,7 @@ function LoginForm() {
           throw new Error(friendlyMessage);
         }
 
-        globalThis.location.href = '/';
+        globalThis.location.href = callbackPathFromSearch(globalThis.location.search);
       }
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Ha ocurrido un error');
@@ -138,7 +139,7 @@ function LoginForm() {
   };
 
   const handleGoogleSignIn = async (): Promise<void> => {
-    await signIn('google', { callbackUrl: '/' });
+    await signIn('google', { callbackUrl: callbackPathFromSearch(globalThis.location.search) });
   };
 
   const handleGuestMode = (): void => {

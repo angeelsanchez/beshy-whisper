@@ -5,7 +5,6 @@ interface Benefit {
   readonly title: string;
   readonly description: string;
   readonly Icon: ElementType;
-  readonly gradient: string;
 }
 
 const benefits: readonly Benefit[] = [
@@ -14,35 +13,30 @@ const benefits: readonly Benefit[] = [
     description:
       'Escribir sobre tus experiencias ayuda a procesar emociones y reducir los niveles de ansiedad.',
     Icon: ShieldCheck,
-    gradient: 'from-green-400 to-teal-500',
   },
   {
     title: 'Mejora la Claridad Mental',
     description:
       'Poner pensamientos en palabras organiza tu mente, mejora la memoria y facilita la toma de decisiones.',
     Icon: Brain,
-    gradient: 'from-blue-400 to-purple-500',
   },
   {
     title: 'Estimula la Creatividad',
     description:
       'La escritura libre activa el pensamiento divergente y la resolución creativa de problemas.',
     Icon: Sparkles,
-    gradient: 'from-amber-400 to-orange-500',
   },
   {
     title: 'Mejora el Descanso',
     description:
       'Escribir antes de dormir libera la mente de preocupaciones y facilita un sueño más reparador.',
     Icon: Moon,
-    gradient: 'from-indigo-400 to-purple-500',
   },
   {
     title: 'Fortalece tu Bienestar Emocional',
     description:
       'La práctica regular de journaling desarrolla autoconocimiento e inteligencia emocional.',
     Icon: Heart,
-    gradient: 'from-pink-400 to-rose-500',
   },
 ];
 
@@ -67,9 +61,9 @@ export default function BenefitsSection() {
             >
               <div className="text-center">
                 <div
-                  className={`w-16 h-16 rounded-full bg-gradient-to-r ${benefit.gradient} flex items-center justify-center mb-4 mx-auto shadow-lg`}
+                  className={`w-16 h-16 rounded-full bg-ink flex items-center justify-center mb-4 mx-auto shadow-lg`}
                 >
-                  <benefit.Icon className="w-8 h-8 text-white" strokeWidth={2} />
+                  <benefit.Icon className="w-8 h-8 text-canvas" strokeWidth={2} />
                 </div>
                 <h3 className="text-lg font-semibold mb-2">{benefit.title}</h3>
                 <p className="text-sm opacity-80">{benefit.description}</p>
@@ -81,7 +75,7 @@ export default function BenefitsSection() {
         <div className="text-center">
           <div className="inline-block p-4 rounded-2xl bg-app-form-bg border border-app-divider">
             <p className="text-lg font-semibold mb-2">
-              <span className="text-amber-500">Meta:</span> Solo 15-20 minutos diarios
+              <span className="text-accent">Meta:</span> Solo 15-20 minutos diarios
             </p>
             <p className="opacity-80">
               Suficiente para notar beneficios reales en pocas semanas

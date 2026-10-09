@@ -168,7 +168,7 @@ export default function ContactForm({ isOpen, onClose }: ContactFormProps) {
           <button
             type="submit"
             disabled={isSubmitting}
-            className="w-full py-3 px-6 bg-gradient-to-r from-accent to-accent text-white font-semibold rounded-xl hover:shadow-lg transform hover:scale-105 transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed btn-landing gradient-button"
+            className="w-full py-3 px-6 bg-accent text-canvas font-semibold rounded-xl hover:shadow-lg transform hover:scale-105 transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed btn-landing gradient-button"
           >
             {isSubmitting ? 'Enviando...' : 'Enviar Mensaje'}
           </button>

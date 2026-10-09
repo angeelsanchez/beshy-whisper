@@ -61,7 +61,7 @@ export default function CookieConsentBanner() {
               <button
                 type="button"
                 onClick={() => handleChoice('accepted')}
-                className="px-4 py-2 rounded-full text-sm font-semibold bg-gradient-to-r from-accent to-accent text-white"
+                className="px-4 py-2 rounded-full text-sm font-semibold bg-accent text-canvas"
               >
                 Aceptar
               </button>

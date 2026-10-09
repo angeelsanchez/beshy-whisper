@@ -95,7 +95,7 @@ export default function FAQ() {
               onClick={() => setSelectedCategory(category)}
               className={`px-4 py-2 rounded-full text-sm font-medium transition-all duration-300 ${
                 selectedCategory === category
-                  ? 'bg-gradient-to-r from-accent to-accent text-white shadow-lg'
+                  ? 'bg-accent text-canvas shadow-lg'
                   : 'border border-current hover:bg-current hover:text-white'
               }`}
             >
@@ -124,7 +124,7 @@ export default function FAQ() {
               >
                 <div className="flex-1">
                   <h3 className="text-lg font-semibold mb-2">{item.question}</h3>
-                  <span className="text-sm opacity-70 bg-gradient-to-r from-accent to-accent bg-clip-text text-transparent font-medium">
+                  <span className="text-sm opacity-70 text-accent font-medium">
                     {item.category}
                   </span>
                 </div>
@@ -157,7 +157,7 @@ export default function FAQ() {
           </p>
           <button 
             onClick={() => setIsContactFormOpen(true)}
-            className="px-6 py-3 bg-gradient-to-r from-accent to-accent text-white font-medium rounded-full hover:shadow-lg transform hover:scale-105 transition-all duration-300 btn-landing gradient-button"
+            className="px-6 py-3 bg-accent text-canvas font-medium rounded-full hover:shadow-lg transform hover:scale-105 transition-all duration-300 btn-landing gradient-button"
           >
             Contactar Soporte
           </button>

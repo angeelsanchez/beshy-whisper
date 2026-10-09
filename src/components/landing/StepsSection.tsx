@@ -57,11 +57,11 @@ export default function StepsSection() {
           {steps.map((step) => (
             <div key={step.number} className="text-center group">
               <div className="relative mb-6">
-                <div className="w-20 h-20 rounded-full bg-gradient-to-r from-amber-400 to-orange-500 flex items-center justify-center text-3xl font-bold text-white mx-auto shadow-lg group-hover:shadow-xl transition-all duration-300">
+                <div className="w-20 h-20 rounded-full bg-ink flex items-center justify-center text-3xl font-bold text-canvas mx-auto shadow-lg group-hover:shadow-xl transition-all duration-300">
                   {step.number}
                 </div>
-                <div className="absolute -top-2 -right-2 w-10 h-10 bg-gradient-to-r from-pink-400 to-rose-500 rounded-full flex items-center justify-center shadow-md">
-                  <step.Icon className="w-5 h-5 text-white" strokeWidth={2} />
+                <div className="absolute -top-2 -right-2 w-10 h-10 bg-accent rounded-full flex items-center justify-center shadow-md">
+                  <step.Icon className="w-5 h-5 text-canvas" strokeWidth={2} />
                 </div>
               </div>
               <h3 className="text-2xl font-semibold mb-4">{step.title}</h3>
@@ -79,10 +79,10 @@ export default function StepsSection() {
         <div className="text-center mt-12">
           <div className="inline-block p-6 rounded-2xl bg-app-form-bg border border-app-divider">
             <p className="text-lg font-semibold mb-2">
-              <span className="text-amber-500">Total Diario:</span>
+              <span className="text-accent">Total Diario:</span>
             </p>
             <p className="opacity-80">
-              Solo <span className="font-bold text-amber-500">12-28 minutos</span> para transformar
+              Solo <span className="font-bold text-accent">12-28 minutos</span> para transformar
               tu vida
             </p>
           </div>

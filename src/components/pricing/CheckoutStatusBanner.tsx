@@ -32,7 +32,7 @@ export default function CheckoutStatusBanner() {
   if (!checkoutStatus) return null;
 
   return (
-    <p role="status" className="mb-8 rounded-xl border border-amber-400/40 bg-amber-400/10 p-4 text-center text-sm">
+    <p role="status" className="mb-8 rounded-xl border border-accent/40 bg-accent/10 p-4 text-center text-sm">
       {MESSAGES[checkoutStatus]}
     </p>
   );

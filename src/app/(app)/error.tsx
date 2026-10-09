@@ -35,7 +35,7 @@ export default function AppError({
         <div className="flex flex-wrap items-center justify-center gap-3">
           <button
             onClick={reset}
-            className="inline-flex items-center gap-2 rounded-full bg-accent px-5 py-2.5 text-sm font-semibold text-white transition-opacity hover:opacity-90 active:opacity-75"
+            className="inline-flex items-center gap-2 rounded-full bg-accent px-5 py-2.5 text-sm font-semibold text-canvas transition-opacity hover:opacity-90 active:opacity-75"
           >
             <RefreshCw className="h-4 w-4" strokeWidth={2} />
             Reintentar

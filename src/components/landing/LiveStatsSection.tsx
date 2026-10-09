@@ -15,7 +15,6 @@ interface StatItem {
   readonly number: string;
   readonly label: string;
   readonly Icon: ElementType;
-  readonly gradient: string;
 }
 
 function formatStat(value: number): string {
@@ -46,19 +45,16 @@ export default function LiveStatsSection({ initialStats }: { readonly initialSta
       number: formatStat(entries),
       label: 'Susurros Creados',
       Icon: FileText,
-      gradient: 'from-amber-400 to-orange-500',
     },
     {
       number: formatStat(users),
       label: 'Usuarios Activos',
       Icon: Users,
-      gradient: 'from-blue-400 to-purple-500',
     },
     {
       number: formatStat(likes),
       label: 'Likes Dados',
       Icon: Heart,
-      gradient: 'from-pink-400 to-rose-500',
     },
   ];
 
@@ -84,17 +80,17 @@ export default function LiveStatsSection({ initialStats }: { readonly initialSta
               style={{ transitionDelay: `${index * 100}ms` }}
             >
               <div
-                className={`w-20 h-20 rounded-full bg-gradient-to-r ${stat.gradient} flex items-center justify-center mb-6 mx-auto shadow-lg group-hover:shadow-xl transition-all duration-300`}
+                className={`w-20 h-20 rounded-full bg-ink flex items-center justify-center mb-6 mx-auto shadow-lg group-hover:shadow-xl transition-all duration-300`}
               >
-                <stat.Icon className="w-9 h-9 text-white" strokeWidth={2} />
+                <stat.Icon className="w-9 h-9 text-canvas" strokeWidth={2} />
               </div>
-              <div className="text-4xl md:text-5xl font-bold mb-2 gradient-text group-hover:scale-110 transition-transform duration-300">
+              <div className="text-4xl md:text-5xl font-bold mb-2 text-ink group-hover:scale-110 transition-transform duration-300">
                 {stat.number}
               </div>
               <div className="opacity-80 font-medium text-lg">{stat.label}</div>
 
               <div className="mt-4 flex items-center justify-center space-x-2">
-                <div className="w-2 h-2 bg-green-400 rounded-full animate-pulse" />
+                <div className="w-2 h-2 bg-success rounded-full animate-pulse" />
                 <span className="text-sm opacity-70">En vivo</span>
               </div>
             </div>

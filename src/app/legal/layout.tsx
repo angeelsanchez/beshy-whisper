@@ -5,7 +5,7 @@ export default function LegalLayout({ children }: Readonly<{ children: ReactNode
   return (
     <div className="min-h-screen bg-app-bg text-app-text py-16">
       <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
-        <Link href="/" className="text-sm text-amber-500 hover:underline">
+        <Link href="/" className="text-sm text-accent hover:underline">
           ← Volver a BESHY Whisper
         </Link>
         <article className="mt-6 [&_h1]:text-3xl [&_h1]:font-bold [&_h1]:mb-2 [&_h2]:text-xl [&_h2]:font-semibold [&_h2]:mt-8 [&_h2]:mb-3 [&_p]:opacity-90 [&_p]:mb-4 [&_li]:opacity-90 [&_ul]:list-disc [&_ul]:pl-6 [&_ul]:space-y-1 [&_ul]:mb-4">

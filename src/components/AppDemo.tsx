@@ -85,13 +85,13 @@ export default function AppDemo() {
             {/* App Header */}
             <div className="flex items-center justify-between mb-6">
               <div className="flex items-center space-x-3">
-                <div className="w-8 h-8 rounded-full bg-gradient-to-r from-amber-400 to-orange-500"></div>
+                <div className="w-8 h-8 rounded-full bg-accent"></div>
                 <span className="font-semibold">BESHY</span>
               </div>
               <div className="flex space-x-2">
-                <div className="w-3 h-3 rounded-full bg-red-400"></div>
-                <div className="w-3 h-3 rounded-full bg-yellow-400"></div>
-                <div className="w-3 h-3 rounded-full bg-green-400"></div>
+                <div className="w-3 h-3 rounded-full bg-danger-solid"></div>
+                <div className="w-3 h-3 rounded-full bg-accent"></div>
+                <div className="w-3 h-3 rounded-full bg-success-solid"></div>
               </div>
             </div>
 
@@ -108,7 +108,7 @@ export default function AppDemo() {
             {/* Interactive Demo Area */}
             <div className="space-y-4">
               {/* Prompt Display */}
-              <div className="p-4 rounded-xl bg-gradient-to-r from-amber-100 to-orange-100 dark:from-amber-900/20 dark:to-orange-900/20">
+              <div className="p-4 rounded-xl bg-accent/10">
                 <div className="text-sm opacity-70 mb-1">Prompt del día:</div>
                 <div className="font-medium">{demoSteps[currentStep].prompt}</div>
               </div>
@@ -116,7 +116,7 @@ export default function AppDemo() {
               {/* Text Input Simulation */}
               <div className="relative">
                 <textarea
-                  className="w-full p-4 rounded-xl resize-none transition-all duration-300 focus:ring-2 focus:ring-amber-400"
+                  className="w-full p-4 rounded-xl resize-none transition-all duration-300 focus:ring-2 focus:ring-accent/40"
                   style={{
                     backgroundColor: colors.inputBg,
                     border: `1px solid ${colors.inputBorder}`,
@@ -128,7 +128,7 @@ export default function AppDemo() {
                   readOnly
                 />
                 {currentStep === 0 && isTyping && (
-                  <div className="absolute bottom-4 right-4 w-2 h-2 bg-amber-400 rounded-full animate-pulse"></div>
+                  <div className="absolute bottom-4 right-4 w-2 h-2 bg-accent rounded-full animate-pulse"></div>
                 )}
               </div>
 
@@ -179,8 +179,8 @@ export default function AppDemo() {
               <div className="flex items-start space-x-4">
                 <div className={`w-12 h-12 rounded-full flex items-center justify-center text-lg font-bold transition-all duration-300 ${
                   currentStep === index
-                    ? 'bg-gradient-to-r from-amber-400 to-orange-500 text-white scale-110'
-                    : 'bg-gray-200 dark:bg-gray-700 text-gray-600 dark:text-gray-300'
+                    ? 'bg-ink text-canvas scale-110'
+                    : 'bg-ink/10 dark:bg-ink/70 text-ink/70 dark:text-ink/40'
                 }`}>
                   {index + 1}
                 </div>
@@ -192,9 +192,9 @@ export default function AppDemo() {
               
               {/* Progress indicator */}
               <div className="mt-4">
-                <div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2">
+                <div className="w-full bg-ink/10 dark:bg-ink/70 rounded-full h-2">
                   <div 
-                    className="bg-gradient-to-r from-amber-400 to-orange-500 h-2 rounded-full transition-all duration-1000"
+                    className="bg-accent h-2 rounded-full transition-all duration-1000"
                     style={{ width: currentStep === index ? '100%' : currentStep > index ? '100%' : '0%' }}
                   ></div>
                 </div>
@@ -211,7 +211,7 @@ export default function AppDemo() {
         </p>
         <div className="flex flex-col sm:flex-row gap-4 justify-center">
           <Link href="/login">
-            <button className="px-8 py-4 bg-gradient-to-r from-amber-400 to-orange-500 text-white font-semibold rounded-full text-lg shadow-lg hover:shadow-xl transform hover:scale-105 transition-all duration-300 btn-landing gradient-button">
+            <button className="px-8 py-4 bg-ink text-canvas font-semibold rounded-full text-lg shadow-lg hover:shadow-xl transform hover:scale-105 transition-all duration-300 btn-landing gradient-button">
               Probar BESHY
             </button>
           </Link>

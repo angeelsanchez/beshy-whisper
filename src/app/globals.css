@@ -584,8 +584,8 @@ button:active, .btn:active {
 }
 
 .btn-landing.border-button:hover {
-  background: linear-gradient(135deg, #fbbf24, #f97316);
-  color: white;
+  background: rgb(var(--ink-rgb));
+  color: rgb(var(--canvas-rgb));
   border-color: transparent;
   transform: scale(1.05);
 }
@@ -593,15 +593,7 @@ button:active, .btn:active {
 /* Ensure gradient buttons maintain their appearance */
 .btn-landing.gradient-button:hover {
   transform: scale(1.05);
-  box-shadow: 0 10px 25px rgba(251, 191, 36, 0.4);
-}
-
-/* Gradient text support */
-.gradient-text {
-  background: linear-gradient(135deg, #fbbf24, #f97316, #ef4444);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
+  box-shadow: var(--shadow-lift);
 }
 
 /* Glass morphism effect */
@@ -645,31 +637,6 @@ button:active, .btn:active {
   box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
 }
 
-/* Gradient text animations */
-.gradient-text-animated {
-  background: linear-gradient(-45deg, #fbbf24, #f97316, #ef4444, #ec4899);
-  background-size: 400% 400%;
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-  animation: gradientShift 3s ease infinite;
-}
-
-@keyframes gradientShift {
-  0% {
-    background-position: 0% 50%;
-  }
-  50% {
-    background-position: 100% 50%;
-  }
-  100% {
-    background-position: 0% 50%;
-  }
-}
-
-.animate-gradient {
-  animation: gradientShift 4s ease infinite;
-}
 
 /* Enhanced button animations */
 .btn-enhanced {

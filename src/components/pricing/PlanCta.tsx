@@ -22,8 +22,8 @@ const ERROR_MESSAGES: Record<number, string> = {
 };
 const GENERIC_ERROR = 'No se pudo abrir el pago. Inténtalo de nuevo.';
 
-const PRIMARY = 'bg-gradient-to-r from-amber-400 to-orange-500 text-white shadow-lg';
-const SECONDARY = 'border-2 border-amber-400/50 hover:border-amber-400 hover:bg-amber-400/10';
+const PRIMARY = 'bg-accent text-canvas shadow-lg';
+const SECONDARY = 'border-2 border-accent/50 hover:border-accent/40 hover:bg-accent/10';
 const BASE = 'block w-full text-center px-6 py-3 rounded-full font-semibold transition-transform hover:scale-105 disabled:opacity-60 disabled:hover:scale-100';
 
 async function redirectToBilling(endpoint: string, body?: object): Promise<number | null> {
@@ -79,7 +79,7 @@ export default function PlanCta({ plan, interval }: PlanCtaProps) {
   }
 
   if (session.user.isFounder) {
-    return <p className="text-center text-sm font-semibold text-amber-500">Eres fundador: Pro de por vida</p>;
+    return <p className="text-center text-sm font-semibold text-accent">Eres fundador: Pro de por vida</p>;
   }
 
   return (
@@ -94,7 +94,7 @@ export default function PlanCta({ plan, interval }: PlanCtaProps) {
           Gestionar suscripción
         </button>
       )}
-      {error && <p role="alert" className="text-center text-sm text-red-500">{error}</p>}
+      {error && <p role="alert" className="text-center text-sm text-danger">{error}</p>}
     </div>
   );
 }

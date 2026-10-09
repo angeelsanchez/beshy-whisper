@@ -11,38 +11,11 @@ function AnimatedW() {
         className="w-24 h-24 md:w-32 md:h-32"
         aria-hidden="true"
       >
-        <defs>
-          <linearGradient id="wGradient" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#f59e0b">
-              <animate
-                attributeName="stop-color"
-                values="#f59e0b;#ea580c;#f59e0b"
-                dur="3s"
-                repeatCount="indefinite"
-              />
-            </stop>
-            <stop offset="100%" stopColor="#ea580c">
-              <animate
-                attributeName="stop-color"
-                values="#ea580c;#f59e0b;#ea580c"
-                dur="3s"
-                repeatCount="indefinite"
-              />
-            </stop>
-          </linearGradient>
-          <filter id="glow">
-            <feGaussianBlur stdDeviation="3" result="coloredBlur" />
-            <feMerge>
-              <feMergeNode in="coloredBlur" />
-              <feMergeNode in="SourceGraphic" />
-            </feMerge>
-          </filter>
-        </defs>
-        <g transform="translate(0,140) scale(0.1,-0.1)" fill="url(#wGradient)" filter="url(#glow)">
+        <g transform="translate(0,140) scale(0.1,-0.1)" fill="rgb(var(--ink-rgb))">
           <path d="M72 1088 c-19 -19 -14 -46 23 -122 33 -68 52 -135 108 -382 51 -223 114 -333 200 -349 80 -15 166 45 221 154 14 27 46 122 71 211 46 163 75 240 101 261 19 16 29 -14 43 -136 15 -130 43 -265 71 -338 39 -104 91 -144 176 -134 102 11 165 110 239 372 25 88 66 213 91 277 39 98 45 120 34 133 -28 33 -107 5 -145 -53 -33 -50 -84 -194 -125 -352 -48 -186 -78 -233 -119 -189 -28 30 -57 149 -86 352 -28 193 -44 247 -83 277 -40 32 -103 27 -147 -12 -54 -47 -126 -204 -185 -407 -28 -96 -60 -187 -71 -203 -39 -55 -101 -28 -128 55 -6 18 -29 124 -51 237 -57 286 -95 360 -184 360 -23 0 -47 -5 -54 -12z" />
         </g>
       </svg>
-      <div className="absolute inset-0 bg-gradient-to-r from-amber-400/30 to-orange-500/30 blur-3xl -z-10 animate-pulse" />
+      <div className="absolute inset-0 bg-accent/15 rounded-full blur-3xl -z-10 animate-pulse" />
     </div>
   );
 }
@@ -76,7 +49,7 @@ function TypewriterText({ text, delay = 0 }: { readonly text: string; readonly d
     <span>
       {displayText}
       {started && displayText.length < text.length && (
-        <span className="inline-block w-0.5 h-6 md:h-8 bg-amber-500 animate-pulse ml-1 align-middle" />
+        <span className="inline-block w-0.5 h-6 md:h-8 bg-accent animate-pulse ml-1 align-middle" />
       )}
     </span>
   );
@@ -88,7 +61,7 @@ function FloatingParticles() {
       {[...Array(6)].map((_, i) => (
         <div
           key={i}
-          className="absolute w-2 h-2 bg-amber-400/40 rounded-full"
+          className="absolute w-2 h-2 bg-accent/30 rounded-full"
           style={{
             left: `${15 + i * 15}%`,
             top: `${20 + (i % 3) * 25}%`,
@@ -114,7 +87,7 @@ export default function HeroSection() {
       aria-labelledby="hero-title"
       className="relative overflow-hidden min-h-screen flex items-center bg-app-bg text-app-text"
     >
-      <div className="absolute inset-0 bg-gradient-to-b from-amber-500/5 via-transparent to-orange-500/5" />
+      <div className="absolute inset-0 bg-gradient-to-b from-accent/5 via-transparent to-accent/5" />
 
       <FloatingParticles />
 
@@ -134,7 +107,7 @@ export default function HeroSection() {
               mounted ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-10'
             }`}
           >
-            <span className="bg-gradient-to-r from-amber-400 via-orange-500 to-amber-400 bg-clip-text text-transparent bg-[length:200%_auto] animate-gradient">
+            <span className="text-ink">
               Beshy Whisper
             </span>
           </h1>
@@ -164,15 +137,14 @@ export default function HeroSection() {
           >
             <Link
               href="/login"
-              className="group relative w-full sm:w-auto px-10 py-4 bg-gradient-to-r from-amber-400 to-orange-500 text-white font-semibold rounded-full text-lg shadow-lg hover:shadow-2xl hover:shadow-amber-500/25 transform hover:scale-105 transition-all duration-300 overflow-hidden"
+              className="w-full sm:w-auto px-10 py-4 bg-ink text-canvas font-semibold rounded-full text-lg shadow-lift hover:bg-ink-hover transform hover:scale-105 transition-all duration-300"
             >
-              <span className="relative z-10">Comenzar Gratis</span>
-              <div className="absolute inset-0 bg-gradient-to-r from-orange-500 to-amber-400 opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+              Comenzar Gratis
             </Link>
 
             <Link
               href="/guest"
-              className="w-full sm:w-auto px-10 py-4 border-2 border-amber-400/50 text-app-text font-semibold rounded-full text-lg hover:border-amber-400 hover:bg-amber-400/10 transform hover:scale-105 transition-all duration-300"
+              className="w-full sm:w-auto px-10 py-4 border-2 border-ink/30 text-app-text font-semibold rounded-full text-lg hover:border-ink hover:bg-ink/5 transform hover:scale-105 transition-all duration-300"
             >
               Probar como invitado
             </Link>
@@ -185,19 +157,19 @@ export default function HeroSection() {
             style={{ transitionDelay: '1200ms' }}
           >
             <span className="flex items-center gap-2">
-              <svg className="w-4 h-4 text-green-500" fill="currentColor" viewBox="0 0 20 20">
+              <svg className="w-4 h-4 text-success" fill="currentColor" viewBox="0 0 20 20">
                 <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
               </svg>
               Sin tarjeta de crédito
             </span>
             <span className="flex items-center gap-2">
-              <svg className="w-4 h-4 text-green-500" fill="currentColor" viewBox="0 0 20 20">
+              <svg className="w-4 h-4 text-success" fill="currentColor" viewBox="0 0 20 20">
                 <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
               </svg>
 Gratis para siempre en lo esencial
             </span>
             <span className="flex items-center gap-2">
-              <svg className="w-4 h-4 text-green-500" fill="currentColor" viewBox="0 0 20 20">
+              <svg className="w-4 h-4 text-success" fill="currentColor" viewBox="0 0 20 20">
                 <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
               </svg>
               Empieza en 30 segundos

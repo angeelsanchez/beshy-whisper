@@ -54,7 +54,7 @@ export default function PricingTable() {
               aria-pressed={interval === key}
               className={`px-4 sm:px-6 py-2 rounded-full text-sm font-semibold transition-colors ${
                 interval === key
-                  ? 'bg-gradient-to-r from-amber-400 to-orange-500 text-white shadow'
+                  ? 'bg-accent text-canvas shadow'
                   : 'opacity-70 hover:opacity-100'
               }`}
             >
@@ -65,7 +65,7 @@ export default function PricingTable() {
       </div>
 
       {INTERVAL_DISCOUNT[interval] && (
-        <p className="text-center text-sm text-amber-500 font-medium mb-8">
+        <p className="text-center text-sm text-accent font-medium mb-8">
           {INTERVAL_DISCOUNT[interval]}
         </p>
       )}
@@ -81,12 +81,12 @@ export default function PricingTable() {
               key={plan.code}
               className={`relative flex flex-col p-8 rounded-2xl border transition-transform hover:-translate-y-1 ${
                 isPro
-                  ? 'border-amber-400 bg-app-form-bg shadow-2xl shadow-amber-500/10 md:scale-105'
+                  ? 'border-accent/40 bg-app-form-bg shadow-2xl shadow-amber-500/10 md:scale-105'
                   : 'border-app-divider bg-app-form-bg'
               }`}
             >
               {isPro && (
-                <span className="absolute -top-3 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full text-xs font-bold bg-gradient-to-r from-amber-400 to-orange-500 text-white">
+                <span className="absolute -top-3 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full text-xs font-bold bg-accent text-canvas">
                   Más popular
                 </span>
               )}
@@ -115,7 +115,7 @@ export default function PricingTable() {
               <ul className="flex-1 space-y-3 mb-8">
                 {plan.features.map((feature) => (
                   <li key={feature} className="flex items-start gap-2 text-sm">
-                    <Check className="w-4 h-4 mt-0.5 shrink-0 text-amber-500" strokeWidth={2.5} />
+                    <Check className="w-4 h-4 mt-0.5 shrink-0 text-accent" strokeWidth={2.5} />
                     <span className="opacity-90">{feature}</span>
                   </li>
                 ))}

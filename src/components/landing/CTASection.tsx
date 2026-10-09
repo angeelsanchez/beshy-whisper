@@ -22,7 +22,7 @@ export default function CTASection() {
         <div className="flex flex-col items-center gap-4 mb-6">
           <Link
             href="/login"
-            className="w-full sm:w-auto px-10 py-4 bg-gradient-to-r from-amber-400 to-orange-500 text-white font-semibold rounded-full text-lg shadow-lg hover:shadow-xl transform hover:scale-105 transition-all duration-300 btn-landing gradient-button text-center"
+            className="w-full sm:w-auto px-10 py-4 bg-ink text-canvas font-semibold rounded-full text-lg shadow-lift hover:bg-ink-hover transform hover:scale-105 transition-all duration-300 btn-landing gradient-button text-center"
           >
             Crear Cuenta Gratis
           </Link>
@@ -39,7 +39,7 @@ export default function CTASection() {
           <p>Tus datos están seguros &middot; Cancelas cuando quieras</p>
         </div>
         <p className="text-sm mt-4">
-          <Link href="/precios" className="text-amber-500 hover:underline">
+          <Link href="/precios" className="text-accent hover:underline">
             Ver planes y precios →
           </Link>
         </p>

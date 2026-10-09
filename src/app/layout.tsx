@@ -5,6 +5,7 @@ import { Providers } from "./providers";
 import { BASE_URL, IS_STAGING } from "@/lib/constants";
 import CookieConsentBanner from "@/components/CookieConsentBanner";
 import ReferralCapture from "@/components/ReferralCapture";
+import { buildThemeClassScript } from "@/lib/theme";
 
 const montserrat = Montserrat({
   subsets: ["latin"],
@@ -116,10 +117,7 @@ export default function RootLayout({
             __html: `
               (function() {
                 try {
-                  const hour = new Date().getHours();
-                  const isDaytime = hour >= 6 && hour < 18;
-                  const theme = isDaytime ? 'day-theme' : 'night-theme';
-                  document.documentElement.className = '${montserrat.variable} ' + theme;
+                  ${buildThemeClassScript(montserrat.variable)}
                   
                   window.addEventListener('load', function() {
                     if ('serviceWorker' in navigator) {

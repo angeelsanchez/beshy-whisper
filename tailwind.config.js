@@ -24,6 +24,10 @@ module.exports = {
         'app-divider': 'var(--app-divider)',
         'app-primary': 'var(--app-primary)',
         'app-secondary': 'var(--app-secondary)',
+        canvas: 'rgb(var(--canvas-rgb) / <alpha-value>)',
+        ink: 'rgb(var(--ink-rgb) / <alpha-value>)',
+        'ink-hover': 'rgb(var(--ink-hover-rgb) / <alpha-value>)',
+        field: 'rgb(var(--field-rgb) / <alpha-value>)',
       },
       animation: {
         'fade-in': 'fadeIn 0.5s ease-in-out',

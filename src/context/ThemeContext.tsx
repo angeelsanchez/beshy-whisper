@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
 import { logger } from '@/lib/logger';
+import { THEME_STORAGE_KEY, themeForHour } from '@/lib/theme';
 
 type Theme = 'day' | 'night' | 'auto';
 
@@ -36,15 +37,13 @@ export function useTheme() {
 }
 
 function getAutoTheme(): 'day' | 'night' {
-  const now = new Date();
-  const hour = now.getHours();
-  return hour >= 6 && hour < 18 ? 'day' : 'night';
+  return themeForHour(new Date().getHours());
 }
 
 function getStoredTheme(): Theme {
   if (typeof window === 'undefined') return 'auto';
   try {
-    const stored = localStorage.getItem('beshy-theme');
+    const stored = localStorage.getItem(THEME_STORAGE_KEY);
     if (stored && ['day', 'night', 'auto'].includes(stored)) {
       return stored as Theme;
     }
@@ -57,7 +56,7 @@ function getStoredTheme(): Theme {
 function setStoredTheme(theme: Theme) {
   if (typeof window === 'undefined') return;
   try {
-    localStorage.setItem('beshy-theme', theme);
+    localStorage.setItem(THEME_STORAGE_KEY, theme);
   } catch (error) {
     logger.warn('Error saving theme to localStorage', { error: String(error) });
   }
@@ -164,7 +163,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     inputBorder: isDay ? 'var(--day-accent)' : 'var(--night-accent)',
     tabActive: isDay ? 'var(--day-accent)' : 'var(--night-accent)',
     tabInactive: isDay ? 'var(--day-bg)' : 'var(--night-bg)',
-    buttonHover: isDay ? '#4A2E1B' : '#F5F0E1',
+    buttonHover: 'rgb(var(--ink-rgb))',
     divider: isDay ? 'rgba(74, 46, 27, 0.2)' : 'rgba(245, 240, 225, 0.2)',
   };
 

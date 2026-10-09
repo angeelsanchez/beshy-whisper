@@ -2,27 +2,33 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Semantic theme variables for server components */
+/* Theme tokens: RGB channels so Tailwind opacity modifiers work (bg-ink/10).
+   --app-* are kept as aliases for server components and legacy CSS. */
+:root,
 html.day-theme {
-  --app-bg: #F5F0E1;
-  --app-text: #4A2E1B;
-  --app-form-bg: #F5F0E1;
-  --app-input-bg: #FFFFFF;
-  --app-input-border: #4A2E1B;
-  --app-divider: rgba(74, 46, 27, 0.2);
-  --app-primary: #4A2E1B;
-  --app-secondary: #F5F0E1;
+  --canvas-rgb: 245 240 225;
+  --ink-rgb: 74 46 27;
+  --ink-hover-rgb: 58 30 11;
+  --field-rgb: 255 255 255;
 }
 
 html.night-theme {
-  --app-bg: #2D1E1A;
-  --app-text: #F5F0E1;
-  --app-form-bg: #2D1E1A;
-  --app-input-bg: #382723;
-  --app-input-border: #F5F0E1;
-  --app-divider: rgba(245, 240, 225, 0.2);
-  --app-primary: #F5F0E1;
-  --app-secondary: #2D1E1A;
+  --canvas-rgb: 45 30 26;
+  --ink-rgb: 245 240 225;
+  --ink-hover-rgb: 229 224 209;
+  --field-rgb: 58 39 35;
+}
+
+html.day-theme,
+html.night-theme {
+  --app-bg: rgb(var(--canvas-rgb));
+  --app-text: rgb(var(--ink-rgb));
+  --app-form-bg: rgb(var(--canvas-rgb));
+  --app-input-bg: rgb(var(--field-rgb));
+  --app-input-border: rgb(var(--ink-rgb));
+  --app-divider: rgb(var(--ink-rgb) / 0.2);
+  --app-primary: rgb(var(--ink-rgb));
+  --app-secondary: rgb(var(--canvas-rgb));
 }
 
 /* iOS Mobile Optimizations */

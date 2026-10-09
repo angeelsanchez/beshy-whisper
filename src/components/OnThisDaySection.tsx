@@ -67,7 +67,7 @@ function MemoryGroupCard({
                 )}
                 <span>{formatMemoryDate(memory.fecha)}</span>
               </div>
-              <p className="leading-relaxed break-words whitespace-pre-wrap">{memory.mensaje}</p>
+              <p className="text-reading font-reading break-words whitespace-pre-wrap">{memory.mensaje}</p>
             </div>
           ))}
         </div>

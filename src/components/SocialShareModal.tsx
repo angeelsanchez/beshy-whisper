@@ -202,7 +202,7 @@ export default function SocialShareModal({
           )}
 
           {/* Image format buttons */}
-          <p className={`text-[11px] font-medium uppercase tracking-wider mb-2.5 ${subtleText}`}>
+          <p className={`text-xs font-medium mb-2.5 ${subtleText}`}>
             Compartir como imagen
           </p>
           <div className="grid grid-cols-3 gap-2 mb-4">
@@ -244,7 +244,7 @@ export default function SocialShareModal({
           {/* Divider */}
           <div className="flex items-center gap-3 mb-4">
             <div className="flex-1 h-px bg-ink/10" />
-            <span className={`text-[10px] uppercase tracking-wider ${subtleText}`}>o solo texto</span>
+            <span className={`text-xs ${subtleText}`}>o solo texto</span>
             <div className="flex-1 h-px bg-ink/10" />
           </div>
 

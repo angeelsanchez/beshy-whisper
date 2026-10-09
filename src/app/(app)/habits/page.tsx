@@ -199,7 +199,7 @@ export default function HabitsPage(): React.ReactElement | null {
     <div className="min-h-screen pb-24 lg:pb-8 lg:pl-20 bg-canvas">
       <div className="max-w-lg mx-auto px-4 pt-6 space-y-4">
         <div className="flex items-center justify-between">
-          <h1 className="text-xl font-bold text-ink">
+          <h1 className="text-title font-bold text-ink">
             Hábitos
           </h1>
         </div>

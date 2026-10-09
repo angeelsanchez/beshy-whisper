@@ -18,7 +18,7 @@ export default function InvitePage() {
   return (
     <div className="min-h-screen pb-24 lg:pb-8 lg:pl-20 bg-canvas text-ink">
       <div className="max-w-lg mx-auto px-4 pt-6 space-y-4">
-        <h1 className="text-xl font-bold">Invitar</h1>
+        <h1 className="text-title font-bold">Invitar</h1>
         <ReferralDashboard />
       </div>
     </div>

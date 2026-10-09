@@ -656,7 +656,7 @@ export default function WhisperForm() {
               value={message}
               onChange={handleTextChange}
               placeholder={isDay ? 'Revisa tus objetivos' : 'Reflexiona y agradece'}
-              className={`w-full p-4 rounded-lg border-2 focus:outline-none focus:ring-2 resize-none transition-all duration-300 min-h-[160px] bg-field border-ink focus:ring-ink/30 ${
+              className={`w-full p-4 rounded-lg border-2 focus:outline-none focus:ring-2 resize-none transition-all duration-300 min-h-[160px] bg-field border-ink focus:ring-ink/30 font-reading ${
                 keyboardVisible ? 'max-h-[120px]' : 'max-h-[200px]'
               }`}
               maxLength={300}

@@ -562,7 +562,7 @@ export default function Feed() {
                   <textarea
                     value={editingMessage}
                     onChange={(e) => setEditingMessage(e.target.value)}
-                    className="w-full p-3 rounded-lg border-2 focus:outline-none focus:ring-2 resize-none transition-all duration-300 bg-field border-ink focus:ring-ink/30"
+                    className="w-full p-3 rounded-lg border-2 focus:outline-none focus:ring-2 resize-none transition-all duration-300 bg-field border-ink focus:ring-ink/30 font-reading"
                     rows={3}
                     maxLength={300}
                   />
@@ -588,7 +588,7 @@ export default function Feed() {
                 </div>
               ) : (
                 <div className="mb-4">
-                  <p className="text-sm leading-relaxed font-montserrat break-words whitespace-pre-wrap overflow-hidden">
+                  <p className="text-reading font-reading break-words whitespace-pre-wrap overflow-hidden">
                     {entry.mensaje}
                   </p>
                   {/* Mostrar indicador de editado si el post ha sido modificado */}

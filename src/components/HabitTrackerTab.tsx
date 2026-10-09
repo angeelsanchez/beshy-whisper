@@ -130,7 +130,7 @@ export default function HabitTrackerTab({
 
       {dailyHabits.length > 0 && (
         <div className="space-y-2">
-          <h3 className={`text-xs font-semibold uppercase tracking-wide ${textMuted}`}>
+          <h3 className={`text-sm font-semibold ${textMuted}`}>
             Hábitos diarios
           </h3>
           <div className="space-y-2">
@@ -157,7 +157,7 @@ export default function HabitTrackerTab({
 
       {weeklyHabits.length > 0 && (
         <div className="space-y-2">
-          <h3 className={`text-xs font-semibold uppercase tracking-wide ${textMuted}`}>
+          <h3 className={`text-sm font-semibold ${textMuted}`}>
             Hábitos semanales
           </h3>
           <div className="space-y-2">

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
-import { Montserrat } from "next/font/google";
+import { Montserrat, Newsreader } from "next/font/google";
 import { Providers } from "./providers";
 import { BASE_URL, IS_STAGING } from "@/lib/constants";
 import CookieConsentBanner from "@/components/CookieConsentBanner";
@@ -12,6 +12,13 @@ const montserrat = Montserrat({
   display: "swap",
   weight: ["400", "500", "600", "700"],
   variable: "--font-montserrat",
+});
+
+const newsreader = Newsreader({
+  subsets: ["latin"],
+  display: "swap",
+  weight: ["400", "500"],
+  variable: "--font-newsreader",
 });
 
 export const metadata: Metadata = {
@@ -117,7 +124,7 @@ export default function RootLayout({
             __html: `
               (function() {
                 try {
-                  ${buildThemeClassScript(montserrat.variable)}
+                  ${buildThemeClassScript(`${montserrat.variable} ${newsreader.variable}`)}
                   
                   window.addEventListener('load', function() {
                     if ('serviceWorker' in navigator) {

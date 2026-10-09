@@ -27,7 +27,7 @@ export default function FollowCounts({ userId, onFollowersClick, onFollowingClic
         className="transition-opacity hover:opacity-70 text-ink"
         aria-label={`${followersCount} seguidores`}
       >
-        <span className="font-bold">{followersCount}</span>{' '}
+        <span className="font-bold tabular-nums">{followersCount}</span>{' '}
         <span className="opacity-70">Seguidores</span>
       </button>
       <button
@@ -35,7 +35,7 @@ export default function FollowCounts({ userId, onFollowersClick, onFollowingClic
         className="transition-opacity hover:opacity-70 text-ink"
         aria-label={`Siguiendo a ${followingCount}`}
       >
-        <span className="font-bold">{followingCount}</span>{' '}
+        <span className="font-bold tabular-nums">{followingCount}</span>{' '}
         <span className="opacity-70">Siguiendo</span>
       </button>
     </div>

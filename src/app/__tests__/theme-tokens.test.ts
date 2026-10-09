@@ -5,7 +5,13 @@ import { describe, expect, it } from 'vitest';
 const css = readFileSync(join(__dirname, '../globals.css'), 'utf8');
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const tailwindConfig = require('../../../tailwind.config.js') as {
-  theme: { extend: { colors: Record<string, string> } };
+  theme: {
+    extend: {
+      colors: Record<string, string>;
+      fontFamily: Record<string, string[]>;
+      fontSize: Record<string, [string, { lineHeight: string }]>;
+    };
+  };
 };
 
 function channelsDeclaredBy(selector: string): Map<string, string> {
@@ -52,3 +58,21 @@ describe('theme tokens', () => {
     }
   });
 });
+
+describe('typography tokens', () => {
+  const { fontFamily, fontSize } = tailwindConfig.theme.extend;
+
+  it('keeps Montserrat for the UI and adds a serif for reading content', () => {
+    expect(fontFamily.montserrat[0]).toBe('var(--font-montserrat)');
+    expect(fontFamily.reading[0]).toBe('var(--font-newsreader)');
+    expect(fontFamily.reading.at(-1)).toBe('serif');
+  });
+
+  it('defines a type scale with an explicit line height for each step', () => {
+    for (const step of ['reading', 'title', 'heading']) {
+      expect(fontSize[step], `${step} missing`).toBeDefined();
+      expect(fontSize[step][1].lineHeight).toMatch(/^\d(\.\d+)?$/);
+    }
+  });
+});
+

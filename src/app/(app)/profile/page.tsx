@@ -1012,7 +1012,7 @@ export default function Profile() {
                   <textarea
                     value={editingMessage}
                     onChange={(e) => setEditingMessage(e.target.value)}
-                    className="w-full p-3 rounded-lg border-2 focus:outline-none focus:ring-2 resize-none transition-all duration-300 bg-field border-ink focus:ring-ink/30"
+                    className="w-full p-3 rounded-lg border-2 focus:outline-none focus:ring-2 resize-none transition-all duration-300 bg-field border-ink focus:ring-ink/30 font-reading"
                     rows={3}
                     maxLength={300}
                   />
@@ -1037,7 +1037,7 @@ export default function Profile() {
                   </div>
                 </div>
               ) : (
-                <p className="mb-2 text-sm leading-relaxed break-words whitespace-pre-wrap overflow-hidden">{entry.mensaje}</p>
+                <p className="mb-2 text-reading font-reading break-words whitespace-pre-wrap overflow-hidden">{entry.mensaje}</p>
               )}
               
               {/* Mostrar objetivos solo si la franja es DIA */}
@@ -1203,7 +1203,7 @@ export default function Profile() {
                       )}
                     </div>
                   </div>
-                  <p className="mb-2 text-sm leading-relaxed break-words whitespace-pre-wrap overflow-hidden">{entry.mensaje}</p>
+                  <p className="mb-2 text-reading font-reading break-words whitespace-pre-wrap overflow-hidden">{entry.mensaje}</p>
                   <div className="flex items-center gap-2">
                     <LikeButton
                       entryId={entry.id}

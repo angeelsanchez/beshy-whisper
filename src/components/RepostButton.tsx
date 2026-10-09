@@ -119,7 +119,7 @@ export default function RepostButton({
           strokeWidth={2}
           className={`transition-transform duration-200 ${isReposted ? 'scale-110' : 'scale-100'}`}
         />
-        <span className="text-xs">
+        <span className="text-xs tabular-nums">
           {formatLikeCount(repostCount)}
         </span>
       </button>

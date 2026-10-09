@@ -30,7 +30,7 @@ export default function SearchPage() {
   return (
     <div className="min-h-screen pb-24 lg:pb-8 lg:pl-20 bg-canvas">
       <div className="max-w-lg mx-auto px-4 pt-6 space-y-4">
-        <h1 className="text-xl font-bold text-ink">
+        <h1 className="text-title font-bold text-ink">
           Buscar usuarios
         </h1>
 

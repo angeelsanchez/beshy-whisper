@@ -127,7 +127,7 @@ function InitiativeDetails({
 
       {progress && progress.weekly.length > 0 && (
         <section>
-          <h2 className={`text-xs font-semibold uppercase mb-2 ${subtextColor}`}>
+          <h2 className={`text-sm font-semibold mb-2 ${subtextColor}`}>
             Última semana
           </h2>
           <InitiativeWeeklyGrid weekly={progress.weekly} />
@@ -140,7 +140,7 @@ function InitiativeDetails({
 
       {participants.length > 0 && (
         <section>
-          <h2 className={`text-xs font-semibold uppercase mb-2 ${subtextColor}`}>
+          <h2 className={`text-sm font-semibold mb-2 ${subtextColor}`}>
             Participantes ({participants.length})
           </h2>
           <InitiativeParticipantList
@@ -150,7 +150,7 @@ function InitiativeDetails({
       )}
 
       <div className={`border-t pt-4 space-y-2 ${dividerColor}`}>
-        <h2 className={`text-xs font-semibold uppercase ${subtextColor}`}>
+        <h2 className={`text-sm font-semibold ${subtextColor}`}>
           Información
         </h2>
         <p className={`text-sm ${textColor}`}>{initiative.description}</p>

@@ -135,7 +135,7 @@ export default function MessagesPage(): React.ReactElement {
         className="sticky top-0 z-10 px-4 pb-3 border-b border-ink/10 bg-canvas"
         style={{ paddingTop: 'env(safe-area-inset-top, 0px)' }}
       >
-        <h1 className="text-xl font-semibold">Mensajes</h1>
+        <h1 className="text-title font-semibold">Mensajes</h1>
         {totalUnread > 0 && (
           <p className="text-sm text-ink/60">
             {totalUnread} {totalUnread === 1 ? 'mensaje sin leer' : 'mensajes sin leer'}

@@ -9,6 +9,12 @@ module.exports = {
     extend: {
       fontFamily: {
         montserrat: ['var(--font-montserrat)'],
+        reading: ['var(--font-newsreader)', 'Georgia', 'Cambria', 'Times New Roman', 'serif'],
+      },
+      fontSize: {
+        reading: ['1.125rem', { lineHeight: '1.65' }],
+        title: ['1.5rem', { lineHeight: '1.25', letterSpacing: '-0.015em' }],
+        heading: ['1.125rem', { lineHeight: '1.35', letterSpacing: '-0.005em' }],
       },
       colors: {
         'day-bg': 'var(--day-bg)',

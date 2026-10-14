@@ -3,6 +3,8 @@ import { NextRequest } from 'next/server';
 
 const mockGetServerSession = vi.fn();
 const mockFrom = vi.fn();
+const mockGetMaxActiveManifestations = vi.fn();
+const mockTrack = vi.fn();
 
 vi.mock('next-auth/next', () => ({
   getServerSession: () => mockGetServerSession(),
@@ -18,6 +20,14 @@ vi.mock('@/lib/supabase-admin', () => ({
 
 vi.mock('@/lib/logger', () => ({
   logger: { error: vi.fn(), warn: vi.fn(), info: vi.fn() },
+}));
+
+vi.mock('@/lib/entitlements', () => ({
+  getMaxActiveManifestations: (...args: unknown[]) => mockGetMaxActiveManifestations(...args),
+}));
+
+vi.mock('@/lib/product-events', () => ({
+  track: (...args: unknown[]) => mockTrack(...args),
 }));
 
 vi.mock('@/lib/constants', () => ({
@@ -464,6 +474,139 @@ describe('PATCH /api/manifestations/[manifestationId]', () => {
     expect(res.status).toBe(500);
     const json = await res.json();
     expect(json.error).toBe('Internal server error');
+  });
+});
+
+function buildActiveCountChain(
+  count: number | null,
+  error: { message: string } | null = null,
+) {
+  const neq = vi.fn().mockResolvedValue({ count, error });
+  const secondEq = vi.fn().mockReturnValue({ neq });
+  const firstEq = vi.fn().mockReturnValue({ eq: secondEq });
+  return {
+    chain: { select: vi.fn().mockReturnValue({ eq: firstEq }) },
+    firstEq,
+    secondEq,
+    neq,
+  };
+}
+
+describe('PATCH /api/manifestations/[manifestationId] reactivation limits', () => {
+  const FREE_MAX_ACTIVE = 1;
+  const HARD_CAP = 5;
+
+  function setupFrom(options: {
+    readonly currentStatus: string;
+    readonly count?: ReturnType<typeof buildActiveCountChain>;
+    readonly updateChain?: ReturnType<typeof buildUpdateChain>;
+  }): void {
+    const updateChain = options.updateChain ?? buildUpdateChain({ ...manifestationRow, status: 'active' });
+    mockFrom.mockImplementation(() => {
+      const callCount = mockFrom.mock.calls.length;
+      if (callCount === 1) {
+        return buildOwnershipChain({ id: MANIFESTATION_ID, user_id: USER_ID, status: options.currentStatus });
+      }
+      if (callCount === 2 && options.count) {
+        return options.count.chain;
+      }
+      return updateChain;
+    });
+  }
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockFrom.mockReset();
+    mockGetServerSession.mockResolvedValue(mockSession);
+    mockGetMaxActiveManifestations.mockResolvedValue(FREE_MAX_ACTIVE);
+    mockTrack.mockResolvedValue(undefined);
+  });
+
+  it('returns 403 with upgradeRequired when a Base user already has an active one', async () => {
+    const count = buildActiveCountChain(FREE_MAX_ACTIVE);
+    const updateChain = buildUpdateChain(manifestationRow);
+    setupFrom({ currentStatus: 'archived', count, updateChain });
+
+    const res = await PATCH(makeRequest('PATCH', { status: 'active' }), makeParams(MANIFESTATION_ID));
+
+    expect(res.status).toBe(403);
+    const json = await res.json();
+    expect(json.upgradeRequired).toBe(true);
+    expect(json.error).toContain('manifestación activa');
+    expect(mockTrack).toHaveBeenCalledWith(USER_ID, 'paywall_viewed', {
+      feature: 'manifestations_limit',
+      source: 'reactivate',
+    });
+    expect(updateChain.update).not.toHaveBeenCalled();
+  });
+
+  it('counts active manifestations of the user excluding the target', async () => {
+    const count = buildActiveCountChain(0);
+    setupFrom({ currentStatus: 'fulfilled', count });
+
+    const res = await PATCH(makeRequest('PATCH', { status: 'active' }), makeParams(MANIFESTATION_ID));
+
+    expect(res.status).toBe(200);
+    expect(count.firstEq).toHaveBeenCalledWith('user_id', USER_ID);
+    expect(count.secondEq).toHaveBeenCalledWith('status', 'active');
+    expect(count.neq).toHaveBeenCalledWith('id', MANIFESTATION_ID);
+    expect(mockTrack).not.toHaveBeenCalled();
+  });
+
+  it('treats a null count as zero', async () => {
+    setupFrom({ currentStatus: 'archived', count: buildActiveCountChain(null) });
+
+    const res = await PATCH(makeRequest('PATCH', { status: 'active' }), makeParams(MANIFESTATION_ID));
+
+    expect(res.status).toBe(200);
+  });
+
+  it('enforces the absolute cap for paid plans', async () => {
+    mockGetMaxActiveManifestations.mockResolvedValue(Number.POSITIVE_INFINITY);
+    setupFrom({ currentStatus: 'archived', count: buildActiveCountChain(HARD_CAP) });
+
+    const res = await PATCH(makeRequest('PATCH', { status: 'active' }), makeParams(MANIFESTATION_ID));
+
+    expect(res.status).toBe(400);
+  });
+
+  it('allows paid plans above the Base limit', async () => {
+    mockGetMaxActiveManifestations.mockResolvedValue(Number.POSITIVE_INFINITY);
+    setupFrom({ currentStatus: 'archived', count: buildActiveCountChain(3) });
+
+    const res = await PATCH(makeRequest('PATCH', { status: 'active' }), makeParams(MANIFESTATION_ID));
+
+    expect(res.status).toBe(200);
+  });
+
+  it('returns 500 when counting fails', async () => {
+    setupFrom({ currentStatus: 'archived', count: buildActiveCountChain(null, { message: 'boom' }) });
+
+    const res = await PATCH(makeRequest('PATCH', { status: 'active' }), makeParams(MANIFESTATION_ID));
+
+    expect(res.status).toBe(500);
+  });
+
+  it('skips the limit when the manifestation is already active', async () => {
+    setupFrom({ currentStatus: 'active' });
+
+    const res = await PATCH(
+      makeRequest('PATCH', { status: 'active', content: 'Updated' }),
+      makeParams(MANIFESTATION_ID),
+    );
+
+    expect(res.status).toBe(200);
+    expect(mockGetMaxActiveManifestations).not.toHaveBeenCalled();
+    expect(mockFrom).toHaveBeenCalledTimes(2);
+  });
+
+  it('skips the limit when archiving', async () => {
+    setupFrom({ currentStatus: 'active' });
+
+    const res = await PATCH(makeRequest('PATCH', { status: 'archived' }), makeParams(MANIFESTATION_ID));
+
+    expect(res.status).toBe(200);
+    expect(mockGetMaxActiveManifestations).not.toHaveBeenCalled();
   });
 });
 

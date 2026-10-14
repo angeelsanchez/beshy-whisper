@@ -15,6 +15,12 @@ function makeRequest(path: string, ip = '127.0.0.1'): NextRequest {
   return req;
 }
 
+async function exhaust(path: string, ip: string, times: number): Promise<void> {
+  for (let i = 0; i < times; i++) {
+    await middleware(makeRequest(path, ip));
+  }
+}
+
 describe('middleware', () => {
   it('passes through non-API routes', async () => {
     const res = await middleware(makeRequest('/about'));
@@ -79,5 +85,72 @@ describe('middleware', () => {
     }
     const res = await middleware(makeRequest('/api/auth/check-lockout', ip));
     expect(res.status).toBe(200);
+  });
+
+  it('ignores a spoofed first X-Forwarded-For entry (uses the one appended by nginx)', async () => {
+    const realIp = '10.0.1.1';
+    for (let i = 0; i < 5; i++) {
+      await middleware(makeRequest('/api/auth/register', `198.51.100.${i}, ${realIp}`));
+    }
+    const res = await middleware(makeRequest('/api/auth/register', `198.51.100.99, ${realIp}`));
+    expect(res.status).toBe(429);
+  });
+
+  it('keys the limit on X-Real-IP when nginx sets it', async () => {
+    for (let i = 0; i < 5; i++) {
+      const req = makeRequest('/api/auth/register', `198.51.100.${i}`);
+      req.headers.set('x-real-ip', '10.0.1.2');
+      await middleware(req);
+    }
+    const req = makeRequest('/api/auth/register', '198.51.100.200');
+    req.headers.set('x-real-ip', '10.0.1.2');
+    const res = await middleware(req);
+    expect(res.status).toBe(429);
+  });
+
+  it('never rate limits the Stripe webhook', async () => {
+    const ip = '10.0.1.3';
+    await exhaust('/api/webhooks/stripe', ip, 50);
+    const res = await middleware(makeRequest('/api/webhooks/stripe', ip));
+    expect(res.status).toBe(200);
+    expect(res.headers.get('X-RateLimit-Limit')).toBeNull();
+  });
+
+  it('keeps 10/min for other webhooks', async () => {
+    const ip = '10.0.1.4';
+    await exhaust('/api/webhooks/like-notification', ip, 10);
+    const res = await middleware(makeRequest('/api/webhooks/like-notification', ip));
+    expect(res.status).toBe(429);
+  });
+
+  it('does not exempt paths that only share the stripe prefix', async () => {
+    const ip = '10.0.1.5';
+    await exhaust('/api/webhooks/stripe-other', ip, 10);
+    const res = await middleware(makeRequest('/api/webhooks/stripe-other', ip));
+    expect(res.status).toBe(429);
+  });
+
+  it('limits billing to 10/min', async () => {
+    const ip = '10.0.1.6';
+    await exhaust('/api/billing/checkout', ip, 10);
+    const res = await middleware(makeRequest('/api/billing/checkout', ip));
+    expect(res.status).toBe(429);
+    expect(res.headers.get('X-RateLimit-Limit')).toBe('10');
+  });
+
+  it.each(['/api/generate-image', '/api/generate-pdf'])('limits %s to 5/min', async (path) => {
+    const ip = '10.0.1.7';
+    await exhaust(path, ip, 5);
+    const res = await middleware(makeRequest(path, ip));
+    expect(res.status).toBe(429);
+    expect(res.headers.get('X-RateLimit-Limit')).toBe('5');
+  });
+
+  it('does not rate limit health or internal routes', async () => {
+    const ip = '10.0.1.8';
+    await exhaust('/api/health', ip, 100);
+    expect((await middleware(makeRequest('/api/health', ip))).status).toBe(200);
+    await exhaust('/api/internal/anything', ip, 100);
+    expect((await middleware(makeRequest('/api/internal/anything', ip))).status).toBe(200);
   });
 });

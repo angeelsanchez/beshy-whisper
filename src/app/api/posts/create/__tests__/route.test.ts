@@ -430,7 +430,7 @@ describe('POST /api/posts/create', () => {
     });
 
     await POST(makeRequest(validDayBody));
-    expect(mockActivateUserIfNeeded).toHaveBeenCalledWith(USER_ID, 14);
+    expect(mockActivateUserIfNeeded).toHaveBeenCalledWith(USER_ID);
     expect(mockAttributeReferral).not.toHaveBeenCalled();
   });
 

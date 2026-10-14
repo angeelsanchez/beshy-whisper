@@ -45,7 +45,7 @@ const FAQ_DATA: readonly FAQItem[] = [
   {
     question: '¿Beshy Whisper es gratuito?',
     answer:
-      'El journaling, la comunidad y tu racha son gratis para siempre. Los planes de pago opcionales (Plus y Pro) desbloquean hábitos ilimitados, analítica completa y creación de comunidad, con 14 días de prueba gratis.',
+      'Escribir, la comunidad, tu racha y tus estadísticas son gratis para siempre. Los planes de pago opcionales (Plus y Pro) desbloquean hábitos y manifestaciones ilimitados, exportar sin marca de agua y en PDF, y crear iniciativas propias, con 14 días de prueba gratis.',
   },
 ];
 

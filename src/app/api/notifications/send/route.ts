@@ -6,8 +6,9 @@ import { sendNotificationSchema } from '@/lib/schemas/notifications';
 
 export async function POST(request: NextRequest) {
   try {
+    const internalKey = process.env.INTERNAL_API_KEY;
     const authHeader = request.headers.get('authorization');
-    if (!authHeader || !safeCompare(authHeader, `Bearer ${process.env.INTERNAL_API_KEY}`)) {
+    if (!internalKey || !authHeader || !safeCompare(authHeader, `Bearer ${internalKey}`)) {
       return NextResponse.json(
         { error: 'Unauthorized' },
         { status: 401 }

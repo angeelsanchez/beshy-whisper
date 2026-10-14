@@ -15,14 +15,29 @@ export const NOTIFICATION_TYPES = [
   'habit_link_request',
   'habit_link_response',
   'habit_link_completion',
+  'billing_trial',
+  'billing_renewal',
 ] as const;
 
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
+
+/**
+ * Avisos que se envían aunque el usuario haya desactivado su tipo o su
+ * categoría: el de renovación lo exige el art. 97.1.p TRLGDCU (Ley 10/2025)
+ * y el de fin de prueba es el aviso de que deja de tener Pro. Ver
+ * `dispatchBillingPush` en src/lib/billing-lifecycle.ts.
+ */
+export const LEGALLY_REQUIRED_NOTIFICATION_TYPES: ReadonlyArray<NotificationType> = [
+  'billing_trial',
+  'billing_renewal',
+];
 
 export interface NotificationTypeConfig {
   readonly type: NotificationType;
   readonly label: string;
   readonly description: string;
+  /** Si es true, el toggle no tiene efecto: el aviso se envía siempre. */
+  readonly legallyRequired?: boolean;
 }
 
 export interface NotificationCategory {
@@ -31,6 +46,7 @@ export interface NotificationCategory {
   readonly description: string;
   readonly icon: string;
   readonly types: ReadonlyArray<NotificationTypeConfig>;
+  readonly legallyRequired?: boolean;
 }
 
 export const NOTIFICATION_CATEGORIES: ReadonlyArray<NotificationCategory> = [
@@ -88,6 +104,17 @@ export const NOTIFICATION_CATEGORIES: ReadonlyArray<NotificationCategory> = [
       { type: 'habit_link_request', label: 'Solicitudes de vínculo', description: 'Cuando alguien quiere vincular un hábito contigo' },
       { type: 'habit_link_response', label: 'Respuestas a solicitudes', description: 'Cuando responden a tu solicitud de vínculo' },
       { type: 'habit_link_completion', label: 'Completado del compañero', description: 'Cuando tu compañero completa el hábito vinculado' },
+    ],
+  },
+  {
+    id: 'billing',
+    label: 'Suscripción',
+    description: 'Avisos sobre tu prueba y tu suscripción. Son obligatorios y se envían siempre',
+    icon: 'CreditCard',
+    legallyRequired: true,
+    types: [
+      { type: 'billing_trial', label: 'Prueba de Pro', description: 'Cuando tu prueba está a punto de terminar y cuando termina', legallyRequired: true },
+      { type: 'billing_renewal', label: 'Renovación', description: 'Al menos 15 días antes de cada renovación, con la fecha y el importe', legallyRequired: true },
     ],
   },
 ];

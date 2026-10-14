@@ -5,6 +5,7 @@ import { authOptions } from '@/app/api/auth/[...nextauth]/auth';
 import { updateManifestationSchema } from '@/lib/schemas/manifestations';
 import { logger } from '@/lib/logger';
 import { UUID_REGEX } from '@/lib/constants';
+import { checkManifestationReactivationLimit } from '@/app/api/manifestations/[manifestationId]/reactivation-limit';
 
 interface RouteParams {
   params: Promise<{ manifestationId: string }>;
@@ -147,6 +148,11 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
 
     if (Object.keys(updates).length === 0) {
       return NextResponse.json({ error: 'No fields to update' }, { status: 400 });
+    }
+
+    if (parsed.data.status === 'active' && ownership.manifestation.status !== 'active') {
+      const limitResponse = await checkManifestationReactivationLimit(session.user.id, manifestationId);
+      if (limitResponse) return limitResponse;
     }
 
     const { data: manifestation, error: updateError } = await supabaseAdmin

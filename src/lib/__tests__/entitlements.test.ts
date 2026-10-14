@@ -3,6 +3,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 const mockRpc = vi.hoisted(() => vi.fn());
 const mockLogger = vi.hoisted(() => ({ error: vi.fn(), warn: vi.fn(), info: vi.fn() }));
 const mockTrack = vi.hoisted(() => vi.fn());
+const mockInsert = vi.hoisted(() => vi.fn());
 
 vi.mock('@/lib/product-events', () => ({ track: mockTrack }));
 
@@ -12,6 +13,7 @@ vi.mock('@/lib/referral-rewards', () => ({ hasActiveReferralReward: mockHasActiv
 const tableResponses = vi.hoisted(() => ({
   founders: { maybeSingle: { data: null as unknown, error: null as unknown } },
   subscriptions: { maybeSingle: { data: null as unknown, error: null as unknown } },
+  app_config: { maybeSingle: { data: null as unknown, error: null as unknown } },
   insert: { error: null as unknown },
 }));
 
@@ -19,13 +21,13 @@ vi.mock('@/lib/logger', () => ({ logger: mockLogger }));
 
 vi.mock('@/lib/supabase-admin', () => ({
   supabaseAdmin: {
-    from: vi.fn((table: 'founders' | 'subscriptions') => ({
+    from: vi.fn((table: 'founders' | 'subscriptions' | 'app_config') => ({
       select: vi.fn(() => ({
         eq: vi.fn(() => ({
           maybeSingle: vi.fn().mockResolvedValue(tableResponses[table].maybeSingle),
         })),
       })),
-      insert: vi.fn().mockResolvedValue(tableResponses.insert),
+      insert: mockInsert.mockImplementation(() => Promise.resolve(tableResponses.insert)),
     })),
     rpc: mockRpc,
   },
@@ -38,6 +40,7 @@ import {
   getMaxActiveManifestations,
   requireMinPlan,
   activateUserIfNeeded,
+  getTrialDays,
   BASE_MAX_ACTIVE_HABITS,
   BASE_MAX_ACTIVE_MANIFESTATIONS,
 } from '../entitlements';
@@ -57,7 +60,48 @@ beforeEach(() => {
   mockHasActiveReferralReward.mockResolvedValue(false);
   setFounder(null);
   setSubscription(null);
+  setAppConfig(null);
   tableResponses.insert = { error: null };
+});
+
+function setAppConfig(data: unknown, error: unknown = null) {
+  tableResponses.app_config.maybeSingle = { data, error };
+}
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+function insertedTrialDays(): number {
+  const row = mockInsert.mock.calls[0][0] as { trial_end: string };
+  return Math.round((new Date(row.trial_end).getTime() - Date.now()) / DAY_MS);
+}
+
+describe('getTrialDays', () => {
+  it('returns the configured numeric value', async () => {
+    setAppConfig({ value: 21 });
+    expect(await getTrialDays()).toBe(21);
+  });
+
+  it('accepts a numeric string stored as JSONB string', async () => {
+    setAppConfig({ value: '7' });
+    expect(await getTrialDays()).toBe(7);
+  });
+
+  it('falls back to the constant when the row is missing', async () => {
+    expect(await getTrialDays()).toBe(14);
+    expect(mockLogger.warn).not.toHaveBeenCalled();
+  });
+
+  it('falls back and logs when the query errors', async () => {
+    setAppConfig(null, { message: 'db down' });
+    expect(await getTrialDays()).toBe(14);
+    expect(mockLogger.error).toHaveBeenCalledWith('Error reading trial_days from app_config', { detail: 'db down' });
+  });
+
+  it.each([[0], [91], [2.5], ['abc'], [null], [true]])('falls back and warns on invalid value %s', async (value) => {
+    setAppConfig({ value });
+    expect(await getTrialDays()).toBe(14);
+    expect(mockLogger.warn).toHaveBeenCalledWith('Invalid app_config.trial_days, using default', { fallback: 14 });
+  });
 });
 
 describe('getEntitlements', () => {
@@ -227,6 +271,21 @@ describe('activateUserIfNeeded', () => {
     expect(await activateUserIfNeeded(USER_ID, 14)).toBe(true);
     expect(mockLogger.info).toHaveBeenCalledWith('Trial started on activation', expect.objectContaining({ userId: USER_ID }));
     expect(mockTrack).toHaveBeenCalledWith(USER_ID, 'trial_started', expect.objectContaining({ trialEnd: expect.any(String) }));
+  });
+
+  it('uses app_config.trial_days when no explicit value is passed', async () => {
+    mockRpc.mockResolvedValueOnce({ data: [{ granted: false, position: null }], error: null });
+    setAppConfig({ value: 30 });
+    expect(await activateUserIfNeeded(USER_ID)).toBe(true);
+    expect(insertedTrialDays()).toBe(30);
+    expect(mockTrack).toHaveBeenCalledWith(USER_ID, 'trial_started', expect.objectContaining({ trialDays: 30 }));
+  });
+
+  it('prefers an explicit trialDays over app_config', async () => {
+    mockRpc.mockResolvedValueOnce({ data: [{ granted: false, position: null }], error: null });
+    setAppConfig({ value: 30 });
+    await activateUserIfNeeded(USER_ID, 5);
+    expect(insertedTrialDays()).toBe(5);
   });
 
   it('starts a trial when the founder RPC errors', async () => {

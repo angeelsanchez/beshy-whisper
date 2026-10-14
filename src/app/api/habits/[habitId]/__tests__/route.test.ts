@@ -1,8 +1,10 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { NextRequest } from 'next/server';
 
-const { mockGetServerSession, habitsBuilder } = vi.hoisted(() => {
+const { mockGetServerSession, habitsBuilder, mockGetMaxActiveHabits, mockTrack } = vi.hoisted(() => {
   const mockGetServerSession = vi.fn();
+  const mockGetMaxActiveHabits = vi.fn();
+  const mockTrack = vi.fn();
 
   function createBuilder(): Record<string, ReturnType<typeof vi.fn>> {
     const b: Record<string, ReturnType<typeof vi.fn>> = {};
@@ -11,6 +13,7 @@ const { mockGetServerSession, habitsBuilder } = vi.hoisted(() => {
     b.update = vi.fn().mockReturnValue(b);
     b.delete = vi.fn().mockReturnValue(b);
     b.eq = vi.fn().mockReturnValue(b);
+    b.neq = vi.fn().mockResolvedValue({ count: 0, error: null });
     b.order = vi.fn().mockReturnValue(b);
     b.single = vi.fn().mockResolvedValue({ data: null, error: null });
     b.maybeSingle = vi.fn().mockResolvedValue({ data: null, error: null });
@@ -20,8 +23,18 @@ const { mockGetServerSession, habitsBuilder } = vi.hoisted(() => {
   return {
     mockGetServerSession,
     habitsBuilder: createBuilder(),
+    mockGetMaxActiveHabits,
+    mockTrack,
   };
 });
+
+vi.mock('@/lib/entitlements', () => ({
+  getMaxActiveHabits: mockGetMaxActiveHabits,
+}));
+
+vi.mock('@/lib/product-events', () => ({
+  track: mockTrack,
+}));
 
 vi.mock('next-auth/next', () => ({
   getServerSession: mockGetServerSession,
@@ -311,6 +324,124 @@ describe('PATCH /api/habits/[habitId]', () => {
       makeParams(HABIT_UUID),
     );
     expect(res.status).toBe(200);
+  });
+});
+
+describe('PATCH /api/habits/[habitId] reactivation limits', () => {
+  const FREE_MAX_ACTIVE_HABITS = 3;
+  const HARD_CAP = 20;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockGetServerSession.mockResolvedValue(mockSession);
+    habitsBuilder.select.mockReturnValue(habitsBuilder);
+    habitsBuilder.update.mockReturnValue(habitsBuilder);
+    habitsBuilder.eq.mockReturnValue(habitsBuilder);
+    habitsBuilder.neq.mockResolvedValue({ count: 0, error: null });
+    habitsBuilder.single.mockResolvedValue({ data: { id: HABIT_UUID, is_active: true }, error: null });
+    habitsBuilder.maybeSingle.mockResolvedValue({
+      data: { id: HABIT_UUID, user_id: USER_UUID, is_active: false },
+      error: null,
+    });
+    mockGetMaxActiveHabits.mockResolvedValue(FREE_MAX_ACTIVE_HABITS);
+    mockTrack.mockResolvedValue(undefined);
+  });
+
+  it('returns 403 with upgradeRequired when a Base user is at the limit', async () => {
+    habitsBuilder.neq.mockResolvedValueOnce({ count: FREE_MAX_ACTIVE_HABITS, error: null });
+
+    const res = await PATCH(makePatchRequest({ isActive: true }), makeParams(HABIT_UUID));
+
+    expect(res.status).toBe(403);
+    const json = await res.json();
+    expect(json.upgradeRequired).toBe(true);
+    expect(json.error).toContain('hábitos activos');
+    expect(mockTrack).toHaveBeenCalledWith(USER_UUID, 'paywall_viewed', {
+      feature: 'habits_limit',
+      source: 'reactivate',
+    });
+    expect(habitsBuilder.update).not.toHaveBeenCalled();
+  });
+
+  it('counts active habits of the user excluding the one being reactivated', async () => {
+    await PATCH(makePatchRequest({ isActive: true }), makeParams(HABIT_UUID));
+
+    expect(habitsBuilder.eq).toHaveBeenCalledWith('user_id', USER_UUID);
+    expect(habitsBuilder.eq).toHaveBeenCalledWith('is_active', true);
+    expect(habitsBuilder.neq).toHaveBeenCalledWith('id', HABIT_UUID);
+  });
+
+  it('allows reactivation below the plan limit', async () => {
+    habitsBuilder.neq.mockResolvedValueOnce({ count: FREE_MAX_ACTIVE_HABITS - 1, error: null });
+
+    const res = await PATCH(makePatchRequest({ isActive: true }), makeParams(HABIT_UUID));
+
+    expect(res.status).toBe(200);
+    expect(habitsBuilder.update).toHaveBeenCalledWith({ is_active: true });
+    expect(mockTrack).not.toHaveBeenCalled();
+  });
+
+  it('treats a null count as zero', async () => {
+    habitsBuilder.neq.mockResolvedValueOnce({ count: null, error: null });
+
+    const res = await PATCH(makePatchRequest({ isActive: true }), makeParams(HABIT_UUID));
+
+    expect(res.status).toBe(200);
+  });
+
+  it('enforces the absolute cap even for paid plans', async () => {
+    mockGetMaxActiveHabits.mockResolvedValue(Number.POSITIVE_INFINITY);
+    habitsBuilder.neq.mockResolvedValueOnce({ count: HARD_CAP, error: null });
+
+    const res = await PATCH(makePatchRequest({ isActive: true }), makeParams(HABIT_UUID));
+
+    expect(res.status).toBe(400);
+    expect(habitsBuilder.update).not.toHaveBeenCalled();
+  });
+
+  it('allows paid plans above the Base limit', async () => {
+    mockGetMaxActiveHabits.mockResolvedValue(Number.POSITIVE_INFINITY);
+    habitsBuilder.neq.mockResolvedValueOnce({ count: 10, error: null });
+
+    const res = await PATCH(makePatchRequest({ isActive: true }), makeParams(HABIT_UUID));
+
+    expect(res.status).toBe(200);
+  });
+
+  it('returns 500 when counting fails', async () => {
+    habitsBuilder.neq.mockResolvedValueOnce({ count: null, error: { message: 'boom' } });
+
+    const res = await PATCH(makePatchRequest({ isActive: true }), makeParams(HABIT_UUID));
+
+    expect(res.status).toBe(500);
+    expect(habitsBuilder.update).not.toHaveBeenCalled();
+  });
+
+  it('skips the limit when the habit is already active', async () => {
+    habitsBuilder.maybeSingle.mockResolvedValueOnce({
+      data: { id: HABIT_UUID, user_id: USER_UUID, is_active: true },
+      error: null,
+    });
+
+    const res = await PATCH(makePatchRequest({ isActive: true, name: 'Leer' }), makeParams(HABIT_UUID));
+
+    expect(res.status).toBe(200);
+    expect(habitsBuilder.neq).not.toHaveBeenCalled();
+    expect(mockGetMaxActiveHabits).not.toHaveBeenCalled();
+  });
+
+  it('skips the limit when deactivating', async () => {
+    const res = await PATCH(makePatchRequest({ isActive: false }), makeParams(HABIT_UUID));
+
+    expect(res.status).toBe(200);
+    expect(habitsBuilder.neq).not.toHaveBeenCalled();
+  });
+
+  it('skips the limit for edits that do not touch isActive', async () => {
+    const res = await PATCH(makePatchRequest({ name: 'Leer' }), makeParams(HABIT_UUID));
+
+    expect(res.status).toBe(200);
+    expect(mockGetMaxActiveHabits).not.toHaveBeenCalled();
   });
 });
 

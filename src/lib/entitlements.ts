@@ -1,7 +1,7 @@
 import { supabaseAdmin } from '@/lib/supabase-admin';
 import { logger } from '@/lib/logger';
 import { track } from '@/lib/product-events';
-import type { PlanCode } from '@/lib/pricing';
+import { TRIAL_DAYS, type PlanCode } from '@/lib/pricing';
 import { hasActiveReferralReward } from '@/lib/referral-rewards';
 
 export type SubscriptionStatus = 'none' | 'trialing' | 'active' | 'past_due' | 'canceled';
@@ -126,13 +126,50 @@ async function tryGrantFounder(userId: string): Promise<FounderGrantResult> {
   return { granted: Boolean(row?.granted), position: row?.position ?? null };
 }
 
+const TRIAL_DAYS_CONFIG_KEY = 'trial_days';
+const MIN_TRIAL_DAYS = 1;
+const MAX_TRIAL_DAYS = 90;
+const MS_PER_DAY = 24 * 60 * 60 * 1000;
+
+function parseTrialDays(value: unknown): number | null {
+  const parsed = typeof value === 'string' ? Number(value) : value;
+  if (typeof parsed !== 'number' || !Number.isInteger(parsed)) return null;
+  return parsed >= MIN_TRIAL_DAYS && parsed <= MAX_TRIAL_DAYS ? parsed : null;
+}
+
+/**
+ * Días de prueba de Pro configurados en `app_config.trial_days` (editable
+ * desde admin). Cae a `TRIAL_DAYS` si la fila no existe, la lectura falla o
+ * el valor no es un entero razonable, para que un error de configuración
+ * nunca deje a nadie sin prueba ni con una prueba absurda.
+ */
+export async function getTrialDays(): Promise<number> {
+  const { data, error } = await supabaseAdmin
+    .from('app_config')
+    .select('value')
+    .eq('key', TRIAL_DAYS_CONFIG_KEY)
+    .maybeSingle();
+
+  if (error) {
+    logger.error('Error reading trial_days from app_config', { detail: error.message });
+    return TRIAL_DAYS;
+  }
+
+  const configured = parseTrialDays(data?.value);
+  if (data && configured === null) {
+    logger.warn('Invalid app_config.trial_days, using default', { fallback: TRIAL_DAYS });
+  }
+  return configured ?? TRIAL_DAYS;
+}
+
 /**
  * Se llama en la activación (primer whisper publicado). Si el usuario no
  * tiene ya una fila en `subscriptions`, intenta concederle plaza de fundador
  * y, si no queda cupo, le arranca el trial de Pro sin tarjeta. Idempotente:
- * si ya existe una suscripción para este usuario, no hace nada.
+ * si ya existe una suscripción para este usuario, no hace nada. Sin
+ * `trialDays` explícito usa `app_config.trial_days` (ver `getTrialDays`).
  */
-export async function activateUserIfNeeded(userId: string, trialDays: number): Promise<boolean> {
+export async function activateUserIfNeeded(userId: string, trialDays?: number): Promise<boolean> {
   const { data: existing, error: existingError } = await supabaseAdmin
     .from('subscriptions')
     .select('user_id')
@@ -163,7 +200,8 @@ export async function activateUserIfNeeded(userId: string, trialDays: number): P
     return true;
   }
 
-  const trialEnd = new Date(Date.now() + trialDays * 24 * 60 * 60 * 1000).toISOString();
+  const effectiveTrialDays = trialDays ?? (await getTrialDays());
+  const trialEnd = new Date(Date.now() + effectiveTrialDays * MS_PER_DAY).toISOString();
   const { error: insertError } = await supabaseAdmin.from('subscriptions').insert({
     user_id: userId,
     plan_code: 'pro',
@@ -176,7 +214,7 @@ export async function activateUserIfNeeded(userId: string, trialDays: number): P
     return false;
   }
 
-  logger.info('Trial started on activation', { userId, trialEnd });
-  await track(userId, 'trial_started', { trialEnd });
+  logger.info('Trial started on activation', { userId, trialEnd, trialDays: effectiveTrialDays });
+  await track(userId, 'trial_started', { trialEnd, trialDays: effectiveTrialDays });
   return true;
 }

@@ -1,5 +1,20 @@
 import { describe, it, expect } from 'vitest';
-import { PLANS, formatPrice, monthlyEquivalent, TRIAL_DAYS, FOUNDERS_CAP } from '../pricing';
+import {
+  PLANS,
+  PLAN_FEATURES,
+  FEATURE_GROUPS,
+  formatPrice,
+  monthlyEquivalent,
+  TRIAL_DAYS,
+  FOUNDERS_CAP,
+  featureLine,
+  featureValue,
+  featuresByGroup,
+  planHeadlines,
+  parseFoundersStatus,
+  foundersRemaining,
+  foundersStatusSchema,
+} from '../pricing';
 
 describe('PLANS', () => {
   it('defines exactly free, plus and pro in that order', () => {
@@ -51,5 +66,95 @@ describe('constants', () => {
 
   it('FOUNDERS_CAP is 25', () => {
     expect(FOUNDERS_CAP).toBe(25);
+  });
+});
+
+describe('PLAN_FEATURES', () => {
+  it('uses unique keys and only known groups', () => {
+    const keys = PLAN_FEATURES.map((f) => f.key);
+    expect(new Set(keys).size).toBe(keys.length);
+    for (const feature of PLAN_FEATURES) {
+      expect(FEATURE_GROUPS).toContain(feature.group);
+    }
+  });
+
+  it('every group has at least one row', () => {
+    for (const group of FEATURE_GROUPS) {
+      expect(featuresByGroup(group).length).toBeGreaterThan(0);
+    }
+  });
+
+  it('matches what the server enforces for limits', () => {
+    const habits = PLAN_FEATURES.find((f) => f.key === 'habits')!;
+    const manifestations = PLAN_FEATURES.find((f) => f.key === 'manifestations')!;
+    expect(habits.base).toEqual({ limit: '3 activos' });
+    expect(manifestations.base).toEqual({ limit: '1 activa' });
+  });
+
+  it('reserves creating initiatives for Pro and clean/PDF export for Plus and up', () => {
+    const byKey = (key: string) => PLAN_FEATURES.find((f) => f.key === key)!;
+    expect(featureValue(byKey('create_initiatives'), 'plus')).toBe('excluded');
+    expect(featureValue(byKey('create_initiatives'), 'pro')).toBe('included');
+    expect(featureValue(byKey('export_pdf'), 'free')).toBe('excluded');
+    expect(featureValue(byKey('export_pdf'), 'plus')).toBe('included');
+    expect(featureValue(byKey('join_initiatives'), 'free')).toBe('included');
+  });
+
+  it('never gives a lower tier more than a higher tier', () => {
+    for (const feature of PLAN_FEATURES) {
+      if (feature.plus === 'excluded') expect(feature.base).toBe('excluded');
+      if (feature.pro === 'excluded') expect(feature.plus).toBe('excluded');
+    }
+  });
+});
+
+describe('featureLine / planHeadlines', () => {
+  const habits = PLAN_FEATURES.find((f) => f.key === 'habits')!;
+
+  it('appends the limit to the label', () => {
+    expect(featureLine(habits, { limit: '3 activos' })).toBe('Hábitos: 3 activos');
+  });
+
+  it('uses the bare label for included/excluded values', () => {
+    expect(featureLine(habits, 'included')).toBe('Hábitos');
+    expect(featureLine(habits, 'excluded')).toBe('Hábitos');
+  });
+
+  it('derives 1 to 4 card lines per plan from the matrix', () => {
+    for (const plan of PLANS) {
+      expect(plan.features).toEqual(planHeadlines(plan.code));
+      expect(plan.features.length).toBeGreaterThan(0);
+      expect(plan.features.length).toBeLessThanOrEqual(4);
+    }
+    expect(PLANS[0].features).toContain('Hábitos: 3 activos');
+    expect(PLANS[1].features).toContain('Hábitos: ilimitados');
+  });
+});
+
+describe('founders status', () => {
+  it('parses cap, enabled and claimed from app_config rows', () => {
+    const rows = [
+      { key: 'founders_cap', value: 30 },
+      { key: 'founders_enabled', value: true },
+      { key: 'trial_days', value: 14 },
+    ];
+    expect(parseFoundersStatus(rows, 4)).toEqual({ cap: 30, claimed: 4, enabled: true });
+  });
+
+  it('falls back to FOUNDERS_CAP and disabled when rows are missing or invalid', () => {
+    expect(parseFoundersStatus([], 0)).toEqual({ cap: FOUNDERS_CAP, claimed: 0, enabled: false });
+    expect(
+      parseFoundersStatus([{ key: 'founders_cap', value: 'x' }, { key: 'founders_enabled', value: 'true' }], -2),
+    ).toEqual({ cap: FOUNDERS_CAP, claimed: 0, enabled: false });
+  });
+
+  it('computes remaining seats without going negative', () => {
+    expect(foundersRemaining({ cap: 25, claimed: 7, enabled: true })).toBe(18);
+    expect(foundersRemaining({ cap: 25, claimed: 30, enabled: true })).toBe(0);
+  });
+
+  it('validates the public payload shape', () => {
+    expect(foundersStatusSchema.safeParse({ cap: 25, claimed: 1, enabled: true }).success).toBe(true);
+    expect(foundersStatusSchema.safeParse({ cap: -1, claimed: 1, enabled: true }).success).toBe(false);
   });
 });

@@ -5,6 +5,7 @@ import { authOptions } from '@/app/api/auth/[...nextauth]/auth';
 import { updateHabitSchema, derivedFromTargetDays } from '@/lib/schemas/habits';
 import { z } from 'zod';
 import { logger } from '@/lib/logger';
+import { checkHabitReactivationLimit } from '@/app/api/habits/[habitId]/reactivation-limit';
 
 type UpdateInput = z.infer<typeof updateHabitSchema>;
 
@@ -56,7 +57,7 @@ async function verifyOwnership(habitId: string, userId: string) {
 
   const { data: habit, error } = await supabaseAdmin
     .from('habits')
-    .select('id, user_id')
+    .select('id, user_id, is_active')
     .eq('id', habitId)
     .maybeSingle();
 
@@ -102,6 +103,11 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
 
     if (Object.keys(updates).length === 0) {
       return NextResponse.json({ error: 'No fields to update' }, { status: 400 });
+    }
+
+    if (parsed.data.isActive === true && ownership.habit.is_active !== true) {
+      const limitResponse = await checkHabitReactivationLimit(session.user.id, habitId);
+      if (limitResponse) return limitResponse;
     }
 
     const { data: habit, error: updateError } = await supabaseAdmin

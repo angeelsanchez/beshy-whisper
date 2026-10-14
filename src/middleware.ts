@@ -1,35 +1,69 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { getClientIp } from '@/lib/client-ip';
 
 // In-memory rate limiting (works in Edge Runtime, persists per container instance)
 const rateLimitMap = new Map<string, { count: number; resetTime: number }>();
 
+const ONE_MINUTE_MS = 60_000;
+const MAX_TRACKED_KEYS = 10_000;
+
+/**
+ * Límites por IP real del cliente (ver `getClientIp`: X-Real-IP de nginx o la
+ * última entrada de X-Forwarded-For). Primer prefijo que coincide gana, así
+ * que los más específicos van antes. Ventana de 1 minuto en todos.
+ *
+ * | Prefijo                     | req/min | Motivo                                   |
+ * |-----------------------------|---------|------------------------------------------|
+ * | /api/auth/check-lockout     | 5       | Fuerza bruta de login                    |
+ * | /api/auth/register          | 5       | Altas masivas                            |
+ * | /api/auth/callback          | 5       | Login (credentials/OAuth)                |
+ * | /api/generate-image         | 5       | Lanza Chromium (CPU/RAM)                 |
+ * | /api/generate-pdf           | 5       | Lanza Chromium (CPU/RAM)                 |
+ * | /api/billing                | 10      | Crea sesiones de Checkout/Portal         |
+ * | /api/user/account           | 5       | Borrado de cuenta (verifica contraseña)  |
+ * | /api/webhooks               | 10      | Webhooks propios (no Stripe)             |
+ * | /api/user/update-photo      | 10      | Subida a Storage                         |
+ * | /api/user/delete-photo      | 10      | Storage                                  |
+ * | /api/user/update-bio        | 15      |                                          |
+ * | /api/posts, /api/follows    | 20      |                                          |
+ * | /api/users/search           | 20      |                                          |
+ * | /api/likes, /api/feed       | 30      | también notifications, habits, initiatives |
+ * | resto de /api/*             | 60      | DEFAULT_LIMIT                            |
+ *
+ * Sin límite: /api/internal/*, /api/health y /api/webhooks/stripe (Stripe
+ * manda ráfagas de 6-8 eventos por checkout; la firma `constructEvent` es la
+ * autenticación y un 429 retrasaría desbloqueos de plan).
+ */
 const RATE_LIMITS: Record<string, { max: number; windowMs: number }> = {
-  '/api/auth/check-lockout': { max: 5, windowMs: 60_000 },
-  '/api/auth/register': { max: 5, windowMs: 60_000 },
-  '/api/auth/callback': { max: 5, windowMs: 60_000 },
-  '/api/likes': { max: 30, windowMs: 60_000 },
-  '/api/posts': { max: 20, windowMs: 60_000 },
-  '/api/notifications': { max: 30, windowMs: 60_000 },
-  '/api/webhooks': { max: 10, windowMs: 60_000 },
-  '/api/follows': { max: 20, windowMs: 60_000 },
-  '/api/feed': { max: 30, windowMs: 60_000 },
-  '/api/habits': { max: 30, windowMs: 60_000 },
-  '/api/user/update-photo': { max: 10, windowMs: 60_000 },
-  '/api/user/delete-photo': { max: 10, windowMs: 60_000 },
-  '/api/user/update-bio': { max: 15, windowMs: 60_000 },
-  '/api/generate-pdf': { max: 5, windowMs: 60_000 },
-  '/api/users/search': { max: 20, windowMs: 60_000 },
-  '/api/initiatives': { max: 30, windowMs: 60_000 },
+  '/api/auth/check-lockout': { max: 5, windowMs: ONE_MINUTE_MS },
+  '/api/auth/register': { max: 5, windowMs: ONE_MINUTE_MS },
+  '/api/auth/callback': { max: 5, windowMs: ONE_MINUTE_MS },
+  '/api/generate-image': { max: 5, windowMs: ONE_MINUTE_MS },
+  '/api/generate-pdf': { max: 5, windowMs: ONE_MINUTE_MS },
+  '/api/billing': { max: 10, windowMs: ONE_MINUTE_MS },
+  '/api/user/account': { max: 5, windowMs: ONE_MINUTE_MS },
+  '/api/likes': { max: 30, windowMs: ONE_MINUTE_MS },
+  '/api/posts': { max: 20, windowMs: ONE_MINUTE_MS },
+  '/api/notifications': { max: 30, windowMs: ONE_MINUTE_MS },
+  '/api/webhooks': { max: 10, windowMs: ONE_MINUTE_MS },
+  '/api/follows': { max: 20, windowMs: ONE_MINUTE_MS },
+  '/api/feed': { max: 30, windowMs: ONE_MINUTE_MS },
+  '/api/habits': { max: 30, windowMs: ONE_MINUTE_MS },
+  '/api/user/update-photo': { max: 10, windowMs: ONE_MINUTE_MS },
+  '/api/user/delete-photo': { max: 10, windowMs: ONE_MINUTE_MS },
+  '/api/user/update-bio': { max: 15, windowMs: ONE_MINUTE_MS },
+  '/api/users/search': { max: 20, windowMs: ONE_MINUTE_MS },
+  '/api/initiatives': { max: 30, windowMs: ONE_MINUTE_MS },
 };
 
-const DEFAULT_LIMIT = { max: 60, windowMs: 60_000 };
+const DEFAULT_LIMIT = { max: 60, windowMs: ONE_MINUTE_MS };
 
-function getClientIp(request: NextRequest): string {
-  return (
-    request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
-    request.headers.get('x-real-ip') ||
-    'unknown'
-  );
+const EXEMPT_PREFIXES: readonly string[] = ['/api/internal/', '/api/health'];
+const EXEMPT_EXACT_ROUTES: readonly string[] = ['/api/webhooks/stripe'];
+
+function isRateLimitExempt(pathname: string): boolean {
+  if (EXEMPT_PREFIXES.some((prefix) => pathname.startsWith(prefix))) return true;
+  return EXEMPT_EXACT_ROUTES.some((route) => pathname === route || pathname === `${route}/`);
 }
 
 function getRateLimit(pathname: string) {
@@ -51,7 +85,7 @@ function cleanupExpiredEntries() {
 function checkRateLimit(key: string, max: number, windowMs: number) {
   const now = Date.now();
 
-  if (rateLimitMap.size > 10_000) {
+  if (rateLimitMap.size > MAX_TRACKED_KEYS) {
     cleanupExpiredEntries();
   }
 
@@ -85,11 +119,11 @@ export function middleware(request: NextRequest) {
     return NextResponse.next();
   }
 
-  if (pathname.startsWith('/api/internal/') || pathname.startsWith('/api/health')) {
+  if (isRateLimitExempt(pathname)) {
     return NextResponse.next();
   }
 
-  const ip = getClientIp(request);
+  const ip = getClientIp(request.headers);
   const { max, windowMs } = getRateLimit(pathname);
   const key = `${ip}:${pathname.split('/').slice(0, 4).join('/')}`;
 

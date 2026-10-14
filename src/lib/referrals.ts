@@ -29,7 +29,11 @@ interface AffiliateRow {
   readonly status: 'active' | 'paused';
 }
 
-async function getReferralCode(code: string): Promise<ReferralCodeRow | null> {
+/**
+ * Billing paths (Stripe webhook) pass `strict` so a DB failure throws and the
+ * webhook answers 500 for Stripe to retry, instead of being read as "no row".
+ */
+async function getReferralCode(code: string, strict = false): Promise<ReferralCodeRow | null> {
   const { data, error } = await supabaseAdmin
     .from('referral_codes')
     .select('code, owner_type, affiliate_id, user_id, is_active, stripe_promotion_code_id')
@@ -38,12 +42,13 @@ async function getReferralCode(code: string): Promise<ReferralCodeRow | null> {
 
   if (error) {
     logger.error('Error fetching referral code', { detail: error.message });
+    if (strict) throw new Error('Error fetching referral code');
     return null;
   }
   return (data as ReferralCodeRow | null) ?? null;
 }
 
-async function getAffiliate(affiliateId: string): Promise<AffiliateRow | null> {
+async function getAffiliate(affiliateId: string, strict = false): Promise<AffiliateRow | null> {
   const { data, error } = await supabaseAdmin
     .from('affiliates')
     .select('id, user_id, name, commission_pct, status')
@@ -52,6 +57,7 @@ async function getAffiliate(affiliateId: string): Promise<AffiliateRow | null> {
 
   if (error) {
     logger.error('Error fetching affiliate', { affiliateId, detail: error.message });
+    if (strict) throw new Error('Error fetching affiliate');
     return null;
   }
   return (data as AffiliateRow | null) ?? null;
@@ -147,6 +153,7 @@ export async function getAffiliateCheckoutInfo(userId: string): Promise<Affiliat
   return { code: row.code, promotionCodeId: row.stripe_promotion_code_id };
 }
 
+/** Throws on DB failure so the Stripe webhook is retried. */
 export async function markReferralConverted(userId: string, subscriptionId: string, now: Date = new Date()): Promise<void> {
   const { error } = await supabaseAdmin
     .from('referrals')
@@ -156,6 +163,7 @@ export async function markReferralConverted(userId: string, subscriptionId: stri
 
   if (error) {
     logger.error('Error marking referral converted', { userId, detail: error.message });
+    throw new Error('Error marking referral converted');
   }
 }
 
@@ -165,8 +173,11 @@ export interface InvoicePaidInput {
   readonly netAmountCents: number;
   readonly currency: string;
   readonly paidAt: Date;
+  /** Subscriber's user id (subscription metadata), to find the referral before checkout marks it converted. */
+  readonly referredUserId?: string | null;
 }
 
+/** 'error' is kept for type compatibility; DB failures now throw instead. */
 export type CommissionResult = 'recorded' | 'not_affiliate' | 'outside_window' | 'duplicate' | 'error';
 
 interface ReferralForCommission {
@@ -174,34 +185,58 @@ interface ReferralForCommission {
   readonly code: string;
   readonly attributed_at: string;
   readonly converted_at: string | null;
+  readonly stripe_subscription_id: string | null;
 }
 
-async function getReferralBySubscription(subscriptionId: string): Promise<ReferralForCommission | null> {
+const REFERRAL_COMMISSION_COLUMNS = 'id, code, attributed_at, converted_at, stripe_subscription_id';
+
+async function getReferralBy(column: 'stripe_subscription_id' | 'referred_user_id', value: string): Promise<ReferralForCommission | null> {
   const { data, error } = await supabaseAdmin
     .from('referrals')
-    .select('id, code, attributed_at, converted_at')
-    .eq('stripe_subscription_id', subscriptionId)
+    .select(REFERRAL_COMMISSION_COLUMNS)
+    .eq(column, value)
     .maybeSingle();
 
   if (error) {
-    logger.error('Error fetching referral by subscription', { subscriptionId, detail: error.message });
-    return null;
+    logger.error('Error fetching referral for commission', { column, detail: error.message });
+    throw new Error('Error fetching referral for commission');
   }
   return (data as ReferralForCommission | null) ?? null;
 }
 
 /**
+ * `invoice.paid` can arrive before `checkout.session.completed`, when the
+ * referral is not yet linked to the subscription: fall back to the referred
+ * user and link it here (converted at the payment date).
+ */
+async function findReferralForInvoice(input: InvoicePaidInput): Promise<ReferralForCommission | null> {
+  const linked = await getReferralBy('stripe_subscription_id', input.subscriptionId);
+  if (linked || !input.referredUserId) return linked;
+
+  const byUser = await getReferralBy('referred_user_id', input.referredUserId);
+  if (!byUser || byUser.stripe_subscription_id) return null;
+
+  await markReferralConverted(input.referredUserId, input.subscriptionId, input.paidAt);
+  return {
+    ...byUser,
+    converted_at: byUser.converted_at ?? input.paidAt.toISOString(),
+    stripe_subscription_id: input.subscriptionId,
+  };
+}
+
+/**
  * 10% (or the affiliate's rate) of the invoice amount excluding VAT, for the
  * first 12 months of each referred subscription. Idempotent per invoice.
+ * Throws on DB failures so the Stripe webhook is retried.
  */
 export async function recordAffiliateCommission(input: InvoicePaidInput): Promise<CommissionResult> {
-  const referral = await getReferralBySubscription(input.subscriptionId);
+  const referral = await findReferralForInvoice(input);
   if (!referral) return 'not_affiliate';
 
-  const codeRow = await getReferralCode(referral.code);
+  const codeRow = await getReferralCode(referral.code, true);
   if (!codeRow || codeRow.owner_type !== 'affiliate' || !codeRow.affiliate_id) return 'not_affiliate';
 
-  const affiliate = await getAffiliate(codeRow.affiliate_id);
+  const affiliate = await getAffiliate(codeRow.affiliate_id, true);
   if (!affiliate) return 'not_affiliate';
 
   const windowStart = new Date(referral.converted_at ?? referral.attributed_at);
@@ -221,7 +256,7 @@ export async function recordAffiliateCommission(input: InvoicePaidInput): Promis
   if (error) {
     if (error.code === UNIQUE_VIOLATION) return 'duplicate';
     logger.error('Error recording affiliate commission', { invoiceId: input.invoiceId, detail: error.message });
-    return 'error';
+    throw new Error('Error recording affiliate commission');
   }
   return 'recorded';
 }
@@ -232,7 +267,11 @@ export interface ClawbackInput {
   readonly chargedCents: number;
 }
 
-/** Recomputed from the charge's cumulative refund, so replays are harmless. */
+/**
+ * Recomputed from the charge's cumulative refund, so replays are harmless.
+ * Returns false when the invoice earned no commission; throws on DB failures
+ * so the Stripe webhook is retried.
+ */
 export async function applyCommissionClawback(input: ClawbackInput): Promise<boolean> {
   const { data: commission, error } = await supabaseAdmin
     .from('affiliate_commissions')
@@ -242,7 +281,7 @@ export async function applyCommissionClawback(input: ClawbackInput): Promise<boo
 
   if (error) {
     logger.error('Error fetching commission for clawback', { invoiceId: input.invoiceId, detail: error.message });
-    return false;
+    throw new Error('Error fetching commission for clawback');
   }
   if (!commission) return false;
 
@@ -254,7 +293,7 @@ export async function applyCommissionClawback(input: ClawbackInput): Promise<boo
 
   if (updateError) {
     logger.error('Error applying commission clawback', { invoiceId: input.invoiceId, detail: updateError.message });
-    return false;
+    throw new Error('Error applying commission clawback');
   }
   return true;
 }

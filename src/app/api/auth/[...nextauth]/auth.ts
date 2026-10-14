@@ -6,6 +6,7 @@ import crypto from "crypto";
 import bcrypt from "bcryptjs";
 import { logger } from "@/lib/logger";
 import { checkLockout, recordLoginAttempt } from "@/lib/auth-lockout";
+import { getClientIp } from "@/lib/client-ip";
 import { safeCompare } from "@/utils/crypto-helpers";
 import { getEntitlements } from "@/lib/entitlements";
 
@@ -58,9 +59,7 @@ export const authOptions: NextAuthOptions = {
           return null;
         }
 
-        const ip = (req?.headers?.['x-forwarded-for'] as string)?.split(',')[0]?.trim()
-          || (req?.headers?.['x-real-ip'] as string)
-          || 'unknown';
+        const ip = getClientIp(req?.headers ?? {});
 
         const lockout = await checkLockout(ip, credentials.email);
         if (lockout.locked) {

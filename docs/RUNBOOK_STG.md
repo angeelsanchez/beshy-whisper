@@ -77,6 +77,53 @@ Este repo no tiene acceso de gestión (MCP/API) al proyecto Supabase real de
 BESHY Whisper — solo las claves REST de `.env.local` (anon + service_role).
 Aplicar una migración es siempre una acción manual en el SQL Editor.
 
+## Crons de billing (trial y aviso de renovación)
+
+Dos endpoints idempotentes, protegidos con `Authorization: Bearer $CRON_SECRET`
+(el `CRON_SECRET` **de STG**, el de su `.env.local`, no el de PROD). Lógica en
+`src/lib/billing-lifecycle.ts`:
+
+- `/api/cron/trial-expiry`: baja a Base los trials propios vencidos (sin
+  Stripe), registra `trial_expired` y avisa; además envía una sola vez el aviso
+  "tu prueba termina en N días" cuando quedan ≤ 3 días.
+- `/api/cron/renewal-reminders`: aviso legal de renovación (Ley 10/2025, art.
+  97.1.p TRLGDCU) a las suscripciones de Stripe activas que renuevan en ≤ 16
+  días, una vez por periodo. Debe correr **una vez al día**: la ventana de 16
+  días con ejecución diaria garantiza ≥ 15 días de antelación.
+
+Requisito previo: aplicar `supabase/migrations/20261014000004_billing_lifecycle.sql`
+(columnas `trial_ending_notified_at`, `trial_expired_notified_at`,
+`renewal_notified_period_end`, `interval`). Sin ella ambos crons fallan en la
+consulta, lo loguean y no procesan nada.
+
+El secreto no va en la línea de crontab (sería visible en `ps` y en
+`crontab -l`): va en un fichero de cabecera `600` del usuario `beshy` que curl
+lee con `-H @fichero`:
+
+```bash
+sudo -u beshy mkdir -p -m 700 /home/beshy/.config/beshy-whisper-staging
+sudo -u beshy bash -c 'umask 077; printf "Authorization: Bearer %s\n" "$(grep -E "^CRON_SECRET=" /home/beshy/beshy-whisper-staging/.env.local | cut -d= -f2-)" > /home/beshy/.config/beshy-whisper-staging/cron-auth-header'
+sudo -u beshy chmod 600 /home/beshy/.config/beshy-whisper-staging/cron-auth-header
+```
+
+Líneas para `sudo -u beshy crontab -e` (**no instaladas todavía**; horario de
+Madrid vía `CRON_TZ`):
+
+```cron
+CRON_TZ=Europe/Madrid
+5 9 * * * curl -fsS -m 60 -X POST -H "Host: staging.whisper.beshy.es" -H @/home/beshy/.config/beshy-whisper-staging/cron-auth-header http://127.0.0.1:4001/api/cron/trial-expiry > /dev/null
+10 9 * * * curl -fsS -m 60 -X POST -H "Host: staging.whisper.beshy.es" -H @/home/beshy/.config/beshy-whisper-staging/cron-auth-header http://127.0.0.1:4001/api/cron/renewal-reminders > /dev/null
+```
+
+Prueba manual (misma cabecera, ve la respuesta JSON con los contadores):
+
+```bash
+sudo -u beshy curl -sS -X POST -H "Host: staging.whisper.beshy.es" -H @/home/beshy/.config/beshy-whisper-staging/cron-auth-header http://127.0.0.1:4001/api/cron/trial-expiry
+```
+
+En STG `PUSH_ENABLED=false`: los avisos se registran en la tabla
+`notifications` pero no sale ningún push.
+
 ## No hagas esto en STG
 
 - `sudo -u beshy pm2 reload/restart/delete beshy-whisper` (sin `-staging`): eso

@@ -20,7 +20,7 @@ vi.mock('@/lib/supabase-admin', () => ({
   },
 }));
 
-import { asPaidPlanCode, resolvePlanCode } from '../billing-plans';
+import { asPaidPlanCode, mapStripeSubscriptionStatus, resolvePlanCode, statusGrantsAccess } from '../billing-plans';
 
 function subscription(opts: {
   priceId?: string;
@@ -94,5 +94,32 @@ describe('resolvePlanCode', () => {
     state.plansResult = { data: { code: 'free' }, error: null };
     expect(await resolvePlanCode(subscription({}))).toBeNull();
     expect(await resolvePlanCode(subscription({ withItem: false }))).toBeNull();
+  });
+});
+
+describe('mapStripeSubscriptionStatus', () => {
+  it.each([
+    ['trialing', 'trialing'],
+    ['active', 'active'],
+    ['past_due', 'past_due'],
+    ['canceled', 'canceled'],
+    ['unpaid', 'canceled'],
+    ['incomplete_expired', 'canceled'],
+    ['incomplete', 'none'],
+    ['paused', 'none'],
+    ['some_future_status', 'none'],
+    ['toString', 'none'],
+  ])('maps %s to %s', (stripeStatus, expected) => {
+    expect(mapStripeSubscriptionStatus(stripeStatus)).toBe(expected);
+  });
+});
+
+describe('statusGrantsAccess', () => {
+  it('grants access only while trialing, active or in the past_due grace period', () => {
+    expect(statusGrantsAccess('trialing')).toBe(true);
+    expect(statusGrantsAccess('active')).toBe(true);
+    expect(statusGrantsAccess('past_due')).toBe(true);
+    expect(statusGrantsAccess('canceled')).toBe(false);
+    expect(statusGrantsAccess('none')).toBe(false);
   });
 });

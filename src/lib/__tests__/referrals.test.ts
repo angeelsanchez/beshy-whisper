@@ -151,16 +151,16 @@ describe('markReferralConverted', () => {
     expect(isCall?.args).toEqual(['converted_at', null]);
   });
 
-  it('logs on error', async () => {
+  it('logs and throws on error so the webhook is retried', async () => {
     db.current.queue('referrals', { error: { message: 'db' } });
-    await markReferralConverted(USER, 'sub_1');
+    await expect(markReferralConverted(USER, 'sub_1')).rejects.toThrow('Error marking referral converted');
     expect(mockLogger.error).toHaveBeenCalledWith('Error marking referral converted', expect.any(Object));
   });
 });
 
 describe('recordAffiliateCommission', () => {
   const input = { invoiceId: 'in_1', subscriptionId: 'sub_1', netAmountCents: 4132, currency: 'eur', paidAt: NOW };
-  const referral = { id: 'ref-2', code: 'LUCIA10', attributed_at: '2026-09-01T00:00:00Z', converted_at: '2026-09-10T00:00:00Z' };
+  const referral = { id: 'ref-2', code: 'LUCIA10', attributed_at: '2026-09-01T00:00:00Z', converted_at: '2026-09-10T00:00:00Z', stripe_subscription_id: 'sub_1' };
 
   it('records 10% of the net amount for the period', async () => {
     db.current.queue('referrals', { data: referral });
@@ -184,9 +184,56 @@ describe('recordAffiliateCommission', () => {
     db.current.queue('referral_codes', { data: affiliateCode });
     db.current.queue('affiliates', { data: null });
     expect(await recordAffiliateCommission(input)).toBe('not_affiliate');
+  });
 
+  it('throws on lookup errors instead of treating them as non-affiliate', async () => {
     db.current.queue('referrals', { data: null, error: { message: 'db' } });
-    expect(await recordAffiliateCommission(input)).toBe('not_affiliate');
+    await expect(recordAffiliateCommission(input)).rejects.toThrow('Error fetching referral for commission');
+
+    db.current.queue('referrals', { data: referral });
+    db.current.queue('referral_codes', { data: null, error: { message: 'db' } });
+    await expect(recordAffiliateCommission(input)).rejects.toThrow('Error fetching referral code');
+
+    db.current.queue('referrals', { data: referral });
+    db.current.queue('referral_codes', { data: affiliateCode });
+    db.current.queue('affiliates', { data: null, error: { message: 'db' } });
+    await expect(recordAffiliateCommission(input)).rejects.toThrow('Error fetching affiliate');
+  });
+
+  describe('invoice.paid before checkout.session.completed', () => {
+    const unlinked = { ...referral, converted_at: null, stripe_subscription_id: null };
+    const early = { ...input, referredUserId: USER };
+
+    it('finds the referral by the referred user, links it and records the commission', async () => {
+      db.current.queue('referrals', { data: null }, { data: unlinked }, { error: null });
+      db.current.queue('referral_codes', { data: affiliateCode });
+      db.current.queue('affiliates', { data: affiliate });
+      db.current.queue('affiliate_commissions', { error: null });
+
+      expect(await recordAffiliateCommission(early)).toBe('recorded');
+
+      const lookups = db.current.calls.filter(c => c.table === 'referrals' && c.method === 'eq').map(c => c.args);
+      expect(lookups).toEqual([['stripe_subscription_id', 'sub_1'], ['referred_user_id', USER], ['referred_user_id', USER]]);
+      const link = db.current.calls.find(c => c.table === 'referrals' && c.method === 'update');
+      expect(link?.args[0]).toEqual({ converted_at: NOW.toISOString(), stripe_subscription_id: 'sub_1' });
+      const insert = db.current.calls.find(c => c.table === 'affiliate_commissions' && c.method === 'insert');
+      expect(insert?.args[0]).toEqual(expect.objectContaining({ referral_id: 'ref-2', stripe_invoice_id: 'in_1' }));
+    });
+
+    it('does not pay when the referral belongs to another subscription or does not exist', async () => {
+      db.current.queue('referrals', { data: null }, { data: { ...unlinked, stripe_subscription_id: 'sub_old' } });
+      expect(await recordAffiliateCommission(early)).toBe('not_affiliate');
+
+      db.current.queue('referrals', { data: null }, { data: null });
+      expect(await recordAffiliateCommission(early)).toBe('not_affiliate');
+      expect(db.current.calls.some(c => c.method === 'update')).toBe(false);
+    });
+
+    it('does not look up by user when no user id is known', async () => {
+      db.current.queue('referrals', { data: null });
+      expect(await recordAffiliateCommission({ ...input, referredUserId: null })).toBe('not_affiliate');
+      expect(db.current.calls.filter(c => c.table === 'referrals' && c.method === 'eq')).toHaveLength(1);
+    });
   });
 
   it('stops paying after 12 months, using attribution date if never converted', async () => {
@@ -196,14 +243,18 @@ describe('recordAffiliateCommission', () => {
     expect(await recordAffiliateCommission(input)).toBe('outside_window');
   });
 
-  it('is idempotent per invoice and reports other errors', async () => {
-    for (const [error, expected] of [[{ code: '23505', message: 'dup' }, 'duplicate'], [{ code: 'x', message: 'boom' }, 'error']] as const) {
+  it('is idempotent per invoice and throws on other insert errors', async () => {
+    const queueUpTo = (error: unknown): void => {
       db.current.queue('referrals', { data: referral });
       db.current.queue('referral_codes', { data: affiliateCode });
       db.current.queue('affiliates', { data: affiliate });
       db.current.queue('affiliate_commissions', { error });
-      expect(await recordAffiliateCommission(input)).toBe(expected);
-    }
+    };
+    queueUpTo({ code: '23505', message: 'dup' });
+    expect(await recordAffiliateCommission(input)).toBe('duplicate');
+
+    queueUpTo({ code: 'x', message: 'boom' });
+    await expect(recordAffiliateCommission(input)).rejects.toThrow('Error recording affiliate commission');
   });
 });
 
@@ -215,14 +266,20 @@ describe('applyCommissionClawback', () => {
     expect(update?.args[0]).toEqual(expect.objectContaining({ clawback_cents: 200 }));
   });
 
-  it('returns false when there is no commission or on errors', async () => {
+  it('returns false when there is no commission', async () => {
     db.current.queue('affiliate_commissions', { data: null });
     expect(await applyCommissionClawback({ invoiceId: 'in_x', refundedCents: 1, chargedCents: 1 })).toBe(false);
+  });
 
+  it('throws on DB errors so the webhook is retried', async () => {
     db.current.queue('affiliate_commissions', { data: null, error: { message: 'db' } });
-    expect(await applyCommissionClawback({ invoiceId: 'in_x', refundedCents: 1, chargedCents: 1 })).toBe(false);
+    await expect(applyCommissionClawback({ invoiceId: 'in_x', refundedCents: 1, chargedCents: 1 })).rejects.toThrow(
+      'Error fetching commission for clawback'
+    );
 
     db.current.queue('affiliate_commissions', { data: { id: 'c1', commission_cents: 400 } }, { error: { message: 'db' } });
-    expect(await applyCommissionClawback({ invoiceId: 'in_1', refundedCents: 1, chargedCents: 1 })).toBe(false);
+    await expect(applyCommissionClawback({ invoiceId: 'in_1', refundedCents: 1, chargedCents: 1 })).rejects.toThrow(
+      'Error applying commission clawback'
+    );
   });
 });

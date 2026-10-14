@@ -4,13 +4,15 @@ import { useEffect, useState } from 'react';
 import { Check } from 'lucide-react';
 import {
   PLANS,
-  TRIAL_DAYS,
   formatPrice,
   monthlyEquivalent,
   type BillingInterval,
+  type Plan,
 } from '@/lib/pricing';
 import PlanCta from '@/components/pricing/PlanCta';
 import CheckoutStatusBanner from '@/components/pricing/CheckoutStatusBanner';
+import PlanComparison from '@/components/pricing/PlanComparison';
+import PricingConditions from '@/components/pricing/PricingConditions';
 
 const INTERVAL_LABELS: Record<BillingInterval, string> = {
   monthly: 'Mensual',
@@ -23,6 +25,36 @@ const INTERVAL_DISCOUNT: Record<BillingInterval, string | null> = {
   semiannual: 'Ahorra frente al mensual',
   annual: 'El precio por mes más bajo',
 };
+
+const INTERVAL_PERIOD: Record<Exclude<BillingInterval, 'monthly'>, string> = {
+  semiannual: '6 meses',
+  annual: 'año',
+};
+
+function PlanPriceBlock({ plan, interval }: { readonly plan: Plan; readonly interval: BillingInterval }) {
+  if (!plan.price) {
+    return <p className="text-title font-semibold tabular-nums">0€</p>;
+  }
+  if (interval === 'monthly') {
+    return (
+      <p className="text-title font-semibold tabular-nums">
+        {formatPrice(plan.price.monthly)}€
+        <span className="text-meta font-normal text-ink/70">/mes</span>
+      </p>
+    );
+  }
+  return (
+    <>
+      <p className="text-title font-semibold tabular-nums">
+        {formatPrice(plan.price[interval])}€
+        <span className="text-meta font-normal text-ink/70">/{INTERVAL_PERIOD[interval]}</span>
+      </p>
+      <p className="text-meta text-ink/70 mt-1 tabular-nums">
+        Equivale a {formatPrice(monthlyEquivalent(plan.price, interval))}€/mes, en un único pago
+      </p>
+    </>
+  );
+}
 
 function intervalFromSearch(search: string): BillingInterval | null {
   const value = new URLSearchParams(search).get('interval');
@@ -71,10 +103,9 @@ export default function PricingTable() {
       )}
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-stretch">
-        {PLANS.map((plan) => {
+        {PLANS.map((plan, index) => {
           const isPro = plan.code === 'pro';
-          const monthlyPrice = plan.price ? monthlyEquivalent(plan.price, interval) : null;
-          const totalPrice = plan.price ? plan.price[interval] : null;
+          const previous = index > 0 ? PLANS[index - 1] : null;
 
           return (
             <div
@@ -89,23 +120,12 @@ export default function PricingTable() {
               <p className="text-meta text-ink/70 mb-6">{plan.tagline}</p>
 
               <div className="mb-6">
-                {monthlyPrice === null || totalPrice === null ? (
-                  <p className="text-title font-semibold tabular-nums">0€</p>
-                ) : (
-                  <>
-                    <p className="text-title font-semibold tabular-nums">
-                      {formatPrice(monthlyPrice)}€
-                      <span className="text-meta font-normal text-ink/70">/mes</span>
-                    </p>
-                    {interval !== 'monthly' && (
-                      <p className="text-meta text-ink/70 mt-1 tabular-nums">
-                        {formatPrice(totalPrice)}€ facturado cada {interval === 'annual' ? '12 meses' : '6 meses'}
-                      </p>
-                    )}
-                  </>
-                )}
+                <PlanPriceBlock plan={plan} interval={interval} />
               </div>
 
+              {previous && (
+                <p className="mb-3 text-meta text-ink/70">Todo lo de {previous.name}, y además:</p>
+              )}
               <ul className="flex-1 space-y-3 mb-8">
                 {plan.features.map((feature) => (
                   <li key={feature} className="flex items-start gap-2 text-meta">
@@ -121,10 +141,8 @@ export default function PricingTable() {
         })}
       </div>
 
-      <p className="text-center text-meta text-ink/70 mt-1 tabular-nums0">
-        Prueba de {TRIAL_DAYS} días de Pro sin tarjeta de crédito. Al terminar, eliges tu plan o
-        sigues en Base. Cancela cuando quieras desde tu perfil.
-      </p>
+      <PlanComparison />
+      <PricingConditions />
     </div>
   );
 }

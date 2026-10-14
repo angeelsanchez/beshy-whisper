@@ -4,10 +4,10 @@ import { supabaseAdmin } from '@/lib/supabase-admin';
 import { authOptions } from '@/app/api/auth/[...nextauth]/auth';
 import { createPostSchema } from '@/lib/schemas/posts';
 import { logger } from '@/lib/logger';
+import { getClientIp } from '@/lib/client-ip';
 import { sendPushToUserIfEnabled } from '@/lib/push-notify';
 import { invalidateStreakCache } from '@/lib/cache/streaks';
 import { activateUserIfNeeded } from '@/lib/entitlements';
-import { TRIAL_DAYS } from '@/lib/pricing';
 import { track } from '@/lib/product-events';
 import { attributeReferralOnActivation } from '@/lib/referrals';
 import { REFERRAL_COOKIE_NAME } from '@/lib/referral-cookie';
@@ -77,9 +77,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: `Ya has publicado tu whisper de ${franja === 'DIA' ? 'día' : 'noche'} hoy` }, { status: 409 });
     }
 
-    const ip = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim()
-      || request.headers.get('x-real-ip')
-      || 'unknown';
+    const ip = getClientIp(request.headers);
 
     const { data: entry, error: insertError } = await supabaseAdmin
       .from('entries')
@@ -160,8 +158,9 @@ export async function POST(request: NextRequest) {
     await invalidateStreakCache(userId);
 
     // Primer whisper = activación: concede plaza de fundador o arranca el
-    // trial. Idempotente (no-op si el usuario ya tiene una suscripción).
-    const activated = await activateUserIfNeeded(userId, TRIAL_DAYS);
+    // trial (duración en app_config.trial_days). Idempotente (no-op si el
+    // usuario ya tiene una suscripción).
+    const activated = await activateUserIfNeeded(userId);
     if (activated) {
       await attributeReferralOnActivation(userId, request.cookies.get(REFERRAL_COOKIE_NAME)?.value);
     }

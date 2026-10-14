@@ -34,7 +34,7 @@ async function hasLivePaidSubscription(userId: string): Promise<boolean> {
 
 const CHECKOUT_TERMS_ACCEPTANCE =
   `Acepto los [Términos y condiciones](${BASE_URL}/legal/terminos) y la [Política de privacidad](${BASE_URL}/legal/privacidad). ` +
-  'Solicito expresamente que la suscripción empiece de inmediato y entiendo que, una vez iniciada, pierdo el derecho de desistimiento.';
+  'Solicito expresamente que la suscripción empiece de inmediato. Si desisto en los 14 días siguientes, pagaré solo la parte proporcional ya disfrutada.';
 const CHECKOUT_SUBMIT_NOTICE =
   'Suscripción con obligación de pago. Se renueva automáticamente al precio indicado; puedes cancelarla cuando quieras desde tu perfil.';
 

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { checkLockout } from '@/lib/auth-lockout';
+import { getClientIp } from '@/lib/client-ip';
 
 const checkLockoutSchema = z.object({
   email: z.string().email().max(255),
@@ -14,10 +15,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     return NextResponse.json({ error: 'Datos inválidos' }, { status: 400 });
   }
 
-  const ip =
-    request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
-    request.headers.get('x-real-ip') ||
-    'unknown';
+  const ip = getClientIp(request.headers);
 
   const lockout = await checkLockout(ip, parsed.data.email);
 

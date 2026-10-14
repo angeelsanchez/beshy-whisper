@@ -19,6 +19,14 @@ vi.mock('@/lib/supabase-admin', () => ({
   supabaseAdmin: { from: mockFrom },
 }));
 
+const mockRequireMinPlan = vi.fn();
+vi.mock('@/lib/entitlements', () => ({
+  requireMinPlan: (...args: unknown[]) => mockRequireMinPlan(...args),
+}));
+vi.mock('@/lib/product-events', () => ({
+  track: vi.fn(),
+}));
+
 vi.mock('@/lib/logger', () => ({
   logger: { info: vi.fn(), error: vi.fn(), warn: vi.fn() },
 }));
@@ -429,12 +437,21 @@ describe('POST /api/initiatives', () => {
     expect(res.status).toBe(401);
   });
 
-  it('returns 403 when user is not admin', async () => {
+  it('returns 403 when user is neither admin nor Pro', async () => {
     mockGetServerSession.mockResolvedValue(mockUserSession);
+    mockRequireMinPlan.mockResolvedValue(false);
     const res = await POST(makePostRequest(validBinaryBody));
     expect(res.status).toBe(403);
     const json = await res.json();
-    expect(json.error).toBe('Forbidden');
+    expect(json.upgradeRequired).toBe(true);
+    expect(mockRequireMinPlan).toHaveBeenCalledWith(mockUserSession.user.id, 'pro');
+  });
+
+  it('lets a Pro user create an initiative', async () => {
+    mockGetServerSession.mockResolvedValue(mockUserSession);
+    mockRequireMinPlan.mockResolvedValue(true);
+    const res = await POST(makePostRequest(validBinaryBody));
+    expect(res.status).not.toBe(403);
   });
 
   it('returns 400 for missing name', async () => {

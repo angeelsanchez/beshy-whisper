@@ -26,12 +26,13 @@ export const PLANS: readonly Plan[] = [
     tagline: 'El journaling y lo social, siempre gratis',
     price: null,
     features: [
-      'Whispers día y noche, feed, likes, reposts, follows, DMs',
+      'Whispers de día y noche, modo guiado, feed, likes, reposts, follows y mensajes',
       'Racha silenciosa con día de gracia',
-      'Objetivos diarios, prompts, cita diaria',
+      'Objetivos diarios, preguntas del día y cita diaria',
       'Hasta 3 hábitos activos',
-      'Estadísticas de los últimos 30 días',
-      'Export de imagen con marca de agua',
+      '1 manifestación activa',
+      'Unirte a iniciativas y retos',
+      'Exportar whispers como imagen con marca de agua',
     ],
   },
   {
@@ -42,12 +43,9 @@ export const PLANS: readonly Plan[] = [
     features: [
       'Todo lo del plan Base',
       'Hábitos ilimitados, con niveles y partner',
-      'Estadísticas y gráficas completas',
-      'On This Day y ritual de relectura completo',
       'Manifestaciones ilimitadas',
-      'Timer de foco',
-      'Export sin marca de agua + PDF',
-      'Resumen semanal de progreso',
+      'Exportar sin marca de agua',
+      'Exportar whispers en PDF',
     ],
   },
   {
@@ -57,8 +55,7 @@ export const PLANS: readonly Plan[] = [
     price: { monthly: 9.99, semiannual: 49.99, annual: 69.99 },
     features: [
       'Todo lo del plan Plus',
-      'Crear iniciativas y retos para tu círculo',
-      'Informe mensual narrativo de progreso',
+      'Crear iniciativas para tu círculo, con chat, check-ins y estadísticas',
     ],
   },
 ];

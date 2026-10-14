@@ -1,6 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { escapeHtml } from '@/utils/html-escape';
 import { logger } from '@/lib/logger';
+import { getServerSession } from 'next-auth';
+import { authOptions } from '@/app/api/auth/[...nextauth]/auth';
+import { requireMinPlan } from '@/lib/entitlements';
 import {
   fetchAvatarAsDataUri,
   getCachedLogo,
@@ -34,6 +37,7 @@ interface TemplateOptions {
   isDay: boolean;
   logoSVG: string;
   avatarDataUri: string | null;
+  showWatermark: boolean;
 }
 
 interface ManifestationTemplateOptions {
@@ -62,9 +66,11 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
 
     const { mensaje, objetivos, display_name, display_id, fecha, mode, isDay, profile_photo_url, daysManifesting, reaffirmationCount } = parsed.data;
 
-    const [logoSVG, avatarDataUri] = await Promise.all([
+    const session = await getServerSession(authOptions);
+    const [logoSVG, avatarDataUri, canExportWithoutWatermark] = await Promise.all([
       getCachedLogo(),
       profile_photo_url ? fetchAvatarAsDataUri(profile_photo_url) : Promise.resolve(null),
+      session?.user?.id ? requireMinPlan(session.user.id, 'plus') : Promise.resolve(false),
     ]);
 
     const formattedObjectives = objetivos.map(obj => ({
@@ -82,6 +88,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       isDay,
       logoSVG,
       avatarDataUri,
+      showWatermark: !canExportWithoutWatermark,
     };
 
     let htmlContent: string;
@@ -241,7 +248,7 @@ function createNormalHTML(opts: TemplateOptions): string {
         <div class="logo-container">${processedLogo}</div>
       </div>
 
-      <div class="watermark">BESHY</div>
+      ${opts.showWatermark ? '<div class="watermark">BESHY</div>' : ''}
     </body>
     </html>
   `;

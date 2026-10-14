@@ -32,6 +32,12 @@ async function hasLivePaidSubscription(userId: string): Promise<boolean> {
   return Boolean(data?.stripe_subscription_id) && LIVE_SUBSCRIPTION_STATUSES.includes(String(data?.status));
 }
 
+export const CHECKOUT_TERMS_ACCEPTANCE =
+  `Acepto los [Términos y condiciones](${BASE_URL}/legal/terminos) y la [Política de privacidad](${BASE_URL}/legal/privacidad). ` +
+  'Solicito expresamente que la suscripción empiece de inmediato y entiendo que, una vez iniciada, pierdo el derecho de desistimiento.';
+export const CHECKOUT_SUBMIT_NOTICE =
+  'Suscripción con obligación de pago. Se renueva automáticamente al precio indicado; puedes cancelarla cuando quieras desde tu perfil.';
+
 export async function POST(request: NextRequest) {
   const session = await getServerSession(authOptions);
   if (!session?.user?.id) {
@@ -99,6 +105,13 @@ export async function POST(request: NextRequest) {
       cancel_url: `${BASE_URL}/precios?checkout=cancelled`,
       metadata,
       subscription_data: { metadata },
+      // Art. 98 y 102-103 TRLGDCU: consentimiento expreso, inicio inmediato del servicio
+      // digital con renuncia al desistimiento, y botón con obligación de pago.
+      consent_collection: { terms_of_service: 'required' },
+      custom_text: {
+        terms_of_service_acceptance: { message: CHECKOUT_TERMS_ACCEPTANCE },
+        submit: { message: CHECKOUT_SUBMIT_NOTICE },
+      },
     });
 
     await track(session.user.id, 'checkout_started', { planCode, interval, refCode: affiliate?.code ?? null });

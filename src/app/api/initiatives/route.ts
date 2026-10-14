@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth/next';
 import { supabaseAdmin } from '@/lib/supabase-admin';
+import { requireMinPlan } from '@/lib/entitlements';
+import { track } from '@/lib/product-events';
 import { authOptions } from '@/app/api/auth/[...nextauth]/auth';
 import { createInitiativeSchema, initiativeListQuerySchema } from '@/lib/schemas/initiatives';
 import { logger } from '@/lib/logger';
@@ -109,8 +111,13 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    if (session.user.role !== 'admin') {
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    const canCreate = session.user.role === 'admin' || (await requireMinPlan(session.user.id, 'pro'));
+    if (!canCreate) {
+      await track(session.user.id, 'paywall_viewed', { feature: 'initiative_create' });
+      return NextResponse.json(
+        { error: 'Crear iniciativas es una función del plan Pro. Mejora tu plan para usarla.', upgradeRequired: true },
+        { status: 403 }
+      );
     }
 
     const body = await request.json();

@@ -17,7 +17,7 @@
 | 2 | **Broken Auth** | Mitigado | NextAuth JWT + bcrypt (cost 12). Migración dual-hash SHA256→bcrypt |
 | 3 | **Sensitive Data Exposure** | Mitigado | Secrets en .env.local, .gitignore cubre .env*. CSP + HSTS activos |
 | 4 | **XXE** | N/A | No procesamos XML |
-| 5 | **Broken Access Control** | Mitigado | Session + ownership check en mutaciones. RLS en Supabase. Admin role-based |
+| 5 | **Broken Access Control** | Pendiente de aplicar | Session + ownership check en mutaciones, admin por rol. RLS real (no permisivo) en `20261014000002_rls_hardening.sql`, sin aplicar todavía: ver sección RLS |
 | 6 | **Security Misconfiguration** | Mitigado | CSP, HSTS, X-Frame-Options, Permissions-Policy en next.config.ts |
 | 7 | **XSS** | Mitigado | React escapa JSX. `generate-image` usa `escapeHtml()` en todos los templates HTML |
 | 8 | **Insecure Deserialization** | Mitigado | Zod valida estructura (en rutas que ya lo usan) |
@@ -35,19 +35,43 @@
 
 ## Row Level Security (RLS)
 
-### Tablas con RLS habilitado
-- `users` — SELECT público, INSERT/UPDATE permisivo (API routes usan service_role)
-- `entries` — SELECT filtrado por `is_private = false`, INSERT/UPDATE/DELETE permisivo
-- `likes` — SELECT/INSERT/DELETE permisivo
-- `objectives` — SELECT/INSERT/UPDATE/DELETE permisivo
-- `notifications` — SELECT/INSERT/UPDATE permisivo
-- `push_tokens` — SELECT/INSERT/UPDATE/DELETE permisivo
-
-### Tablas sin RLS
-- `quotes` — datos públicos de solo lectura
+> Estado a 2026-10-14. Lo descrito aquí es el estado **tras aplicar**
+> `supabase/migrations/20261014000002_rls_hardening.sql`, que está escrita pero
+> **todavía no aplicada** en ningún entorno. Hasta que se aplique, rige lo de
+> `20250804000011` (políticas `USING (true)` para todo) y las tablas de billing,
+> afiliados, `habit_*`, `reposts` y `challenges*` no tienen RLS: con la anon key del
+> bundle se puede leer `users.password_hash`, hacer `UPDATE users SET role='admin'`,
+> leer todos los DMs o concederse Pro en `subscriptions`. Verificación y cambios de
+> cliente necesarios: `docs/RLS_VERIFICATION.md`.
 
 ### Estrategia
-`auth.uid()` de Supabase siempre es NULL porque usamos NextAuth, no Supabase Auth. Las políticas RLS son permisivas para el anon key (client-side). La protección real está en los API routes (session check + ownership verification + supabaseAdmin).
+`auth.uid()` siempre es NULL (NextAuth, no Supabase Auth), así que RLS no puede
+distinguir usuarios: todo lo que anon pueda leer lo puede leer **cualquiera**. Por eso:
+
+- Las rutas API usan `supabaseAdmin` (service_role, se salta RLS) y hacen el control real
+  (sesión + ownership + rol).
+- `anon` y `authenticated` (tratado igual que anon: GoTrue podría emitir JWT
+  `authenticated` si los signups están activos) solo tienen lo que el navegador usa hoy,
+  inventariado en `docs/RLS_VERIFICATION.md` §1. Nunca UPDATE ni DELETE.
+- RLS activo en **todas** las tablas de `public`; las tablas solo de servidor no tienen
+  políticas ni privilegios para anon.
+- Las tablas nuevas nacen cerradas (se revocan los default privileges de Supabase para
+  anon/authenticated). Si el navegador necesita leer una tabla nueva, su migración debe
+  incluir `GRANT SELECT ... TO anon, authenticated` y `CREATE POLICY` explícitos.
+- Las RPC (`grant_founder_if_available`, `add_like`, etc.) solo son ejecutables por
+  service_role.
+
+### Acceso de anon/authenticated por tabla
+
+| Tabla | Acceso | Notas |
+|---|---|---|
+| `entries` | SELECT filas con `is_private` false/NULL; INSERT solo invitado | INSERT: `guest = true`, `user_id IS NULL`, no privado, mensaje 1-300, nombre ≤ 100, ip ≤ 64, mood ≤ 32, fecha ±1 día; solo 9 columnas. `ip` aún legible (pendiente de cliente) |
+| `users` | SELECT de columnas públicas (`id, alias, bsy_id, name, profile_photo_url, bio, created_at, followers_count, following_count`) | Grant por columna, transitorio hasta que el cliente use `public_profiles` |
+| `public_profiles` (vista) | SELECT | Mismas columnas públicas; `security_barrier`, corre con permisos del dueño |
+| `likes`, `reposts`, `challenges`, `challenge_entries`, `quotes` | SELECT todas las filas | Feed, contadores, Realtime |
+| `objectives`, `entry_habit_snapshots` | SELECT solo si el entry padre es público | |
+| `direct_messages`, `initiative_messages` | SELECT de `id`, `conversation_id`/`initiative_id`, `created_at` | Solo para que Realtime avise; el contenido se lee por API |
+| Resto (`push_tokens`, `notifications`, `follows`, `conversations`, `habits`, `habit_logs`, `habit_levels`, `habit_links`, `habit_badges`, `manifestations`, `manifestation_logs`, `initiatives`, `initiative_participants`, `initiative_logs`, `initiative_daily_stats`, `login_attempts`, `plans`, `subscriptions`, `app_config`, `founders`, `stripe_events`, `product_events`, `affiliates`, `referral_codes`, `referrals`, `referral_rewards`, `affiliate_commissions`, `affiliate_payouts`) | Ninguno | Solo service_role |
 
 ## Headers de Seguridad (`next.config.ts`)
 
@@ -116,6 +140,7 @@ if (!safeCompare(receivedToken, process.env.WEBHOOK_SECRET || '')) {
 
 | Severidad | Hallazgo | Archivo | Estado |
 |-----------|---------|---------|--------|
+| CRÍTICA | Anon key (pública) con lectura/escritura de `users` (password_hash, role), `push_tokens`, DMs, `subscriptions`, borrado de `entries`, RPC `grant_founder_if_available` | `supabase/migrations/*` | Migración `20261014000002_rls_hardening.sql` escrita, **pendiente de aplicar** y de los cambios de cliente de `docs/RLS_VERIFICATION.md` §5.A |
 | ALTA | XSS en templates HTML | `generate-image/route.ts` | Remediado — `escapeHtml()` aplicado a todos los templates |
 | ALTA | Timing attack en comparación de secrets | 4 archivos de notifications/webhooks | Remediado — `safeCompare()` via `crypto.timingSafeEqual()` |
 | MEDIA | `any` types (13 ocurrencias) | Varios | Remediado — 0 `any`, ESLint `no-explicit-any: error` |

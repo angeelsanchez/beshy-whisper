@@ -1,6 +1,6 @@
 # Schema de Base de Datos
 
-Supabase PostgreSQL con RLS habilitado. Todas las operaciones server-side usan `supabaseAdmin` (service_role, bypasses RLS).
+Supabase PostgreSQL. Todas las operaciones server-side usan `supabaseAdmin` (service_role, bypasses RLS). El navegador usa la anon key solo para las lecturas (y la inserción de invitado) inventariadas en `docs/RLS_VERIFICATION.md` §1. Estado de RLS: ver la sección "RLS Policies" al final.
 
 ## Tablas
 
@@ -166,7 +166,7 @@ de migración de cada una — aquí solo el propósito y dónde vive.
 | `entry_habit_snapshots` | Copia de hábitos asociados a un whisper en el momento de publicarlo | `20260205000003_entry_habit_snapshots.sql` |
 
 ### quotes
-Citas motivacionales (sin RLS, datos públicos).
+Citas motivacionales (datos públicos; con `20261014000002` pasa a RLS con SELECT público).
 
 | Columna | Tipo | Nullable | Default | Notas |
 |---------|------|----------|---------|-------|
@@ -192,19 +192,49 @@ Fotos de perfil de usuarios. Compresión client-side a 200x200 WebP (~10-15KB).
 
 ## RLS Policies
 
-Todas las policies son permisivas (USING true / WITH CHECK true) porque la protección real está en los API routes server-side. `auth.uid()` siempre es NULL (usamos NextAuth, no Supabase Auth).
+Migración vigente: `20261014000002_rls_hardening.sql` — **escrita, pendiente de aplicar**
+(STG y PROD). Hasta aplicarla rige `20250804000011` (todo `USING (true)`, varias tablas sin
+RLS; ver aviso en `docs/SECURITY.md`). `auth.uid()` siempre es NULL (NextAuth), así que
+ninguna política distingue usuarios: lo que anon puede leer lo puede leer cualquiera.
+`authenticated` recibe exactamente lo mismo que `anon`. service_role conserva `GRANT ALL`
+y se salta RLS. Verificación tras aplicar: `docs/RLS_VERIFICATION.md` §2-§3.
 
-Excepción: `entries_select_public` filtra `is_private = false OR is_private IS NULL` para que el client-side no vea posts privados de otros.
+Tras aplicarla, **todas** las tablas de `public` tienen RLS activo y no hay ninguna política
+UPDATE/DELETE para anon:
 
-### Tablas con RLS
-`users`, `entries`, `likes`, `objectives`, `notifications`, `push_tokens`, `follows`, `habits`, `habit_logs`, `login_attempts`, `manifestations`, `manifestation_logs`, `initiatives`, `initiative_participants`, `initiative_logs`, `initiative_daily_stats`, `conversations`, `direct_messages`
+| Tabla | Políticas (anon, authenticated) | Privilegios |
+|---|---|---|
+| `entries` | `entries_select_public` (SELECT, `is_private` false/NULL); `entries_guest_insert` (INSERT, invitado con límites) | SELECT tabla; INSERT solo en `user_id, nombre, mensaje, fecha, ip, franja, guest, is_private, mood` |
+| `users` | `users_public_profile_select` (SELECT, true) | SELECT solo en `id, alias, bsy_id, name, profile_photo_url, bio, created_at, followers_count, following_count` |
+| `likes`, `reposts`, `challenges`, `challenge_entries`, `quotes` | `<tabla>_public_select` (SELECT, true) | SELECT |
+| `objectives`, `entry_habit_snapshots` | `<tabla>_public_entry_select` (SELECT si el entry padre es público) | SELECT |
+| `direct_messages` | `direct_messages_realtime_metadata_select` (SELECT, true) | SELECT solo en `id, conversation_id, created_at` |
+| `initiative_messages` | `initiative_messages_realtime_metadata_select` (SELECT, true) | SELECT solo en `id, initiative_id, created_at` |
+| `push_tokens`, `notifications`, `follows`, `conversations`, `habits`, `habit_logs`, `habit_levels`, `habit_links`, `habit_badges`, `manifestations`, `manifestation_logs`, `initiatives`, `initiative_participants`, `initiative_logs`, `initiative_daily_stats`, `login_attempts`, `plans`, `subscriptions`, `app_config`, `founders`, `stripe_events`, `product_events`, `affiliates`, `referral_codes`, `referrals`, `referral_rewards`, `affiliate_commissions`, `affiliate_payouts` | ninguna | ninguno (solo service_role) |
 
-### Tablas sin RLS
-`quotes` — datos públicos de solo lectura. `reposts`, `challenges`, `challenge_entries`, `habit_badges`, `habit_links`, `habit_levels`, `entry_habit_snapshots` — sin RLS por diseño: se acceden exclusivamente vía `supabaseAdmin` en API routes (mismo patrón, no una omisión).
+Reglas para migraciones nuevas:
+- La migración revoca los default privileges de Supabase para anon/authenticated en
+  tablas: una tabla nueva nace sin acceso para el navegador. Si el cliente debe leerla,
+  la misma migración tiene que hacer `ALTER TABLE ... ENABLE ROW LEVEL SECURITY`,
+  `GRANT SELECT ... TO anon, authenticated` y `CREATE POLICY ... TO anon, authenticated`.
+- Una tabla solo de servidor también debe llevar `ENABLE ROW LEVEL SECURITY` (sin
+  políticas), para que el Security Advisor no la marque.
+- Funciones nuevas: `REVOKE ALL ON FUNCTION ... FROM PUBLIC, anon, authenticated` y
+  `GRANT EXECUTE ... TO service_role` (los defaults de funciones no se han tocado).
+
+### Vistas
+
+| Vista | Columnas | Acceso |
+|---|---|---|
+| `public_profiles` | `id, alias, bsy_id, name, profile_photo_url, bio, created_at, followers_count, following_count` (las que existan) | SELECT anon/authenticated. `security_barrier`; corre con los permisos de su dueño (no `security_invoker`) para seguir funcionando cuando se revoque `users` a anon. El Security Advisor la marca como `security_definer_view`: intencionado |
+
+Destino: el cliente lee perfiles solo desde `public_profiles`; después se revoca el SELECT
+por columna de `users` (`docs/RLS_VERIFICATION.md` §7).
 
 ## Funciones RPC
 
-Usadas desde API routes via `supabaseAdmin.rpc()`:
+Usadas desde API routes via `supabaseAdmin.rpc()`. Con `20261014000002` solo service_role tiene EXECUTE (antes PUBLIC, y `grant_founder_if_available` es SECURITY DEFINER):
+- `grant_founder_if_available(p_user_id)` — Concede plaza de fundador de forma atómica
 - `can_update_name(user_id)` — Verifica cooldown de 14 días para cambio de nombre
 - `add_like(user_id, entry_id)` — Añade like (usado en alternativa directa)
 - `check_like_status(user_id, entry_id)` — Comprueba si existe like
@@ -227,6 +257,7 @@ Migraciones recientes:
 - `20260131000003_add_target_days.sql` — Campo target_days_per_week en habits
 - `20260131000004_login_attempts.sql` — Tabla login_attempts + función de limpieza
 - Profile photo + bio columns: aplicado via Supabase MCP (no hay archivo de migración local)
+- `20261014000002_rls_hardening.sql` — RLS en todas las tablas, anon solo con lo que usa el navegador, vista `public_profiles`, RPC solo service_role, default privileges cerrados. **Pendiente de aplicar**; ver `docs/RLS_VERIFICATION.md`
 - `20260909000001..000004` (2026-09-09) — documentan `notifications`, `reposts`, `challenges`/`challenge_entries` (ya vivas en producción, sin migración previa) y crean `habit_badges` (no existía). Ver la sección de tablas arriba.
 
 **Nota de acceso**: este repo no tiene credenciales de gestión (MCP/Management API) para

@@ -131,3 +131,12 @@ Modelo de datos nuevo (migraciones aditivas): `focus_sessions`, `town_buildings`
   - sesiones de foco reales;
   - sapos;
   - preguntas guiadas propias (Pro).
+
+## 9. Aprobación (2026-10-20)
+
+- Plan v2 aprobado en general.
+- **Pueblo:** sigue adelante con sensación de construir tipo Hay Day / Clash of Clans, siempre dentro de las reglas anti-dopamina de §2 (sin moneda comprable, sin azar, sin ataques ni rankings).
+- **Regla de precios** (se mantiene en futuros cambios):
+  - gran diferencia de valor entre Base y Pro;
+  - precio bajo en general;
+  - **muy poca diferencia de precio entre Plus y Pro** (hoy +2 €/mes, +10 €/año).

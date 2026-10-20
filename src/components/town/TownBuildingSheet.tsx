@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useEffect, useState, type ReactElement } from 'react';
 import InitiativeSheet from '@/components/InitiativeSheet';
 import LockedNote from '@/components/frogs/LockedNote';
@@ -7,6 +8,7 @@ import { formatMinutes } from '@/components/focus/focus-ui';
 import { MAX_BUILDING_LEVEL, type BuildingId } from '@/data/town-buildings';
 import type { DistrictView, SpecialView, TownView } from '@/lib/town';
 import type { TownPlaque } from '@/lib/town-store';
+import { buildHref, isTargetLocked } from '@/lib/build-targets';
 import { fetchPlaques, formatTownDate } from '@/components/town/town-api';
 
 interface TownBuildingSheetProps {
@@ -65,7 +67,23 @@ function Plaques({ kind }: { readonly kind: DistrictView['kind'] }): ReactElemen
   );
 }
 
-function DistrictDetails({ district }: { readonly district: DistrictView }): ReactElement {
+function BuildHereLink({ kind }: { readonly kind: DistrictView['kind'] }): ReactElement {
+  return (
+    <Link
+      href={buildHref(kind)}
+      className="flex min-h-[44px] w-full items-center justify-center rounded-full bg-ink px-5 text-base font-medium text-canvas transition-opacity duration-150 active:opacity-60"
+    >
+      Construir aquí
+    </Link>
+  );
+}
+
+interface DistrictDetailsProps {
+  readonly district: DistrictView;
+  readonly canBuild: boolean;
+}
+
+function DistrictDetails({ district, canBuild }: DistrictDetailsProps): ReactElement {
   const shownMax = Math.min(district.levelCap, MAX_BUILDING_LEVEL);
   const remaining = district.nextLevelMinutes === null ? null : district.nextLevelMinutes - district.minutes;
   const nextVisible = district.builtLevel < shownMax;
@@ -99,6 +117,8 @@ function DistrictDetails({ district }: { readonly district: DistrictView }): Rea
         </p>
       )}
 
+      {canBuild && <BuildHereLink kind={district.kind} />}
+
       <Plaques kind={district.kind} />
     </div>
   );
@@ -129,7 +149,7 @@ export default function TownBuildingSheet({ town, buildingId, onClose }: TownBui
 
   return (
     <InitiativeSheet title={title} titleId="town-building-title" onClose={onClose}>
-      {district ? <DistrictDetails district={district} /> : special ? <SpecialDetails special={special} /> : null}
+      {district ? <DistrictDetails district={district} canBuild={!isTargetLocked(town, district.kind)} /> : special ? <SpecialDetails special={special} /> : null}
     </InitiativeSheet>
   );
 }

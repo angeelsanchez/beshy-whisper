@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useState, type ReactElement } from 're
 import { CircleAlert, Mail, ZoomIn, ZoomOut } from 'lucide-react';
 import UpgradePrompt from '@/components/UpgradePrompt';
 import { formatMinutes } from '@/components/focus/focus-ui';
-import { DEFAULT_LAYOUT, type BuildingId } from '@/data/town-buildings';
+import { DEFAULT_LAYOUT, LEVEL_THRESHOLD_MINUTES, type BuildingId } from '@/data/town-buildings';
 import { DEFAULT_TOWN_TITLE, TOWN_DAILY_CAP_MINUTES, isRestDay, moveBuilding, type TownScene, type TownSettingsPatch, type TownView as TownData } from '@/lib/town';
 import { logger } from '@/lib/logger';
 import TownMap from '@/components/town/TownMap';
@@ -16,6 +16,13 @@ import TownSettingsPanel from '@/components/town/TownSettingsPanel';
 import { fetchTown, patchTownSettings } from '@/components/town/town-api';
 
 const SEEN_LEVELS_KEY = 'beshy-town-seen-levels';
+/** Por debajo de la primera hora (ningún edificio aún en pie) se explica cómo crece el pueblo. */
+const LITTLE_PROGRESS_MINUTES = LEVEL_THRESHOLD_MINUTES[0];
+const HOW_IT_GROWS: readonly string[] = [
+  'Elige qué construir.',
+  'Concéntrate sin el móvil.',
+  'Cada hora hace crecer el edificio; los sapos plantan árboles y los hábitos añaden detalles.',
+];
 const TAB_CLASS = 'min-h-[44px] border-b-2 px-1 text-sm transition-colors duration-150';
 
 type Layout = Readonly<Record<BuildingId, number>>;
@@ -59,6 +66,24 @@ function summary(town: TownData): string {
   if (town.totals.frogsEaten > 0) parts.push(`${town.totals.frogsEaten} ${town.totals.frogsEaten === 1 ? 'sapo' : 'sapos'}`);
   if (town.totals.habitCompletions > 0) parts.push(`${town.totals.habitCompletions} hábitos cumplidos`);
   return parts.join(' · ');
+}
+
+function HowItGrows(): ReactElement {
+  return (
+    <div className="space-y-3">
+      <ol className="list-decimal space-y-1 pl-5 text-sm text-ink/70">
+        {HOW_IT_GROWS.map((step) => (
+          <li key={step}>{step}</li>
+        ))}
+      </ol>
+      <Link
+        href="/focus"
+        className="inline-flex min-h-[44px] items-center rounded-full bg-ink px-5 text-sm font-medium text-canvas transition-opacity duration-150 active:opacity-60"
+      >
+        Empezar a construir
+      </Link>
+    </div>
+  );
 }
 
 function PaperMode({ busy, onShow }: { readonly busy: boolean; readonly onShow: () => void }): ReactElement {
@@ -149,7 +174,7 @@ export default function TownView(): ReactElement {
   };
 
   const title = town.name ?? DEFAULT_TOWN_TITLE;
-  const empty = town.totals.minutes === 0;
+  const littleProgress = town.totals.minutes < LITTLE_PROGRESS_MINUTES;
 
   return (
     <div className="space-y-4">
@@ -168,13 +193,13 @@ export default function TownView(): ReactElement {
         </p>
       )}
 
-      {empty && (
-        <p className="text-sm text-ink/70">
-          Tu pueblo empieza con tu primera hora de foco.{' '}
-          <Link href="/focus" className="font-medium text-ink underline underline-offset-4">
-            Empezar una sesión
-          </Link>
-        </p>
+      {littleProgress && (
+        <section aria-labelledby="town-how-title" className="space-y-2 rounded-xl bg-field p-4">
+          <h2 id="town-how-title" className="text-heading font-semibold text-ink">
+            Cómo se construye
+          </h2>
+          <HowItGrows />
+        </section>
       )}
 
       <section className="rounded-xl bg-field p-3 text-ink">
@@ -256,6 +281,15 @@ export default function TownView(): ReactElement {
           </div>
         )}
       </section>
+
+      {!littleProgress && (
+        <details className="rounded-xl bg-field px-4">
+          <summary className="flex min-h-[44px] cursor-pointer items-center text-sm font-medium text-ink">¿Cómo crece?</summary>
+          <div className="pb-4">
+            <HowItGrows />
+          </div>
+        </details>
+      )}
 
       <p className="text-meta text-ink/60">
         Crece solo con foco real terminado, hasta {formatMinutes(TOWN_DAILY_CAP_MINUTES)} al día. Abandonar deja la obra en andamio; nunca se destruye nada.

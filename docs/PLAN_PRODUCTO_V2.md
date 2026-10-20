@@ -144,4 +144,4 @@ Modelo de datos nuevo (migraciones aditivas): `focus_sessions`, `town_buildings`
 ## 10. Ideas apuntadas (feedback de Carlos, 2026-10-21)
 
 - **Momento a color.** Cuando un barrio o el pueblo entero llega a su último nivel, el pueblo se ve una vez a color: una recompensa por lo construido, nunca una lotería. Encaja con "dopamina ganada": ocurre poco, se anuncia y no se puede comprar. Candidato a Pro, o a todos al completar el pueblo. A largo plazo.
-- **Elegir qué construyes.** Hoy el tipo de sesión (lectura, estudio, trabajo, creación, otro) decide el edificio, y la pantalla de foco ya lo dice antes de empezar. Más adelante: elegir dentro del barrio qué pieza crece (ala, torre, jardín) al terminar la sesión.
+- **Elegir qué construyes (hecho, 2026-10-21):** al empezar el foco se elige el edificio ("¿Qué quieres construir?") con su nivel y lo que le falta. Desde el pueblo, "Construir aquí" abre el foco con ese edificio. Más adelante: elegir dentro del edificio qué pieza crece (ala, torre, jardín).

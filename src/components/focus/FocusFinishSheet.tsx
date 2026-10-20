@@ -1,11 +1,14 @@
 'use client';
 
-import { useState } from 'react';
+import Link from 'next/link';
+import { useEffect, useState } from 'react';
 import InitiativeSheet from '@/components/InitiativeSheet';
 import type { FocusSessionView } from '@/lib/focus-sessions';
+import type { TownGrowth } from '@/lib/town';
+import { growthDetail, growthHeadline, plaqueLabel } from '@/lib/build-targets';
 import { FOCUS_NOTE_MAX_LENGTH_UI, formatMinutes } from '@/components/focus/focus-ui';
 import type { FocusNoteSubmit } from '@/components/focus/useFocusSession';
-import TownGrowthNote from '@/components/town/TownGrowthNote';
+import { fetchGrowth } from '@/components/town/town-api';
 
 interface FocusFinishSheetProps {
   readonly session: FocusSessionView;
@@ -14,6 +17,41 @@ interface FocusFinishSheetProps {
   readonly error: string | null;
   readonly onSubmit: (data: FocusNoteSubmit) => void;
   readonly onClose: () => void;
+}
+
+/** `undefined` mientras carga, `null` si no se pudo saber (se muestra igual lo que ha crecido). */
+type GrowthState = TownGrowth | null | undefined;
+
+function useGrowth(sessionId: string, counted: boolean): GrowthState {
+  const [growth, setGrowth] = useState<GrowthState>(undefined);
+  useEffect(() => {
+    if (!counted) return;
+    let active = true;
+    void fetchGrowth(sessionId).then((res) => {
+      if (active) setGrowth(res.ok && res.data ? res.data.growth : null);
+    });
+    return () => {
+      active = false;
+    };
+  }, [sessionId, counted]);
+  return growth;
+}
+
+function GrowthSummary({ session, growth }: { readonly session: FocusSessionView; readonly growth: GrowthState }): React.ReactElement {
+  // Modo papel: el pueblo está oculto, así que solo se dice el tiempo.
+  if (growth?.visible === false) {
+    return <p className="text-base text-ink">{formatMinutes(session.validMinutes)} de foco.</p>;
+  }
+  const detail = growth ? growthDetail(growth) : null;
+  return (
+    <div className="space-y-1" aria-live="polite">
+      <p className="text-base font-medium tabular-nums text-ink">{growthHeadline(session.kind, session.validMinutes)}</p>
+      {detail && <p className="text-sm text-ink">{detail}</p>}
+      <Link href="/pueblo" className="inline-flex min-h-[44px] items-center text-sm font-medium text-ink underline underline-offset-4">
+        Ver tu pueblo
+      </Link>
+    </div>
+  );
 }
 
 export default function FocusFinishSheet({
@@ -27,20 +65,21 @@ export default function FocusFinishSheet({
   const [note, setNote] = useState('');
   const [publish, setPublish] = useState(false);
   const trimmed = note.trim();
+  const counted = session.validMinutes > 0;
+  const growth = useGrowth(session.id, counted);
 
   return (
-    <InitiativeSheet title="¿Qué has construido?" titleId="focus-finish-title" onClose={onClose}>
+    <InitiativeSheet title="Sesión terminada" titleId="focus-finish-title" onClose={onClose}>
       <div className="space-y-4">
-        <p className="text-sm text-ink/70">
-          {session.validMinutes > 0
-            ? `${formatMinutes(session.validMinutes)} de foco.`
-            : 'Menos de un minuto: esta vez no suma.'}
-          {capReached && ' Has llegado al tope de hoy; lo que pase de ahí no suma.'}
-        </p>
-        {session.validMinutes > 0 && <TownGrowthNote sessionId={session.id} />}
+        {counted ? (
+          <GrowthSummary session={session} growth={growth} />
+        ) : (
+          <p className="text-sm text-ink/70">Menos de un minuto: esta vez no suma.</p>
+        )}
+        {capReached && <p className="text-sm text-ink/70">Has llegado al tope de hoy; lo que pase de ahí no suma.</p>}
 
-        <label className="block">
-          <span className="sr-only">¿Qué has construido?</span>
+        <label className="block space-y-2">
+          <span className="block text-sm text-ink/70">{plaqueLabel(session.kind)}</span>
           <textarea
             value={note}
             onChange={(e) => setNote(e.target.value)}

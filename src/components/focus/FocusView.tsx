@@ -1,28 +1,68 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { CircleAlert } from 'lucide-react';
 import { useHabits } from '@/hooks/useHabits';
-import FocusSetup, { type FocusHabitOption } from '@/components/focus/FocusSetup';
-import FocusRunning from '@/components/focus/FocusRunning';
+import FocusSetup, { type FocusHabitOption, type FocusStartIntent } from '@/components/focus/FocusSetup';
+import FocusRunning, { type FocusBuildProgress } from '@/components/focus/FocusRunning';
 import FocusFinishSheet from '@/components/focus/FocusFinishSheet';
 import FocusHistoryList from '@/components/focus/FocusHistoryList';
 import { useFocusSession } from '@/components/focus/useFocusSession';
+import { useBuildTown } from '@/components/focus/useBuildTown';
 import { useFocusViewPresence, useSharedFocusSession } from '@/components/focus/FocusSessionContext';
+import type { FocusKind } from '@/lib/focus-sessions';
+import type { TownView } from '@/lib/town';
+import { isTargetLocked, saveLastBuildTarget } from '@/lib/build-targets';
 
-export default function FocusView(): React.ReactElement {
+interface FocusViewProps {
+  /** Edificio pedido por enlace (`/focus?construir=biblioteca`), ya validado. */
+  readonly requestedTarget?: FocusKind | null;
+}
+
+function buildProgressFor(town: TownView | null, kind: FocusKind): FocusBuildProgress | null {
+  if (!town || isTargetLocked(town, kind)) return null;
+  const district = town.districts.find((d) => d.kind === kind);
+  return district ? { minutes: district.minutes, levelCap: town.limits.maxLevel } : null;
+}
+
+export default function FocusView({ requestedTarget = null }: FocusViewProps): React.ReactElement {
   const shared = useSharedFocusSession();
   const own = useFocusSession(shared === null);
   const focus = shared?.focus ?? own;
   useFocusViewPresence();
   const { habits } = useHabits();
+  const build = useBuildTown();
+  const [setupError, setSetupError] = useState<string | null>(null);
+  const [choosing, setChoosing] = useState(false);
 
   const timerHabits = useMemo<FocusHabitOption[]>(
     () => habits.filter((h) => h.tracking_type === 'timer' && h.is_active).map((h) => ({ id: h.id, name: h.name })),
     [habits],
   );
 
-  if (focus.loading) {
+  const { reload: reloadTown, chooseDistrict } = build;
+  const finishedId = focus.finished?.id ?? null;
+  useEffect(() => {
+    if (finishedId) void reloadTown();
+  }, [finishedId, reloadTown]);
+
+  const { start } = focus;
+  const startBuilding = useCallback(async ({ request, chooseDistrict: mustChoose }: FocusStartIntent): Promise<void> => {
+    if (mustChoose) {
+      setChoosing(true);
+      const failure = await chooseDistrict(request.kind);
+      setChoosing(false);
+      if (failure) {
+        setSetupError(failure);
+        return;
+      }
+    }
+    setSetupError(null);
+    saveLastBuildTarget(request.kind);
+    await start(request);
+  }, [chooseDistrict, start]);
+
+  if (focus.loading || !build.loaded) {
     return <p className="py-12 text-center text-sm text-ink/70">Cargando foco...</p>;
   }
 
@@ -40,6 +80,7 @@ export default function FocusView(): React.ReactElement {
       {focus.open ? (
         <FocusRunning
           session={focus.open}
+          build={buildProgressFor(build.town, focus.open.kind)}
           nowMs={focus.nowMs}
           busy={focus.busy}
           onPause={() => void focus.control('pause')}
@@ -48,7 +89,14 @@ export default function FocusView(): React.ReactElement {
           onAbandon={() => void focus.control('abandon')}
         />
       ) : (
-        <FocusSetup habits={timerHabits} busy={focus.busy} onStart={(req) => void focus.start(req)} />
+        <FocusSetup
+          habits={timerHabits}
+          busy={focus.busy || choosing}
+          town={build.town}
+          requestedTarget={requestedTarget}
+          error={setupError}
+          onStart={(intent) => void startBuilding(intent)}
+        />
       )}
 
       {focus.history && (
@@ -56,6 +104,7 @@ export default function FocusView(): React.ReactElement {
           todayMinutes={focus.history.todayMinutes}
           dailyCapMinutes={focus.history.dailyCapMinutes}
           days={focus.history.days}
+          sessions={focus.history.sessions}
         />
       )}
 

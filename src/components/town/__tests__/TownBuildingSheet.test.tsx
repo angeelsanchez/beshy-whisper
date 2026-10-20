@@ -69,4 +69,25 @@ describe('TownBuildingSheet', () => {
     const { container } = render(<TownBuildingSheet town={makeTown()} buildingId={'nada' as 'faro'} onClose={vi.fn()} />);
     expect(container.innerHTML).toBe('');
   });
+
+  it('offers "Construir aquí" with the building preselected in /focus', async () => {
+    render(<TownBuildingSheet town={makeTown('pro')} buildingId="estudio_artista" onClose={vi.fn()} />);
+    expect(screen.getByRole('link', { name: 'Construir aquí' }).getAttribute('href')).toBe('/focus?construir=estudio_artista');
+    expect(await screen.findByText('missing')).toBeDefined();
+  });
+
+  it('offers it to Base before choosing a district, but not on locked districts once chosen', async () => {
+    const { unmount } = render(<TownBuildingSheet town={makeTown('free')} buildingId="biblioteca" onClose={vi.fn()} />);
+    expect(screen.getByRole('link', { name: 'Construir aquí' }).getAttribute('href')).toBe('/focus?construir=biblioteca');
+    expect(await screen.findByText('missing')).toBeDefined();
+    unmount();
+    render(<TownBuildingSheet town={makeTown('free', {}, { baseDistrict: 'estudio' })} buildingId="biblioteca" onClose={vi.fn()} />);
+    expect(screen.queryByRole('link', { name: 'Construir aquí' })).toBeNull();
+    expect(await screen.findByText('missing')).toBeDefined();
+  });
+
+  it('never offers it on special buildings', () => {
+    render(<TownBuildingSheet town={makeTown('pro')} buildingId="faro" onClose={vi.fn()} />);
+    expect(screen.queryByRole('link', { name: 'Construir aquí' })).toBeNull();
+  });
 });

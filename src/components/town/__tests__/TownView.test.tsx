@@ -45,8 +45,12 @@ describe('TownView', () => {
     await userEvent.click(screen.getByRole('tab', { name: 'Lista' }));
     expect(screen.getByRole('list', { name: 'Edificios del pueblo' })).toBeDefined();
     expect(screen.queryByRole('button', { name: 'Alejar' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Cómo se construye' })).toBeNull();
+    await userEvent.click(screen.getByText('¿Cómo crece?'));
+    expect(screen.getByText(/los sapos plantan árboles y los hábitos añaden detalles/)).toBeDefined();
+    expect(screen.getByRole('link', { name: 'Empezar a construir' }).getAttribute('href')).toBe('/focus');
     await userEvent.click(screen.getByRole('tab', { name: 'Dibujo' }));
-    expect(screen.getByRole('group')).toBeDefined();
+    expect(screen.getByRole('group', { name: /^Mapa de/ })).toBeDefined();
   });
 
   it('shows the empty-town invitation and the next habit detail', async () => {
@@ -55,7 +59,10 @@ describe('TownView', () => {
       body: { town: makeTown('free', { minutesByKind: { lectura: 0, estudio: 0, trabajo: 0, creacion: 0, otro: 0 }, focusDays: 0, frogsEaten: 1, habitCompletions: 1 }) },
     }));
     render(<TownView />);
-    expect(await screen.findByRole('link', { name: 'Empezar una sesión' })).toBeDefined();
+    expect(await screen.findByRole('heading', { name: 'Cómo se construye' })).toBeDefined();
+    expect(screen.getByText('Elige qué construir.')).toBeDefined();
+    expect(screen.getByRole('link', { name: 'Empezar a construir' }).getAttribute('href')).toBe('/focus');
+    expect(screen.queryByText('¿Cómo crece?')).toBeNull();
     expect(screen.getByText(/0 min de foco · 1 sapo · 1 hábitos cumplidos/)).toBeDefined();
     expect(screen.getByText(/Próximo detalle: una farola en la calle mayor \(7 hábitos cumplidos\)/)).toBeDefined();
     expect(screen.getByRole('heading', { name: 'Tu pueblo' })).toBeDefined();
@@ -94,9 +101,9 @@ describe('TownView', () => {
     render(<TownView />);
     await userEvent.click(await screen.findByRole('switch', { name: 'Modo papel' }));
     expect(await screen.findByRole('heading', { name: 'Modo papel' })).toBeDefined();
-    expect(screen.queryByRole('group')).toBeNull();
+    expect(screen.queryByRole('group', { name: /^Mapa de/ })).toBeNull();
     await userEvent.click(screen.getByRole('button', { name: 'Mostrar el pueblo' }));
-    expect(await screen.findByRole('group')).toBeDefined();
+    expect(await screen.findByRole('group', { name: /^Mapa de/ })).toBeDefined();
     expect(router.bodies('PATCH /api/town/settings')).toEqual([{ paperMode: true }, { paperMode: false }]);
   });
 
@@ -147,7 +154,7 @@ describe('TownView', () => {
     localStorage.setItem('beshy-town-seen-levels', JSON.stringify({ biblioteca: 1 }));
     router.on('GET /api/town', () => ({ status: 200, body: { town: makeTown() } }));
     const { container } = render(<TownView />);
-    await screen.findByRole('group');
+    await screen.findByRole('group', { name: /^Mapa de/ });
     expect(container.querySelector('[data-building="biblioteca"]')?.getAttribute('class')).toContain('animate-fade-in');
     expect(container.querySelector('[data-building="taller"]')?.getAttribute('class')).not.toContain('animate-fade-in');
     expect(JSON.parse(localStorage.getItem('beshy-town-seen-levels') ?? '{}').biblioteca).toBe(2);
@@ -160,7 +167,7 @@ describe('TownView', () => {
       throw new Error('quota');
     });
     render(<TownView />);
-    expect(await screen.findByRole('group')).toBeDefined();
+    expect(await screen.findByRole('group', { name: /^Mapa de/ })).toBeDefined();
     setItem.mockRestore();
   });
 });

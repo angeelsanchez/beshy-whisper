@@ -45,8 +45,8 @@ describe('clock helpers', () => {
     expect(formatMinutes(45)).toBe('45 min');
     expect(formatMinutes(120)).toBe('2 h');
     expect(formatMinutes(95)).toBe('1 h 35 min');
-    expect(focusKindLabel('creacion')).toBe('Creación');
-    expect(focusKindLabel('nope' as FocusSessionView['kind'])).toBe('Otro');
+    expect(focusKindLabel('creacion')).toBe('Estudio de artista');
+    expect(focusKindLabel('nope' as FocusSessionView['kind'])).toBe('Plaza');
     expect(formatDayLabel('2026-10-20', 0)).toBe('Hoy');
     expect(formatDayLabel('2026-10-19', 1)).toBe('Ayer');
     expect(formatDayLabel('2026-10-17', 3)).toMatch(/^Sábado/);

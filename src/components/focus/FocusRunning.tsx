@@ -2,10 +2,18 @@
 
 import { useState } from 'react';
 import type { FocusSessionView } from '@/lib/focus-sessions';
-import { focusClock, focusKindLabel, formatClock } from '@/components/focus/focus-ui';
+import { buildProgressLine, estimateMinutes, runningHeader } from '@/lib/build-targets';
+import { focusClock, formatClock, viewActiveMs } from '@/components/focus/focus-ui';
+
+/** Minutos ya guardados en el edificio de la sesión y tope de nivel del plan (del pueblo). */
+export interface FocusBuildProgress {
+  readonly minutes: number;
+  readonly levelCap: number;
+}
 
 interface FocusRunningProps {
   readonly session: FocusSessionView;
+  readonly build?: FocusBuildProgress | null;
   readonly nowMs: number;
   readonly busy: boolean;
   readonly onPause: () => void;
@@ -22,6 +30,7 @@ function statusLine(session: FocusSessionView, done: boolean): string {
 
 export default function FocusRunning({
   session,
+  build = null,
   nowMs,
   busy,
   onPause,
@@ -32,11 +41,15 @@ export default function FocusRunning({
   const [confirmAbandon, setConfirmAbandon] = useState(false);
   const clock = focusClock(session, nowMs);
   const paused = session.status === 'paused';
+  const progressLine = build
+    ? buildProgressLine({ minutes: estimateMinutes(build.minutes, viewActiveMs(session, nowMs)), levelCap: build.levelCap })
+    : null;
 
   return (
     <section aria-label="Sesión de foco en curso" className="space-y-6 rounded-xl bg-field px-4 py-8 text-center">
       <div className="space-y-1">
-        <p className="text-base font-medium text-ink">{focusKindLabel(session.kind)}</p>
+        <p className="text-base font-medium text-ink">{runningHeader(session.kind)}</p>
+        {progressLine && <p className="text-meta tabular-nums text-ink/60">{progressLine}</p>}
         <p className="text-meta text-ink/70">{statusLine(session, clock.done)}</p>
       </div>
 

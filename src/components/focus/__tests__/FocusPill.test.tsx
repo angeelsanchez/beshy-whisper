@@ -32,7 +32,7 @@ describe('FocusPill', () => {
     render(<FocusPill />);
     const link = screen.getByRole('link');
     expect(link.getAttribute('href')).toBe('/focus');
-    expect(link.textContent).toContain('Lectura · 20:00');
+    expect(link.textContent).toContain('Biblioteca · 20:00');
   });
 
   it('says when the session is paused', () => {

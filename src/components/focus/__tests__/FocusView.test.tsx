@@ -8,6 +8,8 @@ vi.mock('@/hooks/useHabits', () => ({ useHabits: mockUseHabits }));
 vi.mock('@/lib/logger', () => ({ logger: { info: vi.fn(), error: vi.fn(), warn: vi.fn() } }));
 
 import FocusView from '@/components/focus/FocusView';
+import { makeTown } from '@/components/town/__tests__/fixtures';
+import { LAST_BUILD_TARGET_KEY } from '@/lib/build-targets';
 
 const HABIT = '880e8400-e29b-41d4-a716-446655440000';
 
@@ -57,13 +59,18 @@ beforeEach(() => {
   });
 });
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  localStorage.clear();
+});
+
+const ZERO = { lectura: 0, estudio: 0, trabajo: 0, creacion: 0, otro: 0 };
 
 describe('FocusView', () => {
   it('shows setup, timer habits only, and the 7-day history', async () => {
     on('GET /api/focus/sessions', () => ({ status: 200, body: history({ todayMinutes: 30 }) }));
     render(<FocusView />);
-    expect(await screen.findByRole('button', { name: 'Empezar' })).toBeDefined();
+    expect(await screen.findByRole('button', { name: 'Empezar a construir' })).toBeDefined();
     expect(screen.getByRole('option', { name: 'Leer' })).toBeDefined();
     expect(screen.queryByRole('option', { name: 'Agua' })).toBeNull();
     expect(screen.getByText('30 min')).toBeDefined();
@@ -76,7 +83,7 @@ describe('FocusView', () => {
     render(<FocusView />);
     const timer = await screen.findByRole('timer');
     expect(timer.textContent).toMatch(/^(20:01|20:00|19:59|19:58)$/);
-    expect(screen.getByText('Estudio')).toBeDefined();
+    expect(screen.getByText('Construyendo: Escuela')).toBeDefined();
     expect(screen.getByRole('progressbar').getAttribute('aria-valuenow')).toBe('20');
   });
 
@@ -88,10 +95,10 @@ describe('FocusView', () => {
       body: { session: session({ kind: 'creacion', plannedMinutes: null, startedAt: new Date().toISOString() }), serverNow: new Date().toISOString() },
     }));
     render(<FocusView />);
-    await user.click(await screen.findByRole('button', { name: 'Creación' }));
+    await user.click(await screen.findByRole('radio', { name: 'Estudio de artista' }));
     await user.click(screen.getByRole('button', { name: 'Libre' }));
     await user.selectOptions(screen.getByRole('combobox'), HABIT);
-    await user.click(screen.getByRole('button', { name: 'Empezar' }));
+    await user.click(screen.getByRole('button', { name: 'Empezar a construir' }));
     expect(await screen.findByText('Sesión libre')).toBeDefined();
     expect(bodyOf('POST /api/focus/sessions')[0]).toEqual({ kind: 'creacion', plannedMinutes: null, habitId: HABIT });
     expect(screen.queryByRole('progressbar')).toBeNull();
@@ -103,7 +110,7 @@ describe('FocusView', () => {
     on('GET /api/focus/sessions', () => ({ status: 200, body: history({ open: session() }) }));
     on('POST /api/focus/sessions', () => ({ status: 409, body: { error: 'Ya tienes una sesión de foco en curso', open: session() } }));
     render(<FocusView />);
-    await user.click(await screen.findByRole('button', { name: 'Empezar' }));
+    await user.click(await screen.findByRole('button', { name: 'Empezar a construir' }));
     expect(await screen.findByRole('alert')).toBeDefined();
     expect(await screen.findByRole('timer')).toBeDefined();
   });
@@ -134,7 +141,7 @@ describe('FocusView', () => {
     await user.click(screen.getByRole('button', { name: 'Seguir' }));
     await user.click(screen.getByRole('button', { name: 'Abandonar sesión' }));
     await user.click(screen.getByRole('button', { name: 'Sí, abandonar' }));
-    expect(await screen.findByRole('button', { name: 'Empezar' })).toBeDefined();
+    expect(await screen.findByRole('button', { name: 'Empezar a construir' })).toBeDefined();
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
@@ -150,13 +157,13 @@ describe('FocusView', () => {
     render(<FocusView />);
 
     await user.click(await screen.findByRole('button', { name: 'Terminar' }));
-    const dialog = await screen.findByRole('dialog', { name: '¿Qué has construido?' });
-    expect(dialog.textContent).toContain('25 min de foco.');
+    const dialog = await screen.findByRole('dialog', { name: 'Sesión terminada' });
+    expect(dialog.textContent).toContain('Tu escuela ha crecido: +25 min');
     expect(bodyOf('POST /api/habits/log')[0]).toMatchObject({ habitId: HABIT, value: 25 });
 
     const checkbox = screen.getByRole('checkbox', { name: 'Publicar como whisper privado' });
     expect((checkbox as HTMLInputElement).disabled).toBe(true);
-    await user.type(screen.getByRole('textbox'), 'Tema 4');
+    await user.type(screen.getByRole('textbox', { name: '¿En qué has trabajado? (quedará como placa en tu escuela)' }), 'Tema 4');
     await user.click(checkbox);
     await user.click(screen.getByRole('button', { name: 'Guardar' }));
 
@@ -217,5 +224,100 @@ describe('FocusView', () => {
       document.dispatchEvent(new Event('visibilitychange'));
     });
     expect(fetchMock.mock.calls.length).toBeGreaterThan(before);
+  });
+});
+
+describe('FocusView · qué construir', () => {
+  function radio(name: string): HTMLInputElement {
+    return screen.getByRole('radio', { name }) as HTMLInputElement;
+  }
+
+  it('Base without a district: the first pick becomes the district, then the session starts', async () => {
+    const user = userEvent.setup();
+    on('GET /api/focus/sessions', () => ({ status: 200, body: history() }));
+    on('GET /api/town', () => ({ status: 200, body: { town: makeTown('free', { minutesByKind: ZERO }) } }));
+    on('PATCH /api/town/settings', () => ({ status: 200, body: { town: makeTown('free', { minutesByKind: ZERO }, { baseDistrict: 'trabajo' }) } }));
+    on('POST /api/focus/sessions', () => ({
+      status: 201,
+      body: { session: session({ kind: 'trabajo', startedAt: new Date().toISOString() }), serverNow: new Date().toISOString() },
+    }));
+    render(<FocusView />);
+    await user.click(await screen.findByRole('radio', { name: 'Taller' }));
+    expect(screen.getByText('Tu barrio será el taller. Podrás cambiarlo en 7 días.')).toBeDefined();
+    await user.click(screen.getByRole('button', { name: 'Empezar a construir' }));
+    expect(await screen.findByText('Construyendo: Taller')).toBeDefined();
+    expect(bodyOf('PATCH /api/town/settings')).toEqual([{ baseDistrict: 'trabajo' }]);
+    expect(bodyOf('POST /api/focus/sessions')[0]).toMatchObject({ kind: 'trabajo' });
+    const order = fetchMock.mock.calls.map(([url, init]) => `${(init as RequestInit | undefined)?.method ?? 'GET'} ${url}`);
+    expect(order.indexOf('PATCH /api/town/settings')).toBeLessThan(order.indexOf('POST /api/focus/sessions'));
+    expect(localStorage.getItem(LAST_BUILD_TARGET_KEY)).toBe('trabajo');
+    expect(screen.getByText('Solar · falta 1 h para el nivel 1')).toBeDefined();
+  });
+
+  it('does not start when the district cannot be set', async () => {
+    const user = userEvent.setup();
+    on('GET /api/focus/sessions', () => ({ status: 200, body: history() }));
+    on('GET /api/town', () => ({ status: 200, body: { town: makeTown('free', { minutesByKind: ZERO }) } }));
+    on('PATCH /api/town/settings', () => ({ status: 409, body: { error: 'Podrás cambiar de barrio a partir del 28 de octubre' } }));
+    render(<FocusView />);
+    await user.click(await screen.findByRole('button', { name: 'Empezar a construir' }));
+    expect((await screen.findByRole('alert')).textContent).toContain('Podrás cambiar de barrio');
+    expect(bodyOf('POST /api/focus/sessions')).toEqual([]);
+  });
+
+  it('Base with a district: other buildings are locked and the district is preselected', async () => {
+    localStorage.setItem(LAST_BUILD_TARGET_KEY, 'lectura');
+    on('GET /api/focus/sessions', () => ({ status: 200, body: history() }));
+    on('GET /api/town', () => ({ status: 200, body: { town: makeTown('free', {}, { baseDistrict: 'estudio' }) } }));
+    render(<FocusView />);
+    expect((await screen.findByRole('radio', { name: 'Escuela' }) as HTMLInputElement).checked).toBe(true);
+    expect(radio('Biblioteca').disabled).toBe(true);
+    expect(screen.queryByText(/Tu barrio será/)).toBeNull();
+  });
+
+  it('preselects the building from the link, then the remembered one', async () => {
+    on('GET /api/focus/sessions', () => ({ status: 200, body: history() }));
+    on('GET /api/town', () => ({ status: 200, body: { town: makeTown('pro') } }));
+    localStorage.setItem(LAST_BUILD_TARGET_KEY, 'estudio');
+    const view = render(<FocusView requestedTarget="creacion" />);
+    expect((await screen.findByRole('radio', { name: 'Estudio de artista' }) as HTMLInputElement).checked).toBe(true);
+    view.unmount();
+    render(<FocusView />);
+    expect((await screen.findByRole('radio', { name: 'Escuela' }) as HTMLInputElement).checked).toBe(true);
+  });
+
+  it('shows live building progress while running and the building in the history', async () => {
+    on('GET /api/focus/sessions', () => ({
+      status: 200,
+      body: history({
+        open: session(),
+        sessions: [session({ id: 'old', status: 'finished', validMinutes: 25, startedAt: new Date(2026, 9, 20, 12).toISOString() })],
+      }),
+    }));
+    on('GET /api/town', () => ({ status: 200, body: { town: makeTown('pro') } }));
+    render(<FocusView />);
+    expect(await screen.findByText('Construyendo: Escuela')).toBeDefined();
+    expect(screen.getByText(/^Nivel 4 · faltan 54 h 5\d min para el nivel 5$/)).toBeDefined();
+    expect(screen.getByText('Escuela · 25 min')).toBeDefined();
+  });
+
+  it('hides the progress line for a running session in a locked building', async () => {
+    on('GET /api/focus/sessions', () => ({ status: 200, body: history({ open: session({ kind: 'lectura' }) }) }));
+    on('GET /api/town', () => ({ status: 200, body: { town: makeTown('free', {}, { baseDistrict: 'estudio' }) } }));
+    render(<FocusView />);
+    expect(await screen.findByText('Construyendo: Biblioteca')).toBeDefined();
+    expect(screen.queryByText(/para el nivel/)).toBeNull();
+  });
+
+  it('reloads the town after a session finishes', async () => {
+    const user = userEvent.setup();
+    on('GET /api/focus/sessions', () => ({ status: 200, body: history({ open: session() }) }));
+    on('GET /api/focus/sessions', () => ({ status: 200, body: history({ todayMinutes: 25 }) }));
+    on('GET /api/town', () => ({ status: 200, body: { town: makeTown('pro') } }));
+    on('PATCH /api/focus/sessions/s1', () => ({ status: 200, body: { session: session({ status: 'finished', validMinutes: 25 }), serverNow: new Date().toISOString() } }));
+    render(<FocusView />);
+    await user.click(await screen.findByRole('button', { name: 'Terminar' }));
+    await screen.findByRole('dialog', { name: 'Sesión terminada' });
+    await waitFor(() => expect(fetchMock.mock.calls.filter(([url]) => url === '/api/town')).toHaveLength(2));
   });
 });

@@ -1,12 +1,14 @@
 'use client';
 
-import { useState } from 'react';
-import { DISTRICTS } from '@/data/town-buildings';
+import { useMemo, useState } from 'react';
+import { CircleAlert } from 'lucide-react';
+import BuildTargetPicker from '@/components/focus/BuildTargetPicker';
 import type { FocusKind } from '@/lib/focus-sessions';
+import type { TownView } from '@/lib/town';
+import { buildChoice, isTargetLocked, pickInitialTarget, readLastBuildTarget } from '@/lib/build-targets';
 import {
   DEFAULT_FOCUS_MINUTES,
   FOCUS_DURATION_OPTIONS,
-  FOCUS_KIND_OPTIONS,
   type StartFocusRequest,
 } from '@/components/focus/focus-ui';
 
@@ -15,10 +17,19 @@ export interface FocusHabitOption {
   readonly name: string;
 }
 
+export interface FocusStartIntent {
+  readonly request: StartFocusRequest;
+  /** Base sin barrio elegido: antes de empezar se fija este como su barrio. */
+  readonly chooseDistrict: boolean;
+}
+
 interface FocusSetupProps {
   readonly habits: readonly FocusHabitOption[];
   readonly busy: boolean;
-  readonly onStart: (request: StartFocusRequest) => void;
+  readonly town: TownView | null;
+  readonly requestedTarget?: FocusKind | null;
+  readonly error?: string | null;
+  readonly onStart: (intent: FocusStartIntent) => void;
 }
 
 interface ChipGroupProps<T> {
@@ -54,24 +65,18 @@ function ChipGroup<T>({ label, options, value, onChange }: ChipGroupProps<T>): R
   );
 }
 
-/** Lo que cada tipo de sesión levanta en el Pueblo: el tipo elegido decide el edificio. */
-export function describeBuildTarget(kind: FocusKind): string {
-  const district = DISTRICTS.find((d) => d.kind === kind);
-  if (!district) return 'Esta sesión suma horas a tu pueblo.';
-  return `Construye en tu pueblo: ${district.name.toLowerCase()} (${district.districtName.toLowerCase()}). Las horas nunca se pierden aunque tu plan aún no muestre ese barrio.`;
-}
-
-export default function FocusSetup({ habits, busy, onStart }: FocusSetupProps): React.ReactElement {
-  const [kind, setKind] = useState<FocusKind>('lectura');
+export default function FocusSetup({ habits, busy, town, requestedTarget = null, error = null, onStart }: FocusSetupProps): React.ReactElement {
+  const [stored] = useState<FocusKind | null>(() => readLastBuildTarget());
+  const [picked, setPicked] = useState<FocusKind | null>(null);
   const [plannedMinutes, setPlannedMinutes] = useState<number | null>(DEFAULT_FOCUS_MINUTES);
   const [habitId, setHabitId] = useState<string>('');
 
+  const choice = useMemo(() => buildChoice(town), [town]);
+  const kind = picked && !(town && isTargetLocked(town, picked)) ? picked : pickInitialTarget({ requested: requestedTarget, stored, town });
+
   return (
     <section aria-label="Preparar sesión de foco" className="space-y-5 rounded-xl bg-field p-4">
-      <div className="space-y-2">
-        <ChipGroup label="Qué vas a hacer" options={FOCUS_KIND_OPTIONS} value={kind} onChange={setKind} />
-        <p className="text-meta text-ink/70">{describeBuildTarget(kind)}</p>
-      </div>
+      <BuildTargetPicker choice={choice} selected={kind} onSelect={setPicked} />
       <ChipGroup label="Duración" options={FOCUS_DURATION_OPTIONS} value={plannedMinutes} onChange={setPlannedMinutes} />
 
       {habits.length > 0 && (
@@ -90,13 +95,20 @@ export default function FocusSetup({ habits, busy, onStart }: FocusSetupProps): 
         </label>
       )}
 
+      {error && (
+        <p role="alert" className="flex items-center gap-2 text-sm font-medium text-ink">
+          <CircleAlert className="h-4 w-4 shrink-0" strokeWidth={1.5} aria-hidden="true" />
+          {error}
+        </p>
+      )}
+
       <button
         type="button"
         disabled={busy}
-        onClick={() => onStart({ kind, plannedMinutes, habitId: habitId || null })}
+        onClick={() => onStart({ request: { kind, plannedMinutes, habitId: habitId || null }, chooseDistrict: choice.needsDistrictChoice })}
         className="w-full rounded-full bg-ink px-6 py-3 text-base font-medium text-canvas transition-opacity duration-150 active:opacity-60 disabled:opacity-40"
       >
-        Empezar
+        Empezar a construir
       </button>
     </section>
   );

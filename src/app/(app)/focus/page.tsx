@@ -1,9 +1,16 @@
 'use client';
 
-import { useEffect } from 'react';
-import { useRouter } from 'next/navigation';
+import { Suspense, useEffect } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuthSession } from '@/hooks/useAuthSession';
 import FocusView from '@/components/focus/FocusView';
+import { BUILD_TARGET_PARAM, kindFromBuildParam } from '@/lib/build-targets';
+
+/** `/focus?construir=biblioteca` preselecciona ese edificio (id validado contra los conocidos). */
+function FocusContent(): React.ReactElement {
+  const params = useSearchParams();
+  return <FocusView requestedTarget={kindFromBuildParam(params.get(BUILD_TARGET_PARAM))} />;
+}
 
 export default function FocusPage(): React.ReactElement | null {
   const router = useRouter();
@@ -27,7 +34,9 @@ export default function FocusPage(): React.ReactElement | null {
     <div className="min-h-screen pb-24 lg:pb-8 lg:pl-20 bg-canvas">
       <div className="max-w-lg mx-auto px-4 pt-6 space-y-4">
         <h1 className="text-title font-semibold text-ink">Foco</h1>
-        <FocusView />
+        <Suspense fallback={null}>
+          <FocusContent />
+        </Suspense>
       </div>
     </div>
   );

@@ -4,16 +4,11 @@ import type {
   FocusSessionView,
   UpdateFocusSessionInput,
 } from '@/lib/focus-sessions';
+import { buildTargetName } from '@/lib/build-targets';
 import { isDaytimeHour } from '@/lib/theme';
 import { getTodayDate } from '@/utils/date-helpers';
 
-export const FOCUS_KIND_OPTIONS: readonly { readonly value: FocusKind; readonly label: string }[] = [
-  { value: 'lectura', label: 'Lectura' },
-  { value: 'estudio', label: 'Estudio' },
-  { value: 'trabajo', label: 'Trabajo' },
-  { value: 'creacion', label: 'Creación' },
-  { value: 'otro', label: 'Otro' },
-];
+export { formatMinutes } from '@/lib/build-targets';
 
 export const FOCUS_DURATION_OPTIONS: readonly { readonly value: number | null; readonly label: string }[] = [
   { value: 25, label: '25 min' },
@@ -30,8 +25,9 @@ const SECONDS_PER_MINUTE = 60;
 const SECONDS_PER_HOUR = 3600;
 const PERCENT = 100;
 
+/** El tipo de una sesión es el edificio al que van sus minutos: se nombra por el edificio. */
 export function focusKindLabel(kind: FocusKind): string {
-  return FOCUS_KIND_OPTIONS.find((o) => o.value === kind)?.label ?? 'Otro';
+  return buildTargetName(kind);
 }
 
 /**
@@ -71,13 +67,6 @@ export function formatClock(totalSeconds: number): string {
   const secs = totalSeconds % SECONDS_PER_MINUTE;
   const mmss = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
   return hours > 0 ? `${hours}:${mmss}` : mmss;
-}
-
-export function formatMinutes(minutes: number): string {
-  if (minutes < SECONDS_PER_MINUTE) return `${minutes} min`;
-  const hours = Math.floor(minutes / SECONDS_PER_MINUTE);
-  const rest = minutes % SECONDS_PER_MINUTE;
-  return rest === 0 ? `${hours} h` : `${hours} h ${rest} min`;
 }
 
 const WEEKDAY_FORMAT = new Intl.DateTimeFormat('es-ES', { weekday: 'long', day: 'numeric' });

@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { useSharedFocusSession } from '@/components/focus/FocusSessionContext';
 import { usePathname } from 'next/navigation';
 import Link from 'next/link';
 import {
@@ -121,6 +122,7 @@ export default function AdaptiveNavigation() {
   const [isGuest, setIsGuest] = useState(false);
   const { contextualMissingCount, loading: statusLoading } = useDailyPostStatus();
   const { totalUnread } = useConversations(session?.user?.id);
+  const focusOpen = useSharedFocusSession()?.focus.open ?? null;
 
   useEffect(() => {
     setMounted(true);
@@ -141,6 +143,10 @@ export default function AdaptiveNavigation() {
     messages: {
       show: totalUnread > 0,
       label: unreadMessagesLabel(totalUnread),
+    },
+    today: {
+      show: focusOpen !== null,
+      label: focusOpen?.status === 'paused' ? 'foco en pausa' : 'foco en marcha',
     },
   };
 

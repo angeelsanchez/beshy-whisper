@@ -40,11 +40,11 @@ function serverOffset(serverNow: string): number {
   return new Date(serverNow).getTime() - Date.now();
 }
 
-export function useFocusSession(): UseFocusSessionReturn {
+export function useFocusSession(enabled = true): UseFocusSessionReturn {
   const [history, setHistory] = useState<FocusHistory | null>(null);
   const [open, setOpen] = useState<FocusSessionView | null>(null);
   const [finished, setFinished] = useState<FocusSessionView | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(enabled);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [sheetError, setSheetError] = useState<string | null>(null);
@@ -64,13 +64,14 @@ export function useFocusSession(): UseFocusSessionReturn {
   }, []);
 
   useEffect(() => {
+    if (!enabled) return;
     void refresh();
     function onVisible(): void {
       if (document.visibilityState === 'visible') void refresh();
     }
     document.addEventListener('visibilitychange', onVisible);
     return () => document.removeEventListener('visibilitychange', onVisible);
-  }, [refresh]);
+  }, [refresh, enabled]);
 
   const running = open?.status === 'running';
   useEffect(() => {

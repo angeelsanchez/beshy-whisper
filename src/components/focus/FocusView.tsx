@@ -8,9 +8,13 @@ import FocusRunning from '@/components/focus/FocusRunning';
 import FocusFinishSheet from '@/components/focus/FocusFinishSheet';
 import FocusHistoryList from '@/components/focus/FocusHistoryList';
 import { useFocusSession } from '@/components/focus/useFocusSession';
+import { useFocusViewPresence, useSharedFocusSession } from '@/components/focus/FocusSessionContext';
 
 export default function FocusView(): React.ReactElement {
-  const focus = useFocusSession();
+  const shared = useSharedFocusSession();
+  const own = useFocusSession(shared === null);
+  const focus = shared?.focus ?? own;
+  useFocusViewPresence();
   const { habits } = useHabits();
 
   const timerHabits = useMemo<FocusHabitOption[]>(

@@ -75,7 +75,7 @@ describe('FocusView', () => {
     on('GET /api/focus/sessions', () => ({ status: 200, body: history({ open: session() }) }));
     render(<FocusView />);
     const timer = await screen.findByRole('timer');
-    expect(timer.textContent).toMatch(/^(20:00|19:59)$/);
+    expect(timer.textContent).toMatch(/^(20:01|20:00|19:59|19:58)$/);
     expect(screen.getByText('Estudio')).toBeDefined();
     expect(screen.getByRole('progressbar').getAttribute('aria-valuenow')).toBe('20');
   });

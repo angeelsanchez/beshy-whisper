@@ -44,7 +44,7 @@ function SwitchRow({ label, hint, checked, disabled, onChange }: SwitchRowProps)
       >
         <span
           aria-hidden="true"
-          className={`absolute top-1/2 h-5 w-5 -translate-y-1/2 rounded-full transition-transform duration-150 ${checked ? 'translate-x-[1.35rem] bg-canvas' : 'translate-x-0.5 bg-ink'}`}
+          className={`absolute left-0.5 top-1/2 h-5 w-5 -translate-y-1/2 rounded-full transition-transform duration-150 ${checked ? 'translate-x-[1.375rem] bg-canvas' : 'translate-x-0 bg-ink'}`}
         />
       </button>
     </div>

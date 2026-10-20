@@ -64,7 +64,7 @@ function summary(town: TownData): string {
   const parts = [`${formatMinutes(town.totals.minutes)} de foco`];
   if (town.totals.focusDays > 0) parts.push(`${town.totals.focusDays} ${town.totals.focusDays === 1 ? 'día' : 'días'} con foco`);
   if (town.totals.frogsEaten > 0) parts.push(`${town.totals.frogsEaten} ${town.totals.frogsEaten === 1 ? 'sapo' : 'sapos'}`);
-  if (town.totals.habitCompletions > 0) parts.push(`${town.totals.habitCompletions} hábitos cumplidos`);
+  if (town.totals.habitCompletions > 0) parts.push(habitsCompletedLabel(town.totals.habitCompletions));
   return parts.join(' · ');
 }
 
@@ -101,6 +101,10 @@ function PaperMode({ busy, onShow }: { readonly busy: boolean; readonly onShow: 
       </button>
     </section>
   );
+}
+
+function habitsCompletedLabel(count: number): string {
+  return count === 1 ? '1 hábito cumplido' : `${count} hábitos cumplidos`;
 }
 
 export default function TownView(): ReactElement {
@@ -293,7 +297,7 @@ export default function TownView(): ReactElement {
 
       <p className="text-meta text-ink/60">
         Crece solo con foco real terminado, hasta {formatMinutes(TOWN_DAILY_CAP_MINUTES)} al día. Abandonar deja la obra en andamio; nunca se destruye nada.
-        {town.nextDetail && ` Próximo detalle: ${town.nextDetail.label.toLowerCase()} (${town.nextDetail.threshold} hábitos cumplidos).`}
+        {town.nextDetail && ` Próximo detalle: ${town.nextDetail.label.toLowerCase()} (al llegar a ${habitsCompletedLabel(town.nextDetail.threshold)}).`}
       </p>
 
       <TownSettingsPanel

@@ -63,8 +63,8 @@ describe('TownView', () => {
     expect(screen.getByText('Elige qué construir.')).toBeDefined();
     expect(screen.getByRole('link', { name: 'Empezar a construir' }).getAttribute('href')).toBe('/focus');
     expect(screen.queryByText('¿Cómo crece?')).toBeNull();
-    expect(screen.getByText(/0 min de foco · 1 sapo · 1 hábitos cumplidos/)).toBeDefined();
-    expect(screen.getByText(/Próximo detalle: una farola en la calle mayor \(7 hábitos cumplidos\)/)).toBeDefined();
+    expect(screen.getByText(/0 min de foco · 1 sapo · 1 hábito cumplido/)).toBeDefined();
+    expect(screen.getByText(/Próximo detalle: una farola en la calle mayor \(al llegar a 7 hábitos cumplidos\)/)).toBeDefined();
     expect(screen.getByRole('heading', { name: 'Tu pueblo' })).toBeDefined();
   });
 

@@ -19,6 +19,11 @@ vi.mock('@/lib/logger', () => ({
   logger: { error: vi.fn(), info: vi.fn() },
 }));
 
+const mockGetHiddenUserIds = vi.fn().mockResolvedValue(new Set<string>());
+vi.mock('@/lib/user-safety', () => ({
+  getHiddenUserIds: () => mockGetHiddenUserIds(),
+}));
+
 import { GET } from '../route';
 
 const USER_A = '11111111-1111-1111-1111-111111111111';
@@ -104,6 +109,19 @@ describe('GET /api/messages/conversations', () => {
 
     const res = await GET();
     expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.conversations).toEqual([]);
+    expect(body.totalUnread).toBe(0);
+  });
+
+  it('hides conversations with blocked users', async () => {
+    mockGetServerSession.mockResolvedValue({ user: { id: USER_A } });
+    mockGetHiddenUserIds.mockResolvedValueOnce(new Set([USER_B]));
+    mockFrom.mockReturnValue(
+      makeConversationsBuilder([{ id: CONV_ID, user_a_id: USER_A, user_b_id: USER_B, last_message_at: NOW }])
+    );
+
+    const res = await GET();
     const body = await res.json();
     expect(body.conversations).toEqual([]);
     expect(body.totalUnread).toBe(0);

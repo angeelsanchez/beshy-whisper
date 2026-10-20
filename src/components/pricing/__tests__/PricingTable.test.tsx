@@ -34,6 +34,12 @@ describe('PricingTable', () => {
     expect(screen.getByRole('button', { name: '6 meses' })).toHaveAttribute('aria-pressed', 'true');
   });
 
+  it('states the annual Plus→Pro difference computed from the prices', () => {
+    render(<PricingTable />);
+    expect(screen.getByText('Por 10 € más al año, Pro lo tiene todo.')).toBeInTheDocument();
+    expect(screen.getByText('49,99€')).toBeInTheDocument();
+  });
+
   it('renders card headlines derived from the matrix and the tier lead-ins', () => {
     render(<PricingTable />);
     expect(screen.getAllByText('Hábitos: 3 activos').length).toBeGreaterThan(0);
@@ -44,7 +50,7 @@ describe('PricingTable', () => {
   it('renders the comparison table with group headings and value states', () => {
     render(<PricingTable />);
     const table = screen.getByRole('table');
-    for (const group of ['Escribir', 'Hábitos', 'Comunidad', 'Exportar']) {
+    for (const group of ['Escribir', 'Foco', 'Hábitos', 'Comunidad', 'Exportar']) {
       expect(within(table).getByRole('columnheader', { name: group })).toBeInTheDocument();
     }
     const pdfRow = within(table).getByRole('row', { name: /Exportar en PDF/ });
@@ -52,6 +58,8 @@ describe('PricingTable', () => {
     expect(within(pdfRow).getAllByText('Incluido')).toHaveLength(2);
     const habitsRow = within(table).getByRole('row', { name: /^Hábitos 3 activos/ });
     expect(within(habitsRow).getByText('3 activos')).toBeInTheDocument();
+    expect(within(habitsRow).getByText('10 activos')).toBeInTheDocument();
+    expect(within(habitsRow).getByText('ilimitados')).toBeInTheDocument();
   });
 
   it('renders the stacked mobile comparison per group', () => {
@@ -66,6 +74,8 @@ describe('PricingTable', () => {
     const conditions = screen.getByRole('region', { name: 'Condiciones' });
     expect(within(conditions).getByText(/14 días de Pro sin tarjeta/)).toBeInTheDocument();
     expect(within(conditions).getByText(/incluyen IVA/)).toBeInTheDocument();
+    expect(within(conditions).getByText(/Pro: 7,99 €\/mes, 34,99 € cada 6 meses o 49,99 €\/año/)).toBeInTheDocument();
+    expect(within(conditions).getByText(/mantienes tus condiciones/)).toBeInTheDocument();
     expect(within(conditions).getByText(/15 días antes/)).toBeInTheDocument();
     expect(within(conditions).getByText(/No se borra nada/)).toBeInTheDocument();
     expect(within(conditions).getByRole('link', { name: 'Términos y condiciones' })).toHaveAttribute(

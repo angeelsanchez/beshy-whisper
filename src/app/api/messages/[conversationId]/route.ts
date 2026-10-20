@@ -5,6 +5,7 @@ import { authOptions } from '@/app/api/auth/[...nextauth]/auth';
 import { logger } from '@/lib/logger';
 import { sendDmSchema, messagesQuerySchema } from '@/lib/schemas/messages';
 import { areMutualFollows } from '@/lib/mutual-follow';
+import { isBlockedBetween } from '@/lib/user-safety';
 import { sendPushToUserIfEnabled } from '@/lib/push-notify';
 import { UUID_REGEX } from '@/lib/constants';
 const DM_PREVIEW_LENGTH = 100;
@@ -50,11 +51,11 @@ export async function GET(
       return NextResponse.json({ error: 'ID invalido' }, { status: 400 });
     }
 
-    const { isParticipant } = await verifyConversationParticipant(
+    const { isParticipant, otherUserId } = await verifyConversationParticipant(
       conversationId,
       session.user.id
     );
-    if (!isParticipant) {
+    if (!isParticipant || !otherUserId || (await isBlockedBetween(session.user.id, otherUserId))) {
       return NextResponse.json({ error: 'No tienes acceso a esta conversacion' }, { status: 403 });
     }
 
@@ -193,7 +194,9 @@ export async function POST(
       return NextResponse.json({ error: 'No tienes acceso a esta conversacion' }, { status: 403 });
     }
 
-    const isMutual = await areMutualFollows(session.user.id, otherUserId);
+    const isMutual =
+      !(await isBlockedBetween(session.user.id, otherUserId)) &&
+      (await areMutualFollows(session.user.id, otherUserId));
     if (!isMutual) {
       return NextResponse.json(
         { error: 'Ya no puedes enviar mensajes a este usuario' },

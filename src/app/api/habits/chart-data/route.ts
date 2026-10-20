@@ -4,6 +4,7 @@ import { supabaseAdmin } from '@/lib/supabase-admin';
 import { authOptions } from '@/app/api/auth/[...nextauth]/auth';
 import { logger } from '@/lib/logger';
 import { z } from 'zod';
+import { getStatsWindowDays, statsWindowStartDate, clampFromDate } from '@/lib/entitlements';
 
 const chartDataSchema = z.object({
   view: z.enum(['week', 'month', 'year']).default('week'),
@@ -49,6 +50,10 @@ export async function GET(request: NextRequest) {
       startDate.setMonth(now.getMonth() - 11);
     }
 
+    const viewStart = startDate.toISOString().split('T')[0];
+    const windowDays = await getStatsWindowDays(session.user.id);
+    const fromDate = clampFromDate(viewStart, statsWindowStartDate(windowDays, now)) ?? viewStart;
+
     const { data: habits, error: habitsError } = await supabaseAdmin
       .from('habits')
       .select('id, name')
@@ -67,7 +72,7 @@ export async function GET(request: NextRequest) {
       .from('habit_logs')
       .select('habit_id, completed_at, value')
       .eq('user_id', session.user.id)
-      .gte('completed_at', startDate.toISOString().split('T')[0])
+      .gte('completed_at', fromDate)
       .lte('completed_at', now.toISOString().split('T')[0])
       .order('completed_at', { ascending: true });
 
@@ -89,6 +94,8 @@ export async function GET(request: NextRequest) {
       global: globalData,
       habits: selectedHabitsData,
       availableHabits: habits.map(h => ({ id: h.id, name: h.name })),
+      windowDays,
+      windowLimited: fromDate !== viewStart,
     });
   } catch (error) {
     logger.error('Error in chart-data API', {

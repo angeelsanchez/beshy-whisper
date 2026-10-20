@@ -26,6 +26,8 @@ import { SHOW_PUBLIC_COUNTS } from '@/lib/constants';
 import { useActivityData } from '@/hooks/useActivityData';
 import Link from 'next/link';
 import StatsSection from '@/components/StatsSection';
+import PlanStatusCard from '@/components/PlanStatusCard';
+import UserSafetyActions from '@/components/UserSafetyActions';
 import { useTheme } from '@/context/ThemeContext';
 
 const ProfileEditForm = dynamic(() => import('@/components/ProfileEditForm'), {
@@ -642,6 +644,7 @@ export default function Profile() {
           <div className="flex items-center gap-2 mt-4">
             <FollowButton targetUserId={userId} />
             <StartDmButton targetUserId={userId} />
+            <UserSafetyActions targetUserId={userId} targetName={displayName || 'Usuario'} />
           </div>
         )}
 
@@ -768,6 +771,8 @@ export default function Profile() {
           <PrivacyPreferencesPanel />
         </div>
       )}
+
+      {isOwnProfile && userProfile && <PlanStatusCard />}
 
       {isOwnProfile && userProfile && (
         <StatsSection userId={userId} isDay={isDay} isOwnProfile={isOwnProfile} />

@@ -6,6 +6,11 @@ import { updateInitiativeSchema } from '@/lib/schemas/initiatives';
 import { logger } from '@/lib/logger';
 import { UUID_REGEX } from '@/lib/constants';
 import { getTodayDate } from '@/utils/date-helpers';
+import {
+  isOverParticipantsCap,
+  loadManageableInitiative,
+  participantsCapResponse,
+} from '@/app/api/initiatives/initiative-access';
 
 interface RouteParams {
   params: Promise<{ initiativeId: string }>;
@@ -75,14 +80,15 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    if (session.user.role !== 'admin') {
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
-    }
+    const isAdmin = session.user.role === 'admin';
 
     const { initiativeId } = await params;
     if (!UUID_REGEX.test(initiativeId)) {
       return NextResponse.json({ error: 'Invalid initiative ID' }, { status: 400 });
     }
+
+    const access = await loadManageableInitiative({ initiativeId, userId: session.user.id, isAdmin });
+    if (!access.ok) return access.response;
 
     const body = await request.json();
     const parsed = updateInitiativeSchema.safeParse(body);
@@ -91,6 +97,15 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
         { error: 'Invalid request data', details: parsed.error.flatten() },
         { status: 400 }
       );
+    }
+
+    if (!isAdmin) {
+      if (parsed.data.isActive === true) {
+        return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+      }
+      if (isOverParticipantsCap(parsed.data.maxParticipants)) {
+        return participantsCapResponse();
+      }
     }
 
     const FIELD_MAP: Record<string, string> = {
@@ -141,14 +156,17 @@ export async function DELETE(_request: NextRequest, { params }: RouteParams) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    if (session.user.role !== 'admin') {
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
-    }
-
     const { initiativeId } = await params;
     if (!UUID_REGEX.test(initiativeId)) {
       return NextResponse.json({ error: 'Invalid initiative ID' }, { status: 400 });
     }
+
+    const access = await loadManageableInitiative({
+      initiativeId,
+      userId: session.user.id,
+      isAdmin: session.user.role === 'admin',
+    });
+    if (!access.ok) return access.response;
 
     const { error: updateError } = await supabaseAdmin
       .from('initiatives')

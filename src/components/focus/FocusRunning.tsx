@@ -1,0 +1,100 @@
+'use client';
+
+import { useState } from 'react';
+import type { FocusSessionView } from '@/lib/focus-sessions';
+import { focusClock, focusKindLabel, formatClock } from '@/components/focus/focus-ui';
+
+interface FocusRunningProps {
+  readonly session: FocusSessionView;
+  readonly nowMs: number;
+  readonly busy: boolean;
+  readonly onPause: () => void;
+  readonly onResume: () => void;
+  readonly onFinish: () => void;
+  readonly onAbandon: () => void;
+}
+
+function statusLine(session: FocusSessionView, done: boolean): string {
+  if (session.status === 'paused') return 'En pausa';
+  if (done) return 'Tiempo cumplido. Termina cuando quieras.';
+  return session.plannedMinutes === null ? 'Sesión libre' : `${session.plannedMinutes} min`;
+}
+
+export default function FocusRunning({
+  session,
+  nowMs,
+  busy,
+  onPause,
+  onResume,
+  onFinish,
+  onAbandon,
+}: FocusRunningProps): React.ReactElement {
+  const [confirmAbandon, setConfirmAbandon] = useState(false);
+  const clock = focusClock(session, nowMs);
+  const paused = session.status === 'paused';
+
+  return (
+    <section aria-label="Sesión de foco en curso" className="space-y-6 rounded-xl bg-field px-4 py-8 text-center">
+      <div className="space-y-1">
+        <p className="text-base font-medium text-ink">{focusKindLabel(session.kind)}</p>
+        <p className="text-meta text-ink/70">{statusLine(session, clock.done)}</p>
+      </div>
+
+      <p
+        role="timer"
+        aria-label={session.plannedMinutes === null ? 'Tiempo transcurrido' : 'Tiempo restante'}
+        className={`font-sans text-[64px] font-semibold leading-none tracking-tight tabular-nums sm:text-[80px] ${paused ? 'text-ink/60' : 'text-ink'}`}
+      >
+        {formatClock(clock.seconds)}
+      </p>
+
+      {clock.progress !== null && (
+        <div
+          role="progressbar"
+          aria-label="Progreso de la sesión"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={Math.round(clock.progress)}
+          className="mx-auto h-px w-full max-w-xs bg-ink/10"
+        >
+          <div className="h-px bg-ink" style={{ width: `${clock.progress}%` }} />
+        </div>
+      )}
+
+      <div className="flex flex-wrap justify-center gap-3">
+        <button
+          type="button"
+          disabled={busy}
+          onClick={paused ? onResume : onPause}
+          className="rounded-full border border-ink px-6 py-3 text-base text-ink transition-opacity duration-150 active:opacity-60 disabled:opacity-40"
+        >
+          {paused ? 'Reanudar' : 'Pausar'}
+        </button>
+        <button
+          type="button"
+          disabled={busy}
+          onClick={onFinish}
+          className="rounded-full bg-ink px-6 py-3 text-base font-medium text-canvas transition-opacity duration-150 active:opacity-60 disabled:opacity-40"
+        >
+          Terminar
+        </button>
+      </div>
+
+      {confirmAbandon ? (
+        <div className="flex items-center justify-center gap-4 text-sm">
+          <span className="text-ink/70">¿Abandonar? No contará.</span>
+          <button type="button" disabled={busy} onClick={onAbandon} className="font-medium text-ink underline underline-offset-4">
+            Sí, abandonar
+          </button>
+          <button type="button" onClick={() => setConfirmAbandon(false)} className="text-ink/70">
+            Seguir
+          </button>
+        </div>
+      ) : (
+        <button type="button" onClick={() => setConfirmAbandon(true)} className="text-sm text-ink/70 hover:text-ink">
+          Abandonar sesión
+        </button>
+      )}
+    </section>
+  );
+}

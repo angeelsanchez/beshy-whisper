@@ -39,6 +39,12 @@ vi.mock('@/lib/supabase-admin', () => ({
   },
 }));
 
+const mockGetStatsWindowDays = vi.hoisted(() => vi.fn());
+vi.mock('@/lib/entitlements', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/entitlements')>()),
+  getStatsWindowDays: mockGetStatsWindowDays,
+}));
+
 vi.mock('@/lib/logger', () => ({
   logger: { info: vi.fn(), error: vi.fn(), warn: vi.fn() },
 }));
@@ -86,6 +92,7 @@ describe('GET /api/habits/stats', () => {
     logsBuilder.gte.mockReturnValue(logsBuilder);
     logsBuilder.lte.mockReturnValue(logsBuilder);
     logsBuilder.order.mockReturnValue(logsBuilder);
+    mockGetStatsWindowDays.mockResolvedValue(null);
   });
 
   it('returns 401 without session', async () => {
@@ -495,5 +502,58 @@ describe('GET /api/habits/stats', () => {
     const json = await res.json();
     expect(json.stats[0].totalValue).toBeNull();
     expect(json.stats[0].avgDailyValue).toBeNull();
+  });
+});
+
+describe('GET /api/habits/stats plan window', () => {
+  const HABITS = [{ id: HABIT_UUID, name: 'Read', target_days_per_week: 7, target_days: [0, 1, 2, 3, 4, 5, 6] }];
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockGetServerSession.mockResolvedValue(mockSession);
+    habitsBuilder.select.mockReturnValue(habitsBuilder);
+    habitsBuilder.eq.mockReturnValueOnce(habitsBuilder).mockResolvedValueOnce({ data: HABITS, error: null });
+    logsBuilder.select.mockReturnValue(logsBuilder);
+    logsBuilder.eq.mockReturnValue(logsBuilder);
+    logsBuilder.in.mockReturnValue(logsBuilder);
+    logsBuilder.lte.mockReturnValue(logsBuilder);
+    mockGetStatsWindowDays.mockResolvedValue(null);
+  });
+
+  it('clamps the day-by-day history to 30 days on Base but keeps all-time totals', async () => {
+    mockGetStatsWindowDays.mockResolvedValue(30);
+    const today = toDateStr(new Date());
+    const old = '2020-01-01';
+    logsBuilder.order
+      .mockReturnValueOnce(logsBuilder)
+      .mockResolvedValueOnce({ data: [{ habit_id: HABIT_UUID, completed_at: old }, { habit_id: HABIT_UUID, completed_at: today }], error: null });
+    logsBuilder.gte.mockResolvedValueOnce({ data: [{ habit_id: HABIT_UUID, completed_at: today }], error: null });
+
+    const res = await GET(makeRequest({ from: '2019-01-01' }));
+    const json = await res.json();
+
+    expect(res.status).toBe(200);
+    const windowStart = new Date(Date.now() - 29 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+    expect(logsBuilder.gte).toHaveBeenCalledWith('completed_at', windowStart);
+    expect(json.windowDays).toBe(30);
+    expect(json.windowLimited).toBe(true);
+    expect(Object.keys(json.stats[0].completionsByDate)).toEqual([today]);
+    expect(json.stats[0].totalRepetitions).toBe(2);
+  });
+
+  it('reports an unlimited window on Pro', async () => {
+    logsBuilder.order.mockResolvedValueOnce({ data: [], error: null });
+    const json = await (await GET(makeRequest())).json();
+    expect(json.windowDays).toBeNull();
+    expect(json.windowLimited).toBe(false);
+    expect(logsBuilder.gte).not.toHaveBeenCalled();
+  });
+
+  it('includes the window in the empty response', async () => {
+    habitsBuilder.eq.mockReset();
+    habitsBuilder.eq.mockReturnValueOnce(habitsBuilder).mockResolvedValueOnce({ data: [], error: null });
+    mockGetStatsWindowDays.mockResolvedValue(365);
+    const json = await (await GET(makeRequest())).json();
+    expect(json).toEqual({ stats: [], windowDays: 365, windowLimited: true });
   });
 });

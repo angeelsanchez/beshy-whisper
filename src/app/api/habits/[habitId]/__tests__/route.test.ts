@@ -329,7 +329,7 @@ describe('PATCH /api/habits/[habitId]', () => {
 
 describe('PATCH /api/habits/[habitId] reactivation limits', () => {
   const FREE_MAX_ACTIVE_HABITS = 3;
-  const HARD_CAP = 20;
+  const HARD_CAP = 50;
 
   beforeEach(() => {
     vi.clearAllMocks();

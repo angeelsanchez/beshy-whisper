@@ -21,6 +21,7 @@ const DEFAULT_ENTITLEMENTS: Entitlements = {
 };
 
 export const BASE_MAX_ACTIVE_HABITS = 3;
+const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
 /**
  * Combina la suscripción del usuario, si es fundador, y si su prueba sigue
@@ -82,9 +83,116 @@ export async function getActivePlan(userId: string): Promise<PlanCode> {
   return entitlements.planCode;
 }
 
+export const PLUS_MAX_ACTIVE_HABITS = 10;
+
+/**
+ * Plus pasó de hábitos ilimitados a 10 el 2026-10-21 (docs/PLAN_PRODUCTO_V2.md
+ * §6). Quien ya pagaba Plus antes de esa fecha conserva ilimitado.
+ */
+export const PLUS_GRANDFATHER_CUTOFF = '2026-10-21T00:00:00Z';
+
+const PAID_STATUSES: readonly string[] = ['active', 'past_due'];
+
+/**
+ * Solo una suscripción de Stripe real (no un trial propio ni una recompensa
+ * de referidos) creada antes del corte cuenta como Plus "de los de antes".
+ * Limitación conocida: `created_at` es la fecha de la fila, que se crea en la
+ * activación (trial de Pro); quien activó antes del corte y pagó Plus después
+ * también queda dentro. Se acepta: es generoso, nunca quita nada.
+ */
+export async function isPlusGrandfathered(userId: string): Promise<boolean> {
+  const { data, error } = await supabaseAdmin
+    .from('subscriptions')
+    .select('plan_code, status, stripe_subscription_id, created_at')
+    .eq('user_id', userId)
+    .maybeSingle();
+
+  if (error) {
+    logger.error('Error checking Plus grandfathering', { userId, detail: error.message });
+    return false;
+  }
+  if (!data?.created_at || data.plan_code !== 'plus' || !data.stripe_subscription_id) return false;
+  if (!PAID_STATUSES.includes(data.status as string)) return false;
+  return new Date(data.created_at as string) < new Date(PLUS_GRANDFATHER_CUTOFF);
+}
+
+/**
+ * Hábitos activos por plan: Base 3, Plus 10 (ilimitado si es Plus anterior al
+ * corte), Pro ilimitado. El tope técnico absoluto (50) vive en
+ * `MAX_HABITS_PER_USER` de `@/app/api/habits/[habitId]/reactivation-limit`.
+ */
 export async function getMaxActiveHabits(userId: string): Promise<number> {
   const plan = await getActivePlan(userId);
-  return plan === 'free' ? BASE_MAX_ACTIVE_HABITS : Number.POSITIVE_INFINITY;
+  if (plan === 'free') return BASE_MAX_ACTIVE_HABITS;
+  if (plan === 'pro') return Number.POSITIVE_INFINITY;
+  return (await isPlusGrandfathered(userId)) ? Number.POSITIVE_INFINITY : PLUS_MAX_ACTIVE_HABITS;
+}
+
+export const HABIT_LINK_LIMITS: Readonly<Record<PlanCode, number>> = { free: 1, plus: 3, pro: 10 };
+
+/** Partners de hábito (habit_links activos) que puede tener un usuario según su plan. */
+export async function getMaxHabitLinks(userId: string): Promise<number> {
+  return HABIT_LINK_LIMITS[await getActivePlan(userId)];
+}
+
+/** Ventana de estadísticas en días; `null` = histórico completo. */
+export const STATS_WINDOW_DAYS: Readonly<Record<PlanCode, number | null>> = {
+  free: 30,
+  plus: 365,
+  pro: null,
+};
+
+export async function getStatsWindowDays(userId: string): Promise<number | null> {
+  return STATS_WINDOW_DAYS[await getActivePlan(userId)];
+}
+
+/**
+ * Primer día (YYYY-MM-DD, UTC) visible dentro de la ventana, contando hoy
+ * como día 1. `null` si la ventana es ilimitada.
+ */
+export function statsWindowStartDate(windowDays: number | null, now: Date = new Date()): string | null {
+  if (windowDays === null) return null;
+  const start = new Date(now.getTime() - (windowDays - 1) * MS_PER_DAY);
+  return start.toISOString().slice(0, 10);
+}
+
+/** El mayor de dos días YYYY-MM-DD (comparación lexicográfica válida para ese formato). */
+export function clampFromDate(requested: string | undefined, windowStart: string | null): string | undefined {
+  if (!windowStart) return requested;
+  if (!requested) return windowStart;
+  return requested > windowStart ? requested : windowStart;
+}
+
+export interface PlanSummary extends Entitlements {
+  readonly currentPeriodEnd: string | null;
+  readonly cancelAtPeriodEnd: boolean;
+  readonly hasStripeCustomer: boolean;
+}
+
+/**
+ * Lo que la tarjeta de plan del perfil necesita. Nunca expone ids de Stripe:
+ * solo si existe cliente (para mostrar "Gestionar suscripción").
+ */
+export async function getPlanSummary(userId: string): Promise<PlanSummary> {
+  const [entitlements, { data, error }] = await Promise.all([
+    getEntitlements(userId),
+    supabaseAdmin
+      .from('subscriptions')
+      .select('stripe_customer_id, current_period_end, cancel_at_period_end')
+      .eq('user_id', userId)
+      .maybeSingle(),
+  ]);
+
+  if (error) {
+    logger.error('Error fetching subscription for plan summary', { userId, detail: error.message });
+  }
+
+  return {
+    ...entitlements,
+    currentPeriodEnd: (data?.current_period_end as string | null | undefined) ?? null,
+    cancelAtPeriodEnd: Boolean(data?.cancel_at_period_end),
+    hasStripeCustomer: Boolean(data?.stripe_customer_id),
+  };
 }
 
 export const BASE_MAX_ACTIVE_MANIFESTATIONS = 1;
@@ -129,7 +237,6 @@ async function tryGrantFounder(userId: string): Promise<FounderGrantResult> {
 const TRIAL_DAYS_CONFIG_KEY = 'trial_days';
 const MIN_TRIAL_DAYS = 1;
 const MAX_TRIAL_DAYS = 90;
-const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
 function parseTrialDays(value: unknown): number | null {
   const parsed = typeof value === 'string' ? Number(value) : value;

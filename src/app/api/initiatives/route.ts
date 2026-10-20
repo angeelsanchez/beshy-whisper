@@ -7,6 +7,13 @@ import { authOptions } from '@/app/api/auth/[...nextauth]/auth';
 import { createInitiativeSchema, initiativeListQuerySchema } from '@/lib/schemas/initiatives';
 import { logger } from '@/lib/logger';
 import { getTodayDate } from '@/utils/date-helpers';
+import {
+  activeInitiativesLimitResponse,
+  hasReachedActiveInitiativesLimit,
+  isOverParticipantsCap,
+  participantsCapResponse,
+} from '@/app/api/initiatives/initiative-access';
+import { PRO_MAX_PARTICIPANTS } from '@/app/api/initiatives/initiative-limits';
 
 export async function GET(request: NextRequest) {
   try {
@@ -111,7 +118,8 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const canCreate = session.user.role === 'admin' || (await requireMinPlan(session.user.id, 'pro'));
+    const isAdmin = session.user.role === 'admin';
+    const canCreate = isAdmin || (await requireMinPlan(session.user.id, 'pro'));
     if (!canCreate) {
       await track(session.user.id, 'paywall_viewed', { feature: 'initiative_create' });
       return NextResponse.json(
@@ -131,8 +139,22 @@ export async function POST(request: NextRequest) {
 
     const {
       name, description, icon, color, category, trackingType,
-      targetValue, unit, startDate, endDate, maxParticipants, reminderTime,
+      targetValue, unit, startDate, endDate, reminderTime,
     } = parsed.data;
+
+    if (!isAdmin && isOverParticipantsCap(parsed.data.maxParticipants)) {
+      return participantsCapResponse();
+    }
+
+    if (!isAdmin) {
+      const limitReached = await hasReachedActiveInitiativesLimit(session.user.id);
+      if (limitReached === null) {
+        return NextResponse.json({ error: 'Failed to create initiative' }, { status: 500 });
+      }
+      if (limitReached) return activeInitiativesLimitResponse();
+    }
+
+    const maxParticipants = isAdmin ? parsed.data.maxParticipants : parsed.data.maxParticipants ?? PRO_MAX_PARTICIPANTS;
 
     const { data: initiative, error: insertError } = await supabaseAdmin
       .from('initiatives')

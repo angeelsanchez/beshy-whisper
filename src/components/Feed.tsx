@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import { Check, CircleAlert, Ellipsis, Globe, Lock, Pencil, Share, Trash2 } from 'lucide-react';
@@ -19,6 +19,8 @@ import NightReflectionCard from '@/components/NightReflectionCard';
 import { isMood, getMoodLabel } from '@/types/mood';
 import { useActiveChallenge } from '@/hooks/useActiveChallenge';
 import { logger } from '@/lib/logger';
+import UserSafetyActions from '@/components/UserSafetyActions';
+import { useBlockedUsers } from '@/hooks/useBlockedUsers';
 
 const SocialShareModal = dynamic(() => import('./SocialShareModal'), {
   ssr: false,
@@ -38,6 +40,11 @@ const ICON_BUTTON_CLASS =
   'inline-flex h-11 w-11 items-center justify-center rounded-full text-ink/70 transition-colors duration-150 hover:text-ink active:opacity-60';
 const MENU_ITEM_CLASS =
   'flex w-full items-center gap-2 px-4 py-3 text-left text-sm text-ink transition-colors duration-150 hover:bg-ink/5';
+
+function isModerationHidden(entry: EntryWithUser): boolean {
+  const { hidden_at: hiddenAt } = entry as EntryWithUser & { readonly hidden_at?: string | null };
+  return Boolean(hiddenAt);
+}
 
 function formatFullDate(dateString: string): string {
   return new Date(dateString).toLocaleString('es-ES', { dateStyle: 'long', timeStyle: 'short' });
@@ -222,6 +229,14 @@ export default function Feed() {
   const [feedFilter, setFeedFilter] = useState<'all' | 'following'>('all');
   const [followingEntries, setFollowingEntries] = useState<EntryWithUser[]>([]);
   const [followingLoading, setFollowingLoading] = useState(false);
+  const { isHidden } = useBlockedUsers(isAuthenticated);
+
+  const safeEntries = useMemo(() => {
+    const source = feedFilter === 'all' ? allEntries : followingEntries;
+    return source.filter(
+      (entry) => !isModerationHidden(entry) && !isHidden(entry.user_id) && !isHidden(entry.reposted_by?.user_id),
+    );
+  }, [feedFilter, allEntries, followingEntries, isHidden]);
 
   // Check database connection with AbortController
   useEffect(() => {
@@ -309,19 +324,9 @@ export default function Feed() {
     fetchChallengeEntries();
   }, [activeChallenge, allEntries]);
 
-  // Update visible entries when entries or visibleCount changes
   useEffect(() => {
-    if (feedFilter === 'all') {
-      setVisibleEntries(allEntries.slice(0, visibleCount));
-    }
-  }, [allEntries, visibleCount, feedFilter]);
-
-  // Update visible entries for following filter
-  useEffect(() => {
-    if (feedFilter === 'following') {
-      setVisibleEntries(followingEntries.slice(0, visibleCount));
-    }
-  }, [followingEntries, visibleCount, feedFilter]);
+    setVisibleEntries(safeEntries.slice(0, visibleCount));
+  }, [safeEntries, visibleCount]);
 
   // Load more entries
   const loadMore = () => {
@@ -531,7 +536,7 @@ export default function Feed() {
     );
   }
 
-  const totalEntries = feedFilter === 'all' ? allEntries.length : followingEntries.length;
+  const totalEntries = safeEntries.length;
 
   return (
     <div className="mx-auto w-full max-w-[600px] px-4 text-ink">
@@ -672,6 +677,15 @@ export default function Feed() {
                         onCancelDelete={() => setDeleteConfirmation(null)}
                         onConfirmDelete={() => handleDeletePost(entry.id)}
                       />
+                    )}
+                    {isAuthenticated && !isOwn && !entry.guest && entry.user_id && (
+                      <div className="ml-auto">
+                        <UserSafetyActions
+                          targetUserId={entry.user_id}
+                          targetName={entry.display_name}
+                          entryId={entry.id}
+                        />
+                      </div>
                     )}
                   </div>
                 </article>

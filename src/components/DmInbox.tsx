@@ -2,6 +2,7 @@
 
 import { CircleAlert, Loader2 } from 'lucide-react';
 import Avatar from '@/components/Avatar';
+import { useBlockedUsers } from '@/hooks/useBlockedUsers';
 import type { ConversationListItem } from '@/types/dm';
 
 interface DmInboxProps {
@@ -32,6 +33,9 @@ export default function DmInbox({
   error,
   onSelectConversation,
 }: DmInboxProps): React.ReactElement {
+  const { isHidden } = useBlockedUsers();
+  const visibleConversations = conversations.filter((conv) => !isHidden(conv.otherUser.id));
+
   if (loading) {
     return (
       <div className="flex items-center justify-center h-64">
@@ -49,7 +53,7 @@ export default function DmInbox({
     );
   }
 
-  if (conversations.length === 0) {
+  if (visibleConversations.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center h-64 gap-1 px-4 text-center">
         <p className="text-sm text-ink">No tienes conversaciones</p>
@@ -62,7 +66,7 @@ export default function DmInbox({
 
   return (
     <ul className="overflow-hidden rounded-xl bg-field">
-      {conversations.map((conv) => {
+      {visibleConversations.map((conv) => {
         const displayName = conv.otherUser.name ?? conv.otherUser.alias ?? 'Usuario';
         const preview = conv.lastMessage?.content ?? 'Sin mensajes';
         const hasUnread = conv.unreadCount > 0;

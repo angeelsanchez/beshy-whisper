@@ -6,7 +6,9 @@ import {
   composeGuidedEntry,
   createEmptyGuidedAnswers,
   fitsWhisperLength,
+  parseCustomGuidedQuestions,
   readGuidedModePreference,
+  resolveGuidedQuestions,
   saveGuidedModePreference,
 } from '../guided-entry';
 
@@ -87,6 +89,76 @@ describe('composeGuidedEntry', () => {
   it('trims answers and collapses inner line breaks', () => {
     const text = composeGuidedEntry('NOCHE', { improve: ['  descansar \n  más  '] });
     expect(text).toBe('Qué podría haber hecho mejor\n– descansar más');
+  });
+});
+
+describe('resolveGuidedQuestions', () => {
+  it('returns the default questions when there are no custom ones', () => {
+    expect(resolveGuidedQuestions('DIA')).toBe(GUIDED_QUESTIONS.DIA);
+    expect(resolveGuidedQuestions('NOCHE', [])).toBe(GUIDED_QUESTIONS.NOCHE);
+  });
+
+  it('maps custom questions to franja-scoped positional ids', () => {
+    expect(
+      resolveGuidedQuestions('NOCHE', [
+        { prompt: 'Qué aprendí', lines: 2 },
+        { prompt: 'Qué suelto', lines: 1 },
+      ]),
+    ).toEqual([
+      { id: 'custom-noche-0', prompt: 'Qué aprendí', lines: 2 },
+      { id: 'custom-noche-1', prompt: 'Qué suelto', lines: 1 },
+    ]);
+  });
+});
+
+describe('parseCustomGuidedQuestions', () => {
+  it('returns empty lists for anything that is not an object', () => {
+    expect(parseCustomGuidedQuestions(null)).toEqual({ DIA: [], NOCHE: [] });
+    expect(parseCustomGuidedQuestions('x')).toEqual({ DIA: [], NOCHE: [] });
+    expect(parseCustomGuidedQuestions({})).toEqual({ DIA: [], NOCHE: [] });
+  });
+
+  it('keeps valid questions and drops malformed ones', () => {
+    const parsed = parseCustomGuidedQuestions({
+      DIA: [
+        { prompt: 'Valida', lines: 2, extra: true },
+        { prompt: '', lines: 1 },
+        { prompt: 'x'.repeat(121), lines: 1 },
+        { prompt: 'Sin líneas' },
+        { prompt: 'Cuatro', lines: 4 },
+        { prompt: 'Cero', lines: 0 },
+        { prompt: 'Decimal', lines: 1.5 },
+        'texto',
+        null,
+      ],
+      NOCHE: 'no-es-lista',
+    });
+    expect(parsed).toEqual({ DIA: [{ prompt: 'Valida', lines: 2 }], NOCHE: [] });
+  });
+
+  it('caps each franja at five questions', () => {
+    const many = Array.from({ length: 8 }, (_, i) => ({ prompt: `P${i}`, lines: 1 }));
+    expect(parseCustomGuidedQuestions({ NOCHE: many }).NOCHE).toHaveLength(5);
+  });
+});
+
+describe('custom questions in composition', () => {
+  const questions = resolveGuidedQuestions('DIA', [{ prompt: 'Mi intención', lines: 2 }]);
+
+  it('creates empty answers for custom questions', () => {
+    expect(createEmptyGuidedAnswers('DIA', questions)).toEqual({ 'custom-dia-0': ['', ''] });
+  });
+
+  it('composes plain text with the custom prompts', () => {
+    expect(composeGuidedEntry('DIA', { 'custom-dia-0': ['Calma', 'Foco'] }, questions)).toBe(
+      'Mi intención\n– Calma\n– Foco',
+    );
+  });
+
+  it('ignores answer lines beyond the question line count', () => {
+    expect(composeGuidedEntry('DIA', { 'custom-dia-0': ['Calma', 'Foco', 'Oculta'] }, questions)).toBe(
+      'Mi intención\n– Calma\n– Foco',
+    );
   });
 });
 

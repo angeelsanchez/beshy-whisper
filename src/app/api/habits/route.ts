@@ -4,10 +4,8 @@ import { supabaseAdmin } from '@/lib/supabase-admin';
 import { authOptions } from '@/app/api/auth/[...nextauth]/auth';
 import { createHabitSchema, derivedFromTargetDays } from '@/lib/schemas/habits';
 import { logger } from '@/lib/logger';
-import { getMaxActiveHabits } from '@/lib/entitlements';
+import { checkActiveHabitLimit } from '@/app/api/habits/[habitId]/reactivation-limit';
 import { track } from '@/lib/product-events';
-
-const MAX_HABITS_PER_USER = 20;
 
 export async function GET() {
   try {
@@ -52,35 +50,8 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const { count, error: countError } = await supabaseAdmin
-      .from('habits')
-      .select('id', { count: 'exact', head: true })
-      .eq('user_id', session.user.id)
-      .eq('is_active', true);
-
-    if (countError) {
-      logger.error('Error counting habits', { detail: countError.message });
-      return NextResponse.json({ error: 'Failed to create habit' }, { status: 500 });
-    }
-
-    if ((count ?? 0) >= MAX_HABITS_PER_USER) {
-      return NextResponse.json(
-        { error: `Maximum ${MAX_HABITS_PER_USER} active habits allowed` },
-        { status: 400 }
-      );
-    }
-
-    const maxActiveHabits = await getMaxActiveHabits(session.user.id);
-    if ((count ?? 0) >= maxActiveHabits) {
-      await track(session.user.id, 'paywall_viewed', { feature: 'habits_limit' });
-      return NextResponse.json(
-        {
-          error: `El plan Base permite hasta ${maxActiveHabits} hábitos activos. Mejora tu plan para crear más.`,
-          upgradeRequired: true,
-        },
-        { status: 403 }
-      );
-    }
+    const limitResponse = await checkActiveHabitLimit({ userId: session.user.id, source: 'create' });
+    if (limitResponse) return limitResponse;
 
     const { name, description, targetDays, color, trackingType, targetValue, unit, icon, category, reminderTime, frequencyMode, weeklyTarget, ifThenCue, ifThenAction } = parsed.data;
     const sorted = [...targetDays].sort((a, b) => a - b);

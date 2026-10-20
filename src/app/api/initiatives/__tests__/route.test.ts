@@ -447,11 +447,97 @@ describe('POST /api/initiatives', () => {
     expect(mockRequireMinPlan).toHaveBeenCalledWith(mockUserSession.user.id, 'pro');
   });
 
-  it('lets a Pro user create an initiative', async () => {
-    mockGetServerSession.mockResolvedValue(mockUserSession);
-    mockRequireMinPlan.mockResolvedValue(true);
-    const res = await POST(makePostRequest(validBinaryBody));
-    expect(res.status).not.toBe(403);
+  describe('as a Pro user', () => {
+    function createCountBuilder(count: number | null, error: { message: string } | null = null) {
+      const b: Record<string, ReturnType<typeof vi.fn>> = {};
+      b.select = vi.fn().mockReturnValue(b);
+      b.eq = vi.fn().mockReturnValue(b);
+      b.or = vi.fn().mockResolvedValue({ count, error });
+      return b;
+    }
+
+    function createInsertBuilder() {
+      const b: Record<string, ReturnType<typeof vi.fn>> = {};
+      b.insert = vi.fn().mockReturnValue(b);
+      b.select = vi.fn().mockReturnValue(b);
+      b.single = vi.fn().mockResolvedValue({ data: mockInitiative, error: null });
+      return b;
+    }
+
+    beforeEach(() => {
+      mockFrom.mockReset();
+      mockGetServerSession.mockResolvedValue(mockUserSession);
+      mockRequireMinPlan.mockResolvedValue(true);
+    });
+
+    it('creates an initiative with the 20 participants cap by default', async () => {
+      const insertBuilder = createInsertBuilder();
+      mockFrom.mockReturnValueOnce(createCountBuilder(2)).mockReturnValueOnce(insertBuilder);
+
+      const res = await POST(makePostRequest(validBinaryBody));
+
+      expect(res.status).toBe(201);
+      expect(insertBuilder.insert).toHaveBeenCalledWith(
+        expect.objectContaining({ creator_id: USER_UUID, max_participants: 20 }),
+      );
+    });
+
+    it('keeps a lower participants limit chosen by the creator', async () => {
+      const insertBuilder = createInsertBuilder();
+      mockFrom.mockReturnValueOnce(createCountBuilder(0)).mockReturnValueOnce(insertBuilder);
+
+      await POST(makePostRequest({ ...validBinaryBody, maxParticipants: 5 }));
+
+      expect(insertBuilder.insert).toHaveBeenCalledWith(expect.objectContaining({ max_participants: 5 }));
+    });
+
+    it('rejects more than 20 participants with a field error', async () => {
+      const res = await POST(makePostRequest({ ...validBinaryBody, maxParticipants: 21 }));
+      expect(res.status).toBe(400);
+      const json = await res.json();
+      expect(json.details.fieldErrors.maxParticipants).toHaveLength(1);
+      expect(mockFrom).not.toHaveBeenCalled();
+    });
+
+    it('returns 403 with limitReached when they already have 3 active initiatives', async () => {
+      mockFrom.mockReturnValueOnce(createCountBuilder(3));
+
+      const res = await POST(makePostRequest(validBinaryBody));
+
+      expect(res.status).toBe(403);
+      const json = await res.json();
+      expect(json.limitReached).toBe(true);
+      expect(json.upgradeRequired).toBeUndefined();
+      expect(mockFrom).toHaveBeenCalledTimes(1);
+    });
+
+    it('returns 500 when counting active initiatives fails', async () => {
+      mockFrom.mockReturnValueOnce(createCountBuilder(null, { message: 'boom' }));
+      const res = await POST(makePostRequest(validBinaryBody));
+      expect(res.status).toBe(500);
+    });
+
+    it('treats a missing count as zero', async () => {
+      mockFrom.mockReturnValueOnce(createCountBuilder(null)).mockReturnValueOnce(createInsertBuilder());
+      const res = await POST(makePostRequest(validBinaryBody));
+      expect(res.status).toBe(201);
+    });
+  });
+
+  it('does not limit admins: no count query and no participants cap', async () => {
+    mockGetServerSession.mockResolvedValue(mockAdminSession);
+    mockFrom.mockReset();
+    const insertBuilder: Record<string, ReturnType<typeof vi.fn>> = {};
+    insertBuilder.insert = vi.fn().mockReturnValue(insertBuilder);
+    insertBuilder.select = vi.fn().mockReturnValue(insertBuilder);
+    insertBuilder.single = vi.fn().mockResolvedValue({ data: mockInitiative, error: null });
+    mockFrom.mockReturnValue(insertBuilder);
+
+    const res = await POST(makePostRequest({ ...validBinaryBody, maxParticipants: 500 }));
+
+    expect(res.status).toBe(201);
+    expect(mockFrom).toHaveBeenCalledTimes(1);
+    expect(insertBuilder.insert).toHaveBeenCalledWith(expect.objectContaining({ max_participants: 500 }));
   });
 
   it('returns 400 for missing name', async () => {

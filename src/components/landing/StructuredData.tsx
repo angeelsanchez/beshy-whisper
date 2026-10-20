@@ -1,5 +1,10 @@
 import { BASE_URL } from '@/lib/constants';
-import { PLANS } from '@/lib/pricing';
+import { PLANS, TRIAL_DAYS, formatPrice } from '@/lib/pricing';
+
+function monthlyFrom(code: 'plus' | 'pro'): string {
+  const price = PLANS.find((plan) => plan.code === code)?.price;
+  return price ? `${formatPrice(price.monthly)} €/mes` : '';
+}
 
 interface FAQItem {
   readonly question: string;
@@ -45,7 +50,7 @@ const FAQ_DATA: readonly FAQItem[] = [
   {
     question: '¿Beshy Whisper es gratuito?',
     answer:
-      'Escribir, la comunidad, tu racha y tus estadísticas son gratis para siempre. Los planes de pago opcionales (Plus y Pro) desbloquean hábitos y manifestaciones ilimitados, exportar sin marca de agua y en PDF, y crear iniciativas propias, con 14 días de prueba gratis.',
+      `Escribir, la comunidad, tu racha, las sesiones de foco y descargar tus datos son gratis para siempre. Los planes de pago opcionales (Plus desde ${monthlyFrom('plus')} y Pro desde ${monthlyFrom('pro')}, IVA incluido) desbloquean más hábitos y partners, estadísticas más largas, exportar sin marca de agua y en PDF, y en Pro crear iniciativas propias y tus propias preguntas guiadas, con ${TRIAL_DAYS} días de prueba gratis de Pro.`,
   },
 ];
 

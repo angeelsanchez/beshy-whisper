@@ -27,6 +27,11 @@ vi.mock('@/lib/mutual-follow', () => ({
   getCanonicalPair: (a: string, b: string) => mockGetCanonicalPair(a, b),
 }));
 
+const mockIsBlockedBetween = vi.fn().mockResolvedValue(false);
+vi.mock('@/lib/user-safety', () => ({
+  isBlockedBetween: () => mockIsBlockedBetween(),
+}));
+
 import { POST } from '../route';
 
 function createRequest(body: unknown): NextRequest {
@@ -86,6 +91,29 @@ describe('POST /api/messages/start', () => {
       createRequest({ targetUserId: '22222222-2222-2222-2222-222222222222' })
     );
     expect(res.status).toBe(404);
+  });
+
+  it('returns 403 when either user has blocked the other', async () => {
+    mockGetServerSession.mockResolvedValue({
+      user: { id: '11111111-1111-1111-1111-111111111111' },
+    });
+    mockFrom.mockReturnValue({
+      select: vi.fn().mockReturnValue({
+        eq: vi.fn().mockReturnValue({
+          maybeSingle: vi.fn().mockResolvedValue({
+            data: { id: '22222222-2222-2222-2222-222222222222' },
+            error: null,
+          }),
+        }),
+      }),
+    });
+    mockIsBlockedBetween.mockResolvedValueOnce(true);
+
+    const res = await POST(
+      createRequest({ targetUserId: '22222222-2222-2222-2222-222222222222' })
+    );
+    expect(res.status).toBe(403);
+    expect(mockAreMutualFollows).not.toHaveBeenCalled();
   });
 
   it('returns 403 when users are not mutual follows', async () => {

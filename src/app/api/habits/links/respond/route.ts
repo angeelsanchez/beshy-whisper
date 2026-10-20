@@ -5,6 +5,7 @@ import { authOptions } from '@/app/api/auth/[...nextauth]/auth';
 import { respondHabitLinkSchema } from '@/lib/schemas/habit-links';
 import { sendPushToUserIfEnabled } from '@/lib/push-notify';
 import { logger } from '@/lib/logger';
+import { checkLinkAcceptLimits } from '@/app/api/habits/links/link-limits';
 
 export async function POST(request: NextRequest): Promise<NextResponse> {
   try {
@@ -48,6 +49,9 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     let responderHabitId: string | null = null;
 
     if (action === 'accept') {
+      const limitResponse = await checkLinkAcceptLimits(userId);
+      if (limitResponse) return limitResponse;
+
       const { data: sourceHabit, error: habitError } = await supabaseAdmin
         .from('habits')
         .select('*')

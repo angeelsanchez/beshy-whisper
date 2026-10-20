@@ -61,7 +61,9 @@ export default function TerminosPage() {
       <h2>7. Modificaciones</h2>
       <p>
         Podemos actualizar estos términos o los precios; los cambios no afectan a periodos ya
-        contratados y se notificarán con antelación razonable.
+        contratados y se notificarán con antelación razonable. Si reducimos lo que incluye un
+        plan, quien ya esté suscrito conserva las condiciones con las que contrató mientras su
+        suscripción siga activa.
       </p>
     </>
   );

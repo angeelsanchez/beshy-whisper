@@ -1,10 +1,25 @@
 import Link from 'next/link';
-import { RENEWAL_NOTICE_DAYS, TRIAL_DAYS, WITHDRAWAL_DAYS } from '@/lib/pricing';
+import {
+  PLANS,
+  RENEWAL_NOTICE_DAYS,
+  TRIAL_DAYS,
+  WITHDRAWAL_DAYS,
+  formatPrice,
+  type Plan,
+} from '@/lib/pricing';
 
 interface Condition {
   readonly title: string;
   readonly body: string;
 }
+
+function priceSummary(plan: Plan): string {
+  if (!plan.price) return '';
+  const { monthly, semiannual, annual } = plan.price;
+  return `${plan.name}: ${formatPrice(monthly)} €/mes, ${formatPrice(semiannual)} € cada 6 meses o ${formatPrice(annual)} €/año`;
+}
+
+const PRICE_SUMMARY = PLANS.filter((plan) => plan.price).map(priceSummary).join('; ');
 
 const CONDITIONS: readonly Condition[] = [
   {
@@ -13,7 +28,7 @@ const CONDITIONS: readonly Condition[] = [
   },
   {
     title: 'Precios',
-    body: 'Todos los precios incluyen IVA. No hay otros costes ni cobros por usar la app.',
+    body: `${PRICE_SUMMARY}. Todos los precios incluyen IVA. No hay otros costes ni cobros por usar la app.`,
   },
   {
     title: 'Modalidades',
@@ -26,6 +41,10 @@ const CONDITIONS: readonly Condition[] = [
   {
     title: 'Derecho de desistimiento',
     body: `Tienes ${WITHDRAWAL_DAYS} días desde la contratación para desistir. Si al pagar pides que el servicio empiece de inmediato, al desistir abonas solo la parte proporcional del tiempo ya disfrutado.`,
+  },
+  {
+    title: 'Si ya tenías Plus',
+    body: 'Si te suscribiste a Plus antes de estos precios y límites, mantienes tus condiciones mientras tu suscripción siga activa.',
   },
   {
     title: 'Si bajas de plan',

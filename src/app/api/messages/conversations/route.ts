@@ -4,6 +4,7 @@ import { supabaseAdmin } from '@/lib/supabase-admin';
 import { authOptions } from '@/app/api/auth/[...nextauth]/auth';
 import { logger } from '@/lib/logger';
 import type { ConversationListItem } from '@/types/dm';
+import { getHiddenUserIds } from '@/lib/user-safety';
 
 export async function GET(): Promise<NextResponse> {
   try {
@@ -14,18 +15,25 @@ export async function GET(): Promise<NextResponse> {
 
     const userId = session.user.id;
 
-    const { data: conversations, error: convError } = await supabaseAdmin
-      .from('conversations')
-      .select('id, user_a_id, user_b_id, last_message_at')
-      .or(`user_a_id.eq.${userId},user_b_id.eq.${userId}`)
-      .order('last_message_at', { ascending: false });
+    const [{ data: allConversations, error: convError }, hiddenUserIds] = await Promise.all([
+      supabaseAdmin
+        .from('conversations')
+        .select('id, user_a_id, user_b_id, last_message_at')
+        .or(`user_a_id.eq.${userId},user_b_id.eq.${userId}`)
+        .order('last_message_at', { ascending: false }),
+      getHiddenUserIds(userId),
+    ]);
 
     if (convError) {
       logger.error('Error fetching conversations', { detail: convError.message, userId });
       return NextResponse.json({ error: 'Error interno' }, { status: 500 });
     }
 
-    if (!conversations || conversations.length === 0) {
+    const conversations = (allConversations ?? []).filter(
+      (c) => !hiddenUserIds.has(c.user_a_id === userId ? c.user_b_id : c.user_a_id)
+    );
+
+    if (conversations.length === 0) {
       return NextResponse.json({ conversations: [], totalUnread: 0 });
     }
 

@@ -5,7 +5,9 @@ import { Check } from 'lucide-react';
 import {
   PLANS,
   formatPrice,
+  formatPriceShort,
   monthlyEquivalent,
+  proAnnualPremium,
   type BillingInterval,
   type Plan,
 } from '@/lib/pricing';
@@ -53,6 +55,16 @@ function PlanPriceBlock({ plan, interval }: { readonly plan: Plan; readonly inte
         Equivale a {formatPrice(monthlyEquivalent(plan.price, interval))}€/mes, en un único pago
       </p>
     </>
+  );
+}
+
+function ProPremiumLine() {
+  const premium = proAnnualPremium();
+  if (premium <= 0) return null;
+  return (
+    <p className="mt-8 text-center text-heading font-semibold">
+      Por {formatPriceShort(premium)}{'\u00A0'}€ más al año, Pro lo tiene todo.
+    </p>
   );
 }
 
@@ -141,6 +153,7 @@ export default function PricingTable() {
         })}
       </div>
 
+      <ProPremiumLine />
       <PlanComparison />
       <PricingConditions />
     </div>

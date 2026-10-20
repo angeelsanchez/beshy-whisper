@@ -1,0 +1,2 @@
+export const PRO_MAX_ACTIVE_INITIATIVES = 3;
+export const PRO_MAX_PARTICIPANTS = 20;

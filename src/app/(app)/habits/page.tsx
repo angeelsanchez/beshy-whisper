@@ -13,13 +13,16 @@ import CommunityTab from '@/components/CommunityTab';
 import HabitTrackerTab from '@/components/HabitTrackerTab';
 import HabitProgressTab from '@/components/HabitProgressTab';
 import HabitTabs from '@/components/HabitTabs';
+import FocusView from '@/components/focus/FocusView';
+import FrogTodayCard from '@/components/frogs/FrogTodayCard';
 
-type Tab = 'tracker' | 'progress' | 'community';
+type Tab = 'tracker' | 'progress' | 'community' | 'focus';
 
 const TAB_OPTIONS: readonly { readonly value: Tab; readonly label: string }[] = [
   { value: 'tracker', label: 'Hoy' },
   { value: 'progress', label: 'Progreso' },
   { value: 'community', label: 'Comunidad' },
+  { value: 'focus', label: 'Foco' },
 ];
 
 function formatToday(): string {
@@ -88,24 +91,31 @@ function renderTabContent({
       );
     }
     return (
-      <HabitTrackerTab
-        habits={habits}
-        stats={stats}
-        isCompleted={isCompleted}
-        getValue={getValue}
-        toggling={toggling}
-        today={today}
-        activeTimerHabitId={activeTimerHabitId}
-        elapsedSeconds={elapsedSeconds}
-        completedMap={completedMap}
-        onToggle={onToggle}
-        onIncrement={onIncrement}
-        onTimerStart={onTimerStart}
-        onTimerStop={onTimerStop}
-        onEdit={onEdit}
-        onAdd={onAdd}
-      />
+      <div className="space-y-4">
+        <FrogTodayCard />
+        <HabitTrackerTab
+          habits={habits}
+          stats={stats}
+          isCompleted={isCompleted}
+          getValue={getValue}
+          toggling={toggling}
+          today={today}
+          activeTimerHabitId={activeTimerHabitId}
+          elapsedSeconds={elapsedSeconds}
+          completedMap={completedMap}
+          onToggle={onToggle}
+          onIncrement={onIncrement}
+          onTimerStart={onTimerStart}
+          onTimerStop={onTimerStop}
+          onEdit={onEdit}
+          onAdd={onAdd}
+        />
+      </div>
     );
+  }
+
+  if (activeTab === 'focus') {
+    return <FocusView />;
   }
 
   if (activeTab === 'progress') {

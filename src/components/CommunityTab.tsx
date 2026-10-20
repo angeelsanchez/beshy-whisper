@@ -1,10 +1,35 @@
 'use client';
 
 import { useState, useCallback } from 'react';
+import { Plus } from 'lucide-react';
+import { useAuthSession } from '@/hooks/useAuthSession';
 import { useInitiatives } from '@/hooks/useInitiatives';
 import InitiativeCard from './InitiativeCard';
 import InitiativeDiscoverList from './InitiativeDiscoverList';
 import InitiativeEmptyState from './InitiativeEmptyState';
+import InitiativeCreateSheet from './InitiativeCreateSheet';
+import InitiativeProGateSheet from './InitiativeProGateSheet';
+
+interface CreateInitiativeButtonProps {
+  readonly isPro: boolean;
+  readonly onClick: () => void;
+}
+
+function CreateInitiativeButton({ isPro, onClick }: CreateInitiativeButtonProps): React.ReactElement {
+  return (
+    <div className="flex justify-end">
+      <button
+        type="button"
+        onClick={onClick}
+        className="inline-flex items-center gap-1.5 rounded-full border border-ink px-4 py-2 text-sm font-medium text-ink transition-opacity active:opacity-60"
+      >
+        <Plus className="h-4 w-4" strokeWidth={1.5} />
+        Crear iniciativa
+        {!isPro && <span className="text-meta font-normal text-ink/60">Pro</span>}
+      </button>
+    </div>
+  );
+}
 
 export default function CommunityTab(): React.ReactElement {
   const {
@@ -14,6 +39,11 @@ export default function CommunityTab(): React.ReactElement {
     join,
   } = useInitiatives();
 
+  const { session } = useAuthSession();
+  const isAdmin = session?.user?.role === 'admin';
+  const canCreate = isAdmin || session?.user?.plan === 'pro' || session?.user?.isFounder === true;
+
+  const [showCreateSheet, setShowCreateSheet] = useState(false);
   const [joining, setJoining] = useState<string | null>(null);
   const [showToast, setShowToast] = useState(false);
   const [toastMessage, setToastMessage] = useState('');
@@ -46,13 +76,13 @@ export default function CommunityTab(): React.ReactElement {
   const hasJoined = joinedInitiatives.length > 0;
   const hasAvailable = availableInitiatives.length > 0;
 
-  if (!hasJoined && !hasAvailable) {
-    return <InitiativeEmptyState type="all" />;
-  }
-
   return (
     <>
       <div className="space-y-6">
+        <CreateInitiativeButton isPro={canCreate} onClick={() => setShowCreateSheet(true)} />
+
+        {!hasJoined && !hasAvailable && <InitiativeEmptyState type="all" />}
+
         {hasJoined && (
           <section>
             <h2 className="text-heading font-semibold mb-2 text-ink">
@@ -86,6 +116,10 @@ export default function CommunityTab(): React.ReactElement {
           </section>
         )}
       </div>
+
+      {showCreateSheet && (canCreate
+        ? <InitiativeCreateSheet isAdmin={isAdmin} onClose={() => setShowCreateSheet(false)} />
+        : <InitiativeProGateSheet onClose={() => setShowCreateSheet(false)} />)}
 
       {showToast && (
         <div

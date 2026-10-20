@@ -4,6 +4,7 @@ import { supabaseAdmin } from '@/lib/supabase-admin';
 import { authOptions } from '@/app/api/auth/[...nextauth]/auth';
 import { userSearchSchema } from '@/lib/schemas/search';
 import { logger } from '@/lib/logger';
+import { getHiddenUserIds } from '@/lib/user-safety';
 
 function escapeLikePattern(value: string): string {
   return value.replace(/[%_\\]/g, '\\$&');
@@ -35,11 +36,19 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     const currentUserId = session.user.id;
     const pattern = `%${escapeLikePattern(q)}%`;
 
-    const { data: users, error, count } = await supabaseAdmin
+    const hiddenUserIds = [...(await getHiddenUserIds(currentUserId))];
+
+    let query = supabaseAdmin
       .from('users')
       .select('id, alias, bsy_id, name, profile_photo_url, bio', { count: 'exact' })
       .or(`name.ilike.${pattern},alias.ilike.${pattern},bsy_id.ilike.${pattern}`)
-      .neq('id', currentUserId)
+      .neq('id', currentUserId);
+
+    if (hiddenUserIds.length > 0) {
+      query = query.not('id', 'in', `(${hiddenUserIds.join(',')})`);
+    }
+
+    const { data: users, error, count } = await query
       .range(offset, offset + limit - 1)
       .order('name', { ascending: true });
 

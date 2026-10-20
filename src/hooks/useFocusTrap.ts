@@ -27,9 +27,14 @@ export function useFocusTrap(
   options: UseFocusTrapOptions
 ): void {
   const previousFocusRef = useRef<HTMLElement | null>(null);
+  const onCloseRef = useRef(options.onClose);
+  onCloseRef.current = options.onClose;
+  const { isActive } = options;
 
+  // Depends only on isActive: callers often pass `{ isActive, onClose }` inline, and
+  // re-running on every render would steal focus back to the first field on each keystroke.
   useEffect(() => {
-    if (!options.isActive || !containerRef.current) return;
+    if (!isActive || !containerRef.current) return;
 
     previousFocusRef.current = document.activeElement as HTMLElement | null;
 
@@ -43,9 +48,9 @@ export function useFocusTrap(
     }
 
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && options.onClose) {
+      if (e.key === 'Escape' && onCloseRef.current) {
         e.preventDefault();
-        options.onClose();
+        onCloseRef.current();
         return;
       }
 
@@ -78,5 +83,5 @@ export function useFocusTrap(
         previousFocusRef.current.focus();
       }
     };
-  }, [options, containerRef]);
+  }, [isActive, containerRef]);
 }

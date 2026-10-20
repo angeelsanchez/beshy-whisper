@@ -5,6 +5,7 @@ import { track } from '@/lib/product-events';
 import { sendPushToUser, sendPushToUserIfEnabled, type PushPayload } from '@/lib/push-notify';
 import { PLANS, formatPrice, type BillingInterval, type PlanCode } from '@/lib/pricing';
 import { asPaidPlanCode } from '@/lib/billing-plans';
+import { getStripeClient } from '@/lib/stripe';
 import { safeCompare } from '@/utils/crypto-helpers';
 import {
   LEGALLY_REQUIRED_NOTIFICATION_TYPES,
@@ -158,14 +159,16 @@ export interface RenewalCopyInput {
   readonly planCode: PlanCode;
   readonly interval: BillingInterval | null;
   readonly renewalDate: string;
+  /** Importe real del precio de la suscripción (IVA incluido); manda sobre la tarifa pública. */
+  readonly amount?: number | null;
 }
 
 export const RENEWAL_CANCEL_SENTENCE = 'Puedes cancelar cuando quieras desde tu perfil → Suscripción.';
 
-export function buildRenewalCopy({ planCode, interval, renewalDate }: RenewalCopyInput): NoticeCopy {
+export function buildRenewalCopy({ planCode, interval, renewalDate, amount: realAmount }: RenewalCopyInput): NoticeCopy {
   const planName = PLANS.find((p) => p.code === planCode)?.name ?? planCode;
   const date = formatBillingDate(renewalDate);
-  const amount = resolveRenewalAmount(planCode, interval);
+  const amount = realAmount ?? resolveRenewalAmount(planCode, interval);
   const charge = amount !== null && interval
     ? `se te cobrarán ${formatPrice(amount)} € (IVA incluido) por ${INTERVAL_LABEL[interval]} más de ${planName}`
     : `se te cobrará el importe vigente de tu plan ${planName}`;
@@ -294,6 +297,7 @@ export async function processTrialLifecycle(now: Date = new Date()): Promise<Tri
 export interface RenewalRow {
   readonly id: string;
   readonly user_id: string;
+  readonly stripe_subscription_id?: string | null;
   readonly plan_code: string;
   readonly interval: string | null;
   readonly current_period_end: string;
@@ -325,6 +329,27 @@ async function claimRenewalNotice(row: RenewalRow): Promise<boolean> {
   return Boolean(data && data.length > 0);
 }
 
+const CENTS_PER_EURO = 100;
+
+/**
+ * Importe que Stripe cobrará de verdad: un suscriptor con precio antiguo
+ * (grandfathering) debe recibir su importe, no la tarifa pública actual.
+ */
+export async function fetchSubscriptionAmount(stripeSubscriptionId: string | null): Promise<number | null> {
+  const stripe = getStripeClient();
+  if (!stripe || !stripeSubscriptionId) return null;
+  try {
+    const subscription = await stripe.subscriptions.retrieve(stripeSubscriptionId);
+    const unitAmount = subscription.items.data[0]?.price?.unit_amount;
+    return typeof unitAmount === 'number' ? unitAmount / CENTS_PER_EURO : null;
+  } catch (error) {
+    logger.warn('Could not read subscription price for renewal notice', {
+      detail: error instanceof Error ? error.message : String(error),
+    });
+    return null;
+  }
+}
+
 async function sendRenewalNotice(row: RenewalRow): Promise<boolean> {
   const planCode = asPaidPlanCode(row.plan_code);
   if (!planCode) return false;
@@ -335,7 +360,8 @@ async function sendRenewalNotice(row: RenewalRow): Promise<boolean> {
     logger.warn('Renewal notice without amount: subscription interval unknown', { subscriptionId: row.id });
   }
 
-  const copy = buildRenewalCopy({ planCode, interval, renewalDate: row.current_period_end });
+  const amount = await fetchSubscriptionAmount(row.stripe_subscription_id ?? null);
+  const copy = buildRenewalCopy({ planCode, interval, renewalDate: row.current_period_end, amount });
   return sendBillingNotice({
     userId: row.user_id,
     type: 'billing_renewal',
@@ -358,7 +384,7 @@ export async function sendRenewalReminders(now: Date = new Date()): Promise<numb
   const horizon = new Date(now.getTime() + RENEWAL_NOTICE_WINDOW_DAYS * MS_PER_DAY).toISOString();
   const { data, error } = await supabaseAdmin
     .from('subscriptions')
-    .select('id, user_id, plan_code, interval, current_period_end, renewal_notified_period_end')
+    .select('id, user_id, stripe_subscription_id, plan_code, interval, current_period_end, renewal_notified_period_end')
     .eq('status', 'active')
     .not('stripe_subscription_id', 'is', null)
     .eq('cancel_at_period_end', false)

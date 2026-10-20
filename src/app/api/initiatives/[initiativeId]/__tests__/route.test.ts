@@ -26,6 +26,7 @@ vi.mock('@/lib/logger', () => ({
 import { GET, PATCH, DELETE } from '../route';
 
 const USER_UUID = '550e8400-e29b-41d4-a716-446655440000';
+const OTHER_UUID = '550e8400-e29b-41d4-a716-446655440001';
 const INITIATIVE_UUID = '550e8400-e29b-41d4-a716-446655440099';
 
 const mockUserSession = {
@@ -110,6 +111,12 @@ function createUpdateBuilder(error: { message: string } | null = null) {
   b.select = vi.fn().mockReturnValue(b);
   b.single = vi.fn().mockResolvedValue({ data: mockInitiative, error });
   return b;
+}
+
+function queueManageable(overrides: Record<string, unknown> = {}): void {
+  mockFrom.mockReturnValueOnce(
+    createInitiativeBuilder({ id: INITIATIVE_UUID, creator_id: OTHER_UUID, is_active: true, ...overrides }),
+  );
 }
 
 describe('GET /api/initiatives/[initiativeId]', () => {
@@ -238,6 +245,7 @@ describe('GET /api/initiatives/[initiativeId]', () => {
 describe('PATCH /api/initiatives/[initiativeId]', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockFrom.mockReset();
   });
 
   it('returns 401 when no session', async () => {
@@ -254,16 +262,89 @@ describe('PATCH /api/initiatives/[initiativeId]', () => {
     expect(res.status).toBe(401);
   });
 
-  it('returns 403 when user is not admin', async () => {
+  it('returns 403 when user is not the creator nor admin', async () => {
     mockGetServerSession.mockResolvedValue(mockUserSession);
+    queueManageable();
     const res = await PATCH(makePatchRequest({ name: 'Updated' }), makeParams(INITIATIVE_UUID));
     expect(res.status).toBe(403);
     const json = await res.json();
     expect(json.error).toBe('Forbidden');
   });
 
+  it('returns 404 when the initiative does not exist', async () => {
+    mockGetServerSession.mockResolvedValue(mockUserSession);
+    mockFrom.mockReturnValueOnce(createInitiativeBuilder(null));
+    const res = await PATCH(makePatchRequest({ name: 'Updated' }), makeParams(INITIATIVE_UUID));
+    expect(res.status).toBe(404);
+  });
+
+  it('returns 404 when a creator edits an already ended initiative', async () => {
+    mockGetServerSession.mockResolvedValue(mockUserSession);
+    queueManageable({ creator_id: USER_UUID, is_active: false });
+    const res = await PATCH(makePatchRequest({ name: 'Updated' }), makeParams(INITIATIVE_UUID));
+    expect(res.status).toBe(404);
+  });
+
+  it('lets an admin edit an ended initiative', async () => {
+    mockGetServerSession.mockResolvedValue(mockAdminSession);
+    mockFrom.mockReset();
+    queueManageable({ is_active: false });
+    mockFrom.mockReturnValue(createUpdateBuilder());
+    const res = await PATCH(makePatchRequest({ isActive: true }), makeParams(INITIATIVE_UUID));
+    expect(res.status).toBe(200);
+  });
+
+  it('returns 500 when loading the initiative fails', async () => {
+    mockGetServerSession.mockResolvedValue(mockUserSession);
+    mockFrom.mockReturnValueOnce(createInitiativeBuilder(null, { message: 'boom' }));
+    const res = await PATCH(makePatchRequest({ name: 'Updated' }), makeParams(INITIATIVE_UUID));
+    expect(res.status).toBe(500);
+  });
+
+  describe('as the creator', () => {
+    beforeEach(() => {
+      mockGetServerSession.mockResolvedValue(mockUserSession);
+      queueManageable({ creator_id: USER_UUID });
+    });
+
+    it('updates their own initiative', async () => {
+      const updateBuilder = createUpdateBuilder();
+      mockFrom.mockReturnValue(updateBuilder);
+      const res = await PATCH(
+        makePatchRequest({ name: 'Mi reto', maxParticipants: 20 }),
+        makeParams(INITIATIVE_UUID),
+      );
+      expect(res.status).toBe(200);
+      expect(updateBuilder.update).toHaveBeenCalledWith({ name: 'Mi reto', max_participants: 20 });
+    });
+
+    it('rejects more than 20 participants', async () => {
+      const res = await PATCH(makePatchRequest({ maxParticipants: 21 }), makeParams(INITIATIVE_UUID));
+      expect(res.status).toBe(400);
+      const json = await res.json();
+      expect(json.details.fieldErrors.maxParticipants).toHaveLength(1);
+    });
+
+    it('rejects removing the participants limit', async () => {
+      const res = await PATCH(makePatchRequest({ maxParticipants: null }), makeParams(INITIATIVE_UUID));
+      expect(res.status).toBe(400);
+    });
+
+    it('cannot reactivate an initiative', async () => {
+      const res = await PATCH(makePatchRequest({ isActive: true }), makeParams(INITIATIVE_UUID));
+      expect(res.status).toBe(403);
+    });
+
+    it('can end the initiative with isActive false', async () => {
+      mockFrom.mockReturnValue(createUpdateBuilder());
+      const res = await PATCH(makePatchRequest({ isActive: false }), makeParams(INITIATIVE_UUID));
+      expect(res.status).toBe(200);
+    });
+  });
+
   it('returns 400 for invalid UUID format', async () => {
     mockGetServerSession.mockResolvedValue(mockAdminSession);
+    queueManageable();
     const res = await PATCH(makePatchRequest({ name: 'Updated' }), makeParams('not-a-uuid'));
     expect(res.status).toBe(400);
     const json = await res.json();
@@ -272,6 +353,7 @@ describe('PATCH /api/initiatives/[initiativeId]', () => {
 
   it('returns 400 for invalid request body - name too long', async () => {
     mockGetServerSession.mockResolvedValue(mockAdminSession);
+    queueManageable();
     const res = await PATCH(
       makePatchRequest({ name: 'a'.repeat(101) }),
       makeParams(INITIATIVE_UUID),
@@ -283,6 +365,7 @@ describe('PATCH /api/initiatives/[initiativeId]', () => {
 
   it('returns 400 for invalid color format', async () => {
     mockGetServerSession.mockResolvedValue(mockAdminSession);
+    queueManageable();
     const res = await PATCH(
       makePatchRequest({ color: 'not-a-color' }),
       makeParams(INITIATIVE_UUID),
@@ -292,6 +375,7 @@ describe('PATCH /api/initiatives/[initiativeId]', () => {
 
   it('returns 400 for invalid category', async () => {
     mockGetServerSession.mockResolvedValue(mockAdminSession);
+    queueManageable();
     const res = await PATCH(
       makePatchRequest({ category: 'sports' }),
       makeParams(INITIATIVE_UUID),
@@ -301,6 +385,7 @@ describe('PATCH /api/initiatives/[initiativeId]', () => {
 
   it('returns 400 for invalid reminderTime format', async () => {
     mockGetServerSession.mockResolvedValue(mockAdminSession);
+    queueManageable();
     const res = await PATCH(
       makePatchRequest({ reminderTime: '9:30' }),
       makeParams(INITIATIVE_UUID),
@@ -310,6 +395,7 @@ describe('PATCH /api/initiatives/[initiativeId]', () => {
 
   it('returns 400 when no fields to update (empty body)', async () => {
     mockGetServerSession.mockResolvedValue(mockAdminSession);
+    queueManageable();
     const res = await PATCH(makePatchRequest({}), makeParams(INITIATIVE_UUID));
     expect(res.status).toBe(400);
     const json = await res.json();
@@ -318,6 +404,7 @@ describe('PATCH /api/initiatives/[initiativeId]', () => {
 
   it('returns 200 on successful name update', async () => {
     mockGetServerSession.mockResolvedValue(mockAdminSession);
+    queueManageable();
     const updatedInitiative = { ...mockInitiative, name: 'Updated Challenge' };
     const updateBuilder = createUpdateBuilder();
     updateBuilder.single.mockResolvedValue({ data: updatedInitiative, error: null });
@@ -331,6 +418,7 @@ describe('PATCH /api/initiatives/[initiativeId]', () => {
 
   it('returns 200 on successful isActive update', async () => {
     mockGetServerSession.mockResolvedValue(mockAdminSession);
+    queueManageable();
     const updatedInitiative = { ...mockInitiative, is_active: false };
     const updateBuilder = createUpdateBuilder();
     updateBuilder.single.mockResolvedValue({ data: updatedInitiative, error: null });
@@ -344,6 +432,7 @@ describe('PATCH /api/initiatives/[initiativeId]', () => {
 
   it('returns 200 on successful maxParticipants update', async () => {
     mockGetServerSession.mockResolvedValue(mockAdminSession);
+    queueManageable();
     const updatedInitiative = { ...mockInitiative, max_participants: 50 };
     const updateBuilder = createUpdateBuilder();
     updateBuilder.single.mockResolvedValue({ data: updatedInitiative, error: null });
@@ -357,6 +446,7 @@ describe('PATCH /api/initiatives/[initiativeId]', () => {
 
   it('returns 200 when clearing nullable fields (icon, category, reminderTime, maxParticipants)', async () => {
     mockGetServerSession.mockResolvedValue(mockAdminSession);
+    queueManageable();
     const updatedInitiative = { ...mockInitiative, icon: null, category: null, reminder_time: null, max_participants: null };
     const updateBuilder = createUpdateBuilder();
     updateBuilder.single.mockResolvedValue({ data: updatedInitiative, error: null });
@@ -371,6 +461,7 @@ describe('PATCH /api/initiatives/[initiativeId]', () => {
 
   it('returns 200 on successful color update', async () => {
     mockGetServerSession.mockResolvedValue(mockAdminSession);
+    queueManageable();
     const updatedInitiative = { ...mockInitiative, color: '#FF5733' };
     const updateBuilder = createUpdateBuilder();
     updateBuilder.single.mockResolvedValue({ data: updatedInitiative, error: null });
@@ -384,6 +475,7 @@ describe('PATCH /api/initiatives/[initiativeId]', () => {
 
   it('returns 500 when DB update fails', async () => {
     mockGetServerSession.mockResolvedValue(mockAdminSession);
+    queueManageable();
     const updateBuilder = createUpdateBuilder({ message: 'Update failed' });
     mockFrom.mockReturnValue(updateBuilder);
 
@@ -403,6 +495,7 @@ describe('PATCH /api/initiatives/[initiativeId]', () => {
 describe('DELETE /api/initiatives/[initiativeId]', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockFrom.mockReset();
   });
 
   it('returns 401 when no session', async () => {
@@ -419,16 +512,38 @@ describe('DELETE /api/initiatives/[initiativeId]', () => {
     expect(res.status).toBe(401);
   });
 
-  it('returns 403 when user is not admin', async () => {
+  it('returns 403 when user is not the creator nor admin', async () => {
     mockGetServerSession.mockResolvedValue(mockUserSession);
+    queueManageable();
     const res = await DELETE(makeDeleteRequest(), makeParams(INITIATIVE_UUID));
     expect(res.status).toBe(403);
     const json = await res.json();
     expect(json.error).toBe('Forbidden');
   });
 
+  it('returns 404 when the initiative does not exist', async () => {
+    mockGetServerSession.mockResolvedValue(mockUserSession);
+    mockFrom.mockReturnValueOnce(createInitiativeBuilder(null));
+    const res = await DELETE(makeDeleteRequest(), makeParams(INITIATIVE_UUID));
+    expect(res.status).toBe(404);
+  });
+
+  it('lets the creator end their own initiative', async () => {
+    mockGetServerSession.mockResolvedValue(mockUserSession);
+    queueManageable({ creator_id: USER_UUID });
+    const updateBuilder: Record<string, ReturnType<typeof vi.fn>> = {};
+    updateBuilder.update = vi.fn().mockReturnValue(updateBuilder);
+    updateBuilder.eq = vi.fn().mockResolvedValue({ error: null });
+    mockFrom.mockReturnValue(updateBuilder);
+
+    const res = await DELETE(makeDeleteRequest(), makeParams(INITIATIVE_UUID));
+    expect(res.status).toBe(200);
+    expect(updateBuilder.update).toHaveBeenCalledWith({ is_active: false });
+  });
+
   it('returns 400 for invalid UUID format', async () => {
     mockGetServerSession.mockResolvedValue(mockAdminSession);
+    queueManageable();
     const res = await DELETE(makeDeleteRequest(), makeParams('not-a-valid-uuid'));
     expect(res.status).toBe(400);
     const json = await res.json();
@@ -437,6 +552,7 @@ describe('DELETE /api/initiatives/[initiativeId]', () => {
 
   it('returns 200 on successful soft delete', async () => {
     mockGetServerSession.mockResolvedValue(mockAdminSession);
+    queueManageable();
 
     const updateBuilder: Record<string, ReturnType<typeof vi.fn>> = {};
     updateBuilder.update = vi.fn().mockReturnValue(updateBuilder);
@@ -451,6 +567,7 @@ describe('DELETE /api/initiatives/[initiativeId]', () => {
 
   it('returns 500 when DB soft delete fails', async () => {
     mockGetServerSession.mockResolvedValue(mockAdminSession);
+    queueManageable();
 
     const updateBuilder: Record<string, ReturnType<typeof vi.fn>> = {};
     updateBuilder.update = vi.fn().mockReturnValue(updateBuilder);

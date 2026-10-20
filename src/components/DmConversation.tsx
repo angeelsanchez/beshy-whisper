@@ -5,7 +5,9 @@ import { ArrowLeft, Loader2 } from 'lucide-react';
 import Avatar from '@/components/Avatar';
 import DmMessage from '@/components/DmMessage';
 import DmChatInput from '@/components/DmChatInput';
+import UserSafetyActions from '@/components/UserSafetyActions';
 import { useDmChat } from '@/hooks/useDmChat';
+import { useBlockedUsers } from '@/hooks/useBlockedUsers';
 import type { ConversationParticipant } from '@/types/dm';
 
 interface DmConversationProps {
@@ -58,7 +60,9 @@ export default function DmConversation({
     }
   }, [loadingMore, hasMore, loadMore]);
 
+  const { isHidden } = useBlockedUsers();
   const displayName = otherUser.name ?? otherUser.alias ?? 'Usuario';
+  const isBlocked = isHidden(otherUser.id);
 
   return (
     <div className="flex flex-col flex-1 min-h-0">
@@ -82,6 +86,7 @@ export default function DmConversation({
             @{otherUser.alias}
           </p>
         </div>
+        <UserSafetyActions targetUserId={otherUser.id} targetName={displayName} />
       </header>
 
       <div
@@ -129,7 +134,13 @@ export default function DmConversation({
         )}
       </div>
 
-      <DmChatInput sending={sending} onSend={sendMessage} />
+      {isBlocked ? (
+        <p className="shrink-0 border-t border-ink/10 bg-canvas px-4 py-3 text-center text-meta text-ink/70">
+          No podéis escribiros en esta conversación.
+        </p>
+      ) : (
+        <DmChatInput sending={sending} onSend={sendMessage} />
+      )}
     </div>
   );
 }

@@ -20,7 +20,7 @@ export interface Plan {
 
 export type FeatureValue = 'included' | 'excluded' | { readonly limit: string };
 
-export const FEATURE_GROUPS = ['Escribir', 'Hábitos', 'Comunidad', 'Exportar'] as const;
+export const FEATURE_GROUPS = ['Escribir', 'Foco', 'Hábitos', 'Comunidad', 'Exportar'] as const;
 export type FeatureGroup = (typeof FEATURE_GROUPS)[number];
 
 export interface PlanFeature {
@@ -32,57 +32,47 @@ export interface PlanFeature {
   readonly pro: FeatureValue;
 }
 
-const ALL: Pick<PlanFeature, 'base' | 'plus' | 'pro'> = { base: 'included', plus: 'included', pro: 'included' };
-const PLUS_UP: Pick<PlanFeature, 'base' | 'plus' | 'pro'> = { base: 'excluded', plus: 'included', pro: 'included' };
+type Tiers = Pick<PlanFeature, 'base' | 'plus' | 'pro'>;
+
+const ALL: Tiers = { base: 'included', plus: 'included', pro: 'included' };
+const PLUS_UP: Tiers = { base: 'excluded', plus: 'included', pro: 'included' };
+const PRO_ONLY: Tiers = { base: 'excluded', plus: 'excluded', pro: 'included' };
+
+function limits(base: string, plus: string, pro: string): Tiers {
+  return { base: { limit: base }, plus: { limit: plus }, pro: { limit: pro } };
+}
 
 /**
- * Solo lo que el servidor aplica hoy (src/lib/entitlements.ts y las rutas que
- * lo usan). No añadir filas que no estén respaldadas por una comprobación real.
+ * Solo lo que el servidor aplica (src/lib/entitlements.ts y las rutas que lo
+ * usan). No añadir filas de funciones que aún no existen (pueblo, bloqueo de
+ * apps, Watch, widgets): docs/PLAN_PRODUCTO_V2.md §3.
  */
 export const PLAN_FEATURES: readonly PlanFeature[] = [
   { key: 'whispers', label: 'Whispers de día y de noche, con modo guiado', group: 'Escribir', ...ALL },
   { key: 'goals', label: 'Objetivos diarios', group: 'Escribir', ...ALL },
   { key: 'quote', label: 'Cita diaria y On This Day', group: 'Escribir', ...ALL },
-  { key: 'streak_stats', label: 'Racha silenciosa y estadísticas', group: 'Escribir', ...ALL },
-  { key: 'timer', label: 'Timer de foco', group: 'Escribir', ...ALL },
-  {
-    key: 'manifestations',
-    label: 'Manifestaciones',
-    group: 'Escribir',
-    base: { limit: '1 activa' },
-    plus: { limit: 'ilimitadas' },
-    pro: { limit: 'ilimitadas' },
-  },
-  {
-    key: 'habits',
-    label: 'Hábitos',
-    group: 'Hábitos',
-    base: { limit: '3 activos' },
-    plus: { limit: 'ilimitados' },
-    pro: { limit: 'ilimitados' },
-  },
-  { key: 'habit_levels', label: 'Niveles, insignias y partner de accountability', group: 'Hábitos', ...ALL },
+  { key: 'streak', label: 'Racha silenciosa', group: 'Escribir', ...ALL },
+  { key: 'stats', label: 'Estadísticas', group: 'Escribir', ...limits('30 días', '12 meses', 'histórico completo') },
+  { key: 'manifestations', label: 'Manifestaciones', group: 'Escribir', ...limits('1 activa', 'ilimitadas', 'ilimitadas') },
+  { key: 'custom_questions', label: 'Tus propias preguntas guiadas de mañana y noche', group: 'Escribir', ...PRO_ONLY },
+  { key: 'focus', label: 'Sesiones de foco ilimitadas', group: 'Foco', ...ALL },
+  { key: 'frog', label: 'Un sapo al día, con un primer paso de 2 minutos', group: 'Foco', ...ALL },
+  { key: 'frog_steps', label: 'Divide tu sapo en pasos', group: 'Foco', ...PLUS_UP },
+  { key: 'frog_templates', label: 'Plantillas según lo que te bloquea', group: 'Foco', ...PLUS_UP },
+  { key: 'frog_reminders', label: 'Recordatorios de tu sapo', group: 'Foco', ...PLUS_UP },
+  { key: 'frog_shared', label: 'Sapo compartido con tu partner', group: 'Foco', ...PRO_ONLY },
+  { key: 'weekly_review', label: 'Revisión semanal', group: 'Foco', ...PRO_ONLY },
+  { key: 'habits', label: 'Hábitos', group: 'Hábitos', ...limits('3 activos', '10 activos', 'ilimitados') },
+  { key: 'partners', label: 'Partners de accountability', group: 'Hábitos', ...limits('1', '3', '10') },
+  { key: 'habit_levels', label: 'Niveles e insignias de hábitos', group: 'Hábitos', ...ALL },
   { key: 'social', label: 'Feed, likes, reposts y follows', group: 'Comunidad', ...ALL },
   { key: 'dms', label: 'Mensajes directos', group: 'Comunidad', ...ALL },
   { key: 'join_initiatives', label: 'Unirte a iniciativas y retos', group: 'Comunidad', ...ALL },
-  {
-    key: 'create_initiatives',
-    label: 'Crear iniciativas propias',
-    group: 'Comunidad',
-    base: 'excluded',
-    plus: 'excluded',
-    pro: 'included',
-  },
-  {
-    key: 'initiative_tools',
-    label: 'Chat, check-ins y estadísticas en tus iniciativas',
-    group: 'Comunidad',
-    base: 'excluded',
-    plus: 'excluded',
-    pro: 'included',
-  },
+  { key: 'create_initiatives', label: 'Crear iniciativas propias', group: 'Comunidad', ...PRO_ONLY },
+  { key: 'initiative_tools', label: 'Chat, check-ins y estadísticas en tus iniciativas', group: 'Comunidad', ...PRO_ONLY },
   { key: 'notifications', label: 'Notificaciones configurables', group: 'Comunidad', ...ALL },
   { key: 'referrals', label: 'Invitar amigos (referidos)', group: 'Comunidad', ...ALL },
+  { key: 'export_data', label: 'Descargar tus datos en JSON', group: 'Exportar', ...ALL },
   { key: 'export_image', label: 'Exportar whispers como imagen', group: 'Exportar', ...ALL },
   { key: 'export_clean', label: 'Exportar sin marca de agua', group: 'Exportar', ...PLUS_UP },
   { key: 'export_pdf', label: 'Exportar en PDF', group: 'Exportar', ...PLUS_UP },
@@ -91,9 +81,9 @@ export const PLAN_FEATURES: readonly PlanFeature[] = [
 const PLAN_COLUMN: Record<PlanCode, 'base' | 'plus' | 'pro'> = { free: 'base', plus: 'plus', pro: 'pro' };
 
 const PLAN_HEADLINE_KEYS: Record<PlanCode, readonly string[]> = {
-  free: ['whispers', 'social', 'habits', 'manifestations'],
-  plus: ['habits', 'manifestations', 'export_clean', 'export_pdf'],
-  pro: ['create_initiatives', 'initiative_tools'],
+  free: ['whispers', 'focus', 'frog', 'habits'],
+  plus: ['stats', 'frog_steps', 'habits', 'partners'],
+  pro: ['custom_questions', 'frog_shared', 'habits', 'create_initiatives'],
 };
 
 export function featureValue(feature: PlanFeature, plan: PlanCode): FeatureValue {
@@ -114,14 +104,15 @@ export function featuresByGroup(group: FeatureGroup): readonly PlanFeature[] {
 }
 
 /**
- * Hipótesis de precios pendiente de aprobación (docs/PLAN_MVP_MONETIZACION.md §5.2).
- * IVA incluido, EUR. `null` = sin coste (tier Base).
+ * Precios v2 (docs/PLAN_PRODUCTO_V2.md §3). IVA incluido, EUR. `null` = sin
+ * coste (tier Base). Deben coincidir con los precios de Stripe que apuntan las
+ * columnas `stripe_price_id_*` de la tabla `plans`.
  */
 export const PLANS: readonly Plan[] = [
   {
     code: 'free',
     name: 'Base',
-    tagline: 'El journaling y lo social, siempre gratis',
+    tagline: 'Escribir, la comunidad y el foco, siempre gratis',
     price: null,
     features: planHeadlines('free'),
   },
@@ -135,8 +126,8 @@ export const PLANS: readonly Plan[] = [
   {
     code: 'pro',
     name: 'Pro',
-    tagline: 'Para construir comunidad alrededor de tus retos',
-    price: { monthly: 9.99, semiannual: 49.99, annual: 69.99 },
+    tagline: 'Todo, por poco más que Plus',
+    price: { monthly: 7.99, semiannual: 34.99, annual: 49.99 },
     features: planHeadlines('pro'),
   },
 ];
@@ -185,6 +176,21 @@ export function foundersRemaining(status: FoundersStatus): number {
 
 export function formatPrice(amount: number): string {
   return amount.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+const CENTS = 100;
+
+/** Euros que separan el anual de Pro del anual de Plus, redondeado al céntimo. */
+export function proAnnualPremium(plans: readonly Plan[] = PLANS): number {
+  const plus = plans.find((p) => p.code === 'plus')?.price;
+  const pro = plans.find((p) => p.code === 'pro')?.price;
+  if (!plus || !pro) return 0;
+  return Math.round((pro.annual - plus.annual) * CENTS) / CENTS;
+}
+
+/** Como `formatPrice`, pero sin decimales cuando el importe es entero ("10" en vez de "10,00"). */
+export function formatPriceShort(amount: number): string {
+  return Number.isInteger(amount) ? amount.toLocaleString('es-ES') : formatPrice(amount);
 }
 
 export function monthlyEquivalent(price: PlanPrice, interval: BillingInterval): number {

@@ -14,6 +14,8 @@ import InitiativeCheckinButton from '@/components/InitiativeCheckinButton';
 import InitiativeWeeklyGrid from '@/components/InitiativeWeeklyGrid';
 import InitiativeCommunityStreak from '@/components/InitiativeCommunityStreak';
 import InitiativeParticipantList from '@/components/InitiativeParticipantList';
+import InitiativeManageBar from '@/components/InitiativeManageBar';
+import InitiativeCreateSheet from '@/components/InitiativeCreateSheet';
 
 const InitiativeChat = dynamic(() => import('@/components/InitiativeChat'), { ssr: false });
 
@@ -206,6 +208,8 @@ export default function InitiativeDetailPage(): React.ReactElement | null {
   const [toastMessage, setToastMessage] = useState('');
   const [leaving, setLeaving] = useState(false);
   const [joiningFromDetail, setJoiningFromDetail] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [ending, setEnding] = useState(false);
 
   const dividerColor = 'border-ink/10';
 
@@ -237,6 +241,31 @@ export default function InitiativeDetailPage(): React.ReactElement | null {
       router.push('/habits');
     }
   }, [initiativeId, leave, router]);
+
+  const handleEnd = useCallback(async () => {
+    if (!initiativeId) return;
+    setEnding(true);
+    try {
+      const res = await fetch(`/api/initiatives/${initiativeId}`, { method: 'DELETE' });
+      if (!res.ok) {
+        showToastMsg('No se pudo terminar la iniciativa');
+        return;
+      }
+      window.dispatchEvent(new Event('initiatives-changed'));
+      router.push('/habits');
+    } catch {
+      showToastMsg('Error de conexión');
+    } finally {
+      setEnding(false);
+    }
+  }, [initiativeId, router, showToastMsg]);
+
+  const handleSaved = useCallback(() => {
+    setEditing(false);
+    showToastMsg('Cambios guardados');
+    window.dispatchEvent(new Event('initiatives-changed'));
+    refetch();
+  }, [refetch, showToastMsg]);
 
   const handleJoinFromDetail = useCallback(async () => {
     if (!initiativeId) return;
@@ -279,6 +308,8 @@ export default function InitiativeDetailPage(): React.ReactElement | null {
   const todayProgress = progress?.today;
   const isExpired = initiative.end_date !== null && initiative.end_date < new Date().toISOString().slice(0, 10);
   const isChatActive = activeTab === 'chat' && isJoined;
+  const isAdmin = session.user.role === 'admin';
+  const canManage = initiative.creator_id === session.user.id || isAdmin;
 
   return (
     <div className={`bg-canvas text-ink ${
@@ -339,6 +370,10 @@ export default function InitiativeDetailPage(): React.ReactElement | null {
           />
         )}
 
+        {activeTab === 'details' && canManage && (
+          <InitiativeManageBar ending={ending} onEdit={() => setEditing(true)} onEnd={handleEnd} />
+        )}
+
         {activeTab === 'chat' && isJoined && initiativeId && (
           <InitiativeChat
             initiativeId={initiativeId}
@@ -350,6 +385,15 @@ export default function InitiativeDetailPage(): React.ReactElement | null {
           />
         )}
       </div>
+
+      {editing && (
+        <InitiativeCreateSheet
+          isAdmin={isAdmin}
+          initiative={initiative}
+          onClose={() => setEditing(false)}
+          onSaved={handleSaved}
+        />
+      )}
 
       {showToast && (
         <div

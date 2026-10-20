@@ -276,3 +276,43 @@ Genera imagen/PDF de un whisper.
 - **Body**: `{ type: 'bubble'|'sticker'|'story', nombre, mensaje, fecha, franja, objectives?, display_name?, display_id? }`
 - **Lógica**: Puppeteer renderiza HTML template → screenshot → base64
 - **Respuesta**: `200 { image: base64string }` | `400/401/500`
+
+## Moderación (denuncias y bloqueos)
+
+Requerido por App Store 1.2 / Google Play (UGC). Lógica en `src/lib/user-safety.ts`, schemas en `src/lib/schemas/user-safety.ts`, tablas `user_reports` / `user_blocks` y columna `entries.hidden_at` (migración `20261020000001_user_safety.sql`). No se envía ningún push.
+
+### POST /api/reports
+Denuncia a un usuario o un whisper suyo.
+- **Auth**: Requerida (el denunciante es siempre el de la sesión)
+- **Body**: `{ targetUserId: uuid, entryId?: uuid, reason: 'spam'|'acoso'|'contenido_inapropiado'|'suplantacion'|'otro', details?: string (≤500) }`
+- **Reglas**: no a uno mismo (400); `entryId` debe ser del `targetUserId` (400); máx. 20 denuncias por usuario cada 24 h (429)
+- **Respuesta**: `201 { id }` | `400/401/404/429/500`
+
+### GET /api/blocks
+Ids para filtrar en cliente (hook `useBlockedUsers`).
+- **Auth**: Requerida
+- **Respuesta**: `200 { blocked: string[], blockedBy: string[] }` (solo ids, `Cache-Control: private, no-store`)
+
+### POST /api/blocks
+Bloquea a un usuario. Elimina el follow en ambos sentidos (y con ello el DM).
+- **Auth**: Requerida
+- **Body**: `{ targetUserId: uuid }`
+- **Respuesta**: `201 { blocked: true }` | `400` (a uno mismo) | `401/404/500`
+
+### DELETE /api/blocks/[userId]
+Desbloquea (solo bloqueos creados por el usuario de la sesión). No restaura follows.
+- **Auth**: Requerida
+- **Respuesta**: `200 { blocked: false }` | `400/401/500`
+
+### GET /api/admin/reports?status=open|reviewed|actioned
+Cola de denuncias (máx. 100, más recientes primero) con alias del denunciante/denunciado y texto del whisper.
+- **Auth**: Admin (403 si no)
+- **Respuesta**: `200 { reports: AdminReport[] }`
+
+### PATCH /api/admin/reports
+Revisa una denuncia; `hideEntry: true` fija `entries.hidden_at` y deja la denuncia en `actioned`.
+- **Auth**: Admin
+- **Body**: `{ reportId: uuid, status: 'reviewed'|'actioned', hideEntry?: boolean }`
+- **Respuesta**: `200 { ok: true }` | `400/401/403/404/500`
+
+**Efectos en rutas existentes**: bloqueo en cualquier sentido → `POST /api/messages/start` y `GET/POST /api/messages/[conversationId]` responden 403, `GET /api/messages/conversations` oculta la conversación, `GET /api/users/search` excluye al usuario. Los whispers con `hidden_at` dejan de ser legibles con la anon key (política `entries_select_public`).

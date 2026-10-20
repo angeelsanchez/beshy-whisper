@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
+import { getUpgradeMessage, isUpgradeRequiredBody } from '@/lib/upgrade';
 import { useAuthSession } from '@/hooks/useAuthSession';
 import type { TrackingType } from '@/lib/habit-templates';
 
@@ -70,6 +71,7 @@ export function useHabits() {
   const [habits, setHabits] = useState<Habit[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [upgradeMessage, setUpgradeMessage] = useState<string | null>(null);
 
   const fetchHabits = useCallback(async () => {
     if (!session?.user?.id) {
@@ -123,8 +125,15 @@ export function useHabits() {
       });
 
       if (!res.ok) {
-        const errData = await res.json();
-        setError(errData.error || 'Error al crear hábito');
+        const errData: unknown = await res.json();
+        if (isUpgradeRequiredBody(errData)) {
+          setUpgradeMessage(getUpgradeMessage(errData));
+          return null;
+        }
+        const message = typeof errData === 'object' && errData !== null && 'error' in errData
+          ? String((errData as { error: unknown }).error)
+          : '';
+        setError(message || 'Error al crear hábito');
         return null;
       }
 
@@ -195,6 +204,8 @@ export function useHabits() {
     habits,
     loading,
     error,
+    upgradeMessage,
+    clearUpgradeMessage: () => setUpgradeMessage(null),
     createHabit,
     updateHabit,
     deleteHabit,

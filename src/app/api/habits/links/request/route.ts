@@ -5,8 +5,7 @@ import { authOptions } from '@/app/api/auth/[...nextauth]/auth';
 import { requestHabitLinkSchema } from '@/lib/schemas/habit-links';
 import { sendPushToUserIfEnabled } from '@/lib/push-notify';
 import { logger } from '@/lib/logger';
-
-const MAX_ACTIVE_LINKS = 10;
+import { checkHabitLinkLimit } from '@/app/api/habits/links/link-limits';
 
 export async function POST(request: NextRequest): Promise<NextResponse> {
   try {
@@ -56,18 +55,8 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       return NextResponse.json({ error: 'User not found' }, { status: 404 });
     }
 
-    const { count: activeCount } = await supabaseAdmin
-      .from('habit_links')
-      .select('id', { count: 'exact', head: true })
-      .eq('requester_id', requesterId)
-      .in('status', ['pending', 'accepted']);
-
-    if ((activeCount ?? 0) >= MAX_ACTIVE_LINKS) {
-      return NextResponse.json(
-        { error: 'Maximum active links reached' },
-        { status: 429 }
-      );
-    }
+    const linkLimitResponse = await checkHabitLinkLimit(requesterId, 'request');
+    if (linkLimitResponse) return linkLimitResponse;
 
     const { data: existingLink } = await supabaseAdmin
       .from('habit_links')

@@ -14,6 +14,8 @@ import {
   parseFoundersStatus,
   foundersRemaining,
   foundersStatusSchema,
+  formatPriceShort,
+  proAnnualPremium,
 } from '../pricing';
 
 describe('PLANS', () => {
@@ -23,6 +25,11 @@ describe('PLANS', () => {
 
   it('free plan has no price', () => {
     expect(PLANS[0].price).toBeNull();
+  });
+
+  it('uses the v2 prices (IVA incluido)', () => {
+    expect(PLANS[1].price).toEqual({ monthly: 5.99, semiannual: 29.99, annual: 39.99 });
+    expect(PLANS[2].price).toEqual({ monthly: 7.99, semiannual: 34.99, annual: 49.99 });
   });
 
   it('plus and pro plans have monthly < semiannual < annual', () => {
@@ -40,6 +47,25 @@ describe('formatPrice', () => {
     expect(formatPrice(5.99)).toBe('5,99');
     expect(formatPrice(69.99)).toBe('69,99');
     expect(formatPrice(0)).toBe('0,00');
+  });
+});
+
+describe('formatPriceShort', () => {
+  it('drops decimals for whole amounts and keeps them otherwise', () => {
+    expect(formatPriceShort(10)).toBe('10');
+    expect(formatPriceShort(1000)).toBe('1000');
+    expect(formatPriceShort(9.5)).toBe('9,50');
+  });
+});
+
+describe('proAnnualPremium', () => {
+  it('is the annual Pro minus annual Plus, rounded to cents', () => {
+    expect(proAnnualPremium()).toBe(10);
+  });
+
+  it('returns 0 when a paid plan or its price is missing', () => {
+    expect(proAnnualPremium([PLANS[0], PLANS[1]])).toBe(0);
+    expect(proAnnualPremium([PLANS[1], { ...PLANS[2], price: null }])).toBe(0);
   });
 });
 
@@ -85,10 +111,41 @@ describe('PLAN_FEATURES', () => {
   });
 
   it('matches what the server enforces for limits', () => {
-    const habits = PLAN_FEATURES.find((f) => f.key === 'habits')!;
-    const manifestations = PLAN_FEATURES.find((f) => f.key === 'manifestations')!;
-    expect(habits.base).toEqual({ limit: '3 activos' });
-    expect(manifestations.base).toEqual({ limit: '1 activa' });
+    const byKey = (key: string) => PLAN_FEATURES.find((f) => f.key === key)!;
+    expect(byKey('habits')).toMatchObject({
+      base: { limit: '3 activos' },
+      plus: { limit: '10 activos' },
+      pro: { limit: 'ilimitados' },
+    });
+    expect(byKey('partners')).toMatchObject({ base: { limit: '1' }, plus: { limit: '3' }, pro: { limit: '10' } });
+    expect(byKey('stats')).toMatchObject({
+      base: { limit: '30 días' },
+      plus: { limit: '12 meses' },
+      pro: { limit: 'histórico completo' },
+    });
+    expect(byKey('manifestations').base).toEqual({ limit: '1 activa' });
+  });
+
+  it('keeps focus, the daily frog and the JSON export free, and frog extras paid', () => {
+    const byKey = (key: string) => PLAN_FEATURES.find((f) => f.key === key)!;
+    for (const key of ['focus', 'frog', 'export_data']) {
+      expect(featureValue(byKey(key), 'free')).toBe('included');
+    }
+    for (const key of ['frog_steps', 'frog_templates', 'frog_reminders']) {
+      expect(featureValue(byKey(key), 'free')).toBe('excluded');
+      expect(featureValue(byKey(key), 'plus')).toBe('included');
+    }
+    for (const key of ['frog_shared', 'weekly_review', 'custom_questions']) {
+      expect(featureValue(byKey(key), 'plus')).toBe('excluded');
+      expect(featureValue(byKey(key), 'pro')).toBe('included');
+    }
+  });
+
+  it('does not advertise features that are not built yet', () => {
+    const labels = PLAN_FEATURES.map((f) => f.label.toLowerCase()).join(' | ');
+    for (const word of ['pueblo', 'barrio', 'bloqueo de apps', 'watch', 'widget']) {
+      expect(labels).not.toContain(word);
+    }
   });
 
   it('reserves creating initiatives for Pro and clean/PDF export for Plus and up', () => {
@@ -127,7 +184,8 @@ describe('featureLine / planHeadlines', () => {
       expect(plan.features.length).toBeLessThanOrEqual(4);
     }
     expect(PLANS[0].features).toContain('Hábitos: 3 activos');
-    expect(PLANS[1].features).toContain('Hábitos: ilimitados');
+    expect(PLANS[1].features).toContain('Hábitos: 10 activos');
+    expect(PLANS[2].features).toContain('Hábitos: ilimitados');
   });
 });
 

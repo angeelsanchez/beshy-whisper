@@ -43,6 +43,16 @@ import {
   getTrialDays,
   BASE_MAX_ACTIVE_HABITS,
   BASE_MAX_ACTIVE_MANIFESTATIONS,
+  PLUS_MAX_ACTIVE_HABITS,
+  PLUS_GRANDFATHER_CUTOFF,
+  HABIT_LINK_LIMITS,
+  STATS_WINDOW_DAYS,
+  isPlusGrandfathered,
+  getMaxHabitLinks,
+  getStatsWindowDays,
+  statsWindowStartDate,
+  clampFromDate,
+  getPlanSummary,
 } from '../entitlements';
 
 const USER_ID = '550e8400-e29b-41d4-a716-446655440000';
@@ -194,14 +204,176 @@ describe('getActivePlan', () => {
   });
 });
 
+const BEFORE_CUTOFF = '2026-10-01T10:00:00Z';
+const AFTER_CUTOFF = '2026-10-21T00:00:01Z';
+
+function paidPlus(overrides: Record<string, unknown> = {}): Record<string, unknown> {
+  return {
+    plan_code: 'plus',
+    status: 'active',
+    trial_end: null,
+    stripe_subscription_id: 'sub_123',
+    created_at: AFTER_CUTOFF,
+    ...overrides,
+  };
+}
+
 describe('getMaxActiveHabits', () => {
-  it('caps free users at BASE_MAX_ACTIVE_HABITS', async () => {
+  it('caps free users at BASE_MAX_ACTIVE_HABITS (3)', async () => {
+    expect(BASE_MAX_ACTIVE_HABITS).toBe(3);
     expect(await getMaxActiveHabits(USER_ID)).toBe(BASE_MAX_ACTIVE_HABITS);
   });
 
-  it('is unlimited for paid plans', async () => {
+  it('caps new Plus subscribers at PLUS_MAX_ACTIVE_HABITS (10)', async () => {
+    setSubscription(paidPlus());
+    expect(PLUS_MAX_ACTIVE_HABITS).toBe(10);
+    expect(await getMaxActiveHabits(USER_ID)).toBe(PLUS_MAX_ACTIVE_HABITS);
+  });
+
+  it('keeps Plus unlimited for subscriptions created before the cutoff', async () => {
+    setSubscription(paidPlus({ created_at: BEFORE_CUTOFF }));
+    expect(await getMaxActiveHabits(USER_ID)).toBe(Number.POSITIVE_INFINITY);
+  });
+
+  it('caps Plus from a referral reward (no Stripe row) at 10', async () => {
+    mockHasActiveReferralReward.mockResolvedValue(true);
+    expect(await getMaxActiveHabits(USER_ID)).toBe(PLUS_MAX_ACTIVE_HABITS);
+  });
+
+  it('is unlimited for Pro', async () => {
     setSubscription({ plan_code: 'pro', status: 'active', trial_end: null });
     expect(await getMaxActiveHabits(USER_ID)).toBe(Number.POSITIVE_INFINITY);
+  });
+
+  it('is unlimited for founders', async () => {
+    setFounder({ user_id: USER_ID });
+    expect(await getMaxActiveHabits(USER_ID)).toBe(Number.POSITIVE_INFINITY);
+  });
+});
+
+describe('isPlusGrandfathered', () => {
+  it('is true for a paid Plus subscription created before the cutoff', async () => {
+    setSubscription(paidPlus({ created_at: BEFORE_CUTOFF }));
+    expect(await isPlusGrandfathered(USER_ID)).toBe(true);
+  });
+
+  it('accepts past_due as still paid', async () => {
+    setSubscription(paidPlus({ created_at: BEFORE_CUTOFF, status: 'past_due' }));
+    expect(await isPlusGrandfathered(USER_ID)).toBe(true);
+  });
+
+  it('is false exactly at the cutoff', async () => {
+    setSubscription(paidPlus({ created_at: PLUS_GRANDFATHER_CUTOFF }));
+    expect(await isPlusGrandfathered(USER_ID)).toBe(false);
+  });
+
+  it.each([
+    ['no row', null],
+    ['no created_at', { ...paidPlus(), created_at: null }],
+    ['pro plan', paidPlus({ created_at: BEFORE_CUTOFF, plan_code: 'pro' })],
+    ['no Stripe subscription', paidPlus({ created_at: BEFORE_CUTOFF, stripe_subscription_id: null })],
+    ['canceled', paidPlus({ created_at: BEFORE_CUTOFF, status: 'canceled' })],
+    ['trialing', paidPlus({ created_at: BEFORE_CUTOFF, status: 'trialing' })],
+  ])('is false for %s', async (_label, row) => {
+    setSubscription(row);
+    expect(await isPlusGrandfathered(USER_ID)).toBe(false);
+  });
+
+  it('is false and logs when the query errors', async () => {
+    setSubscription(null, { message: 'db down' });
+    expect(await isPlusGrandfathered(USER_ID)).toBe(false);
+    expect(mockLogger.error).toHaveBeenCalledWith('Error checking Plus grandfathering', { userId: USER_ID, detail: 'db down' });
+  });
+});
+
+describe('getMaxHabitLinks', () => {
+  it('follows the 1 / 3 / 10 table', async () => {
+    expect(HABIT_LINK_LIMITS).toEqual({ free: 1, plus: 3, pro: 10 });
+    expect(await getMaxHabitLinks(USER_ID)).toBe(1);
+    setSubscription(paidPlus());
+    expect(await getMaxHabitLinks(USER_ID)).toBe(3);
+    setSubscription({ plan_code: 'pro', status: 'active', trial_end: null });
+    expect(await getMaxHabitLinks(USER_ID)).toBe(10);
+  });
+});
+
+describe('getStatsWindowDays', () => {
+  it('is 30 days on Base, 365 on Plus and unlimited on Pro', async () => {
+    expect(STATS_WINDOW_DAYS).toEqual({ free: 30, plus: 365, pro: null });
+    expect(await getStatsWindowDays(USER_ID)).toBe(30);
+    setSubscription(paidPlus());
+    expect(await getStatsWindowDays(USER_ID)).toBe(365);
+    setSubscription({ plan_code: 'pro', status: 'active', trial_end: null });
+    expect(await getStatsWindowDays(USER_ID)).toBeNull();
+  });
+});
+
+describe('statsWindowStartDate', () => {
+  const NOW = new Date('2026-10-20T12:00:00Z');
+
+  it('counts today as the first day of the window', () => {
+    expect(statsWindowStartDate(1, NOW)).toBe('2026-10-20');
+    expect(statsWindowStartDate(30, NOW)).toBe('2026-09-21');
+  });
+
+  it('returns null for an unlimited window', () => {
+    expect(statsWindowStartDate(null, NOW)).toBeNull();
+  });
+
+  it('defaults to the current date', () => {
+    expect(statsWindowStartDate(1)).toBe(new Date().toISOString().slice(0, 10));
+  });
+});
+
+describe('clampFromDate', () => {
+  it('keeps the requested date without a window', () => {
+    expect(clampFromDate('2020-01-01', null)).toBe('2020-01-01');
+    expect(clampFromDate(undefined, null)).toBeUndefined();
+  });
+
+  it('uses the window start when nothing was requested', () => {
+    expect(clampFromDate(undefined, '2026-09-21')).toBe('2026-09-21');
+  });
+
+  it('picks the later of both dates', () => {
+    expect(clampFromDate('2020-01-01', '2026-09-21')).toBe('2026-09-21');
+    expect(clampFromDate('2026-10-01', '2026-09-21')).toBe('2026-10-01');
+  });
+});
+
+describe('getPlanSummary', () => {
+  it('merges entitlements with the billing fields and hides Stripe ids', async () => {
+    setSubscription({
+      plan_code: 'plus',
+      status: 'active',
+      trial_end: null,
+      stripe_customer_id: 'cus_1',
+      current_period_end: '2026-11-20T00:00:00Z',
+      cancel_at_period_end: true,
+    });
+    const summary = await getPlanSummary(USER_ID);
+    expect(summary).toEqual({
+      planCode: 'plus',
+      isFounder: false,
+      status: 'active',
+      trialEnd: null,
+      currentPeriodEnd: '2026-11-20T00:00:00Z',
+      cancelAtPeriodEnd: true,
+      hasStripeCustomer: true,
+    });
+    expect(JSON.stringify(summary)).not.toContain('cus_1');
+  });
+
+  it('defaults billing fields when there is no row', async () => {
+    const summary = await getPlanSummary(USER_ID);
+    expect(summary).toMatchObject({ planCode: 'free', currentPeriodEnd: null, cancelAtPeriodEnd: false, hasStripeCustomer: false });
+  });
+
+  it('logs and still returns the plan when the billing query errors', async () => {
+    setSubscription(null, { message: 'boom' });
+    const summary = await getPlanSummary(USER_ID);
+    expect(summary.hasStripeCustomer).toBe(false);
+    expect(mockLogger.error).toHaveBeenCalledWith('Error fetching subscription for plan summary', { userId: USER_ID, detail: 'boom' });
   });
 });
 

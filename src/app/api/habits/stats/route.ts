@@ -6,6 +6,7 @@ import { habitStatsQuerySchema } from '@/lib/schemas/habits';
 import { logger } from '@/lib/logger';
 import { countRetomas, calculateCompletionRateForWeeklyCount } from '@/utils/habit-helpers';
 import type { FrequencyMode } from '@/utils/habit-helpers';
+import { getStatsWindowDays, statsWindowStartDate, clampFromDate } from '@/lib/entitlements';
 
 const SUGGEST_ADVANCE_THRESHOLD = 80;
 const SUGGEST_ADVANCE_WEEKS = 2;
@@ -168,7 +169,12 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    const { habitId, from, to } = parsed.data;
+    const { habitId, from: requestedFrom, to } = parsed.data;
+    // Ventana por plan (Base 30 d, Plus 12 m, Pro todo): recorta el histórico
+    // día a día (`completionsByDate`). Los agregados (rachas, totales, hitos)
+    // siguen siendo de todo el histórico porque de ellos dependen insignias y niveles.
+    const windowDays = await getStatsWindowDays(session.user.id);
+    const from = clampFromDate(requestedFrom, statsWindowStartDate(windowDays));
 
     let habitsQuery = supabaseAdmin
       .from('habits')
@@ -188,7 +194,7 @@ export async function GET(request: NextRequest) {
     }
 
     if (!habits?.length) {
-      return NextResponse.json({ stats: [] });
+      return NextResponse.json({ stats: [], windowDays, windowLimited: from !== requestedFrom });
     }
 
     const habitIds = habits.map(h => h.id);
@@ -318,7 +324,7 @@ export async function GET(request: NextRequest) {
       };
     });
 
-    return NextResponse.json({ stats });
+    return NextResponse.json({ stats, windowDays, windowLimited: from !== requestedFrom });
   } catch (error) {
     logger.error('Error in habits stats GET', { detail: error instanceof Error ? error.message : String(error) });
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });

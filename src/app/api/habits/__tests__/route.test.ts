@@ -170,7 +170,7 @@ describe('POST /api/habits', () => {
     mockGetServerSession.mockResolvedValue(mockSession);
     habitsBuilder.eq
       .mockReturnValueOnce(habitsBuilder)
-      .mockResolvedValueOnce({ count: 20, error: null });
+      .mockResolvedValueOnce({ count: 50, error: null });
 
     const res = await POST(makePostRequest({ name: 'New Habit' }));
     expect(res.status).toBe(400);

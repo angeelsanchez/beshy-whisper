@@ -730,6 +730,107 @@ describe('WhisperForm', () => {
     });
   });
 
+  describe('custom guided questions', () => {
+    const CUSTOM = {
+      DIA: [
+        { prompt: 'Mi intención del día', lines: 2 },
+        { prompt: 'Una cosa que evitar', lines: 1 },
+      ],
+      NOCHE: [],
+    };
+
+    beforeEach(() => {
+      useAsyncTimersAtDaytime();
+    });
+
+    function mockQuestionsResponse(body: unknown, ok = true) {
+      const base = mockFetch.getMockImplementation()!;
+      mockFetch.mockImplementation((url: string, init?: unknown) =>
+        url === '/api/user/guided-questions' && !(init as { method?: string } | undefined)?.method
+          ? Promise.resolve({ ok, json: () => Promise.resolve(body) })
+          : base(url),
+      );
+    }
+
+    async function renderGuided() {
+      window.localStorage.setItem(GUIDED_MODE_STORAGE_KEY, 'on');
+      await act(async () => {
+        render(<WhisperForm />);
+      });
+    }
+
+    it('uses the custom questions when present', async () => {
+      mockQuestionsResponse({ questions: CUSTOM, canEdit: true });
+      await renderGuided();
+
+      expect(await screen.findByText('Mi intención del día')).toBeInTheDocument();
+      expect(screen.queryByText('Tres cosas por las que doy gracias')).not.toBeInTheDocument();
+      expect(screen.getAllByRole('textbox')).toHaveLength(3);
+    });
+
+    it('composes the entry with the custom prompts', async () => {
+      mockQuestionsResponse({ questions: CUSTOM, canEdit: true });
+      await renderGuided();
+
+      fireEvent.change(await screen.findByLabelText('Mi intención del día 1'), { target: { value: 'Calma' } });
+      fireEvent.submit(document.querySelector('form')!);
+
+      await waitFor(() => {
+        const call = mockFetch.mock.calls.find((args: unknown[]) => args[0] === '/api/posts/create');
+        expect(JSON.parse((call![1] as { body: string }).body).mensaje).toBe('Mi intención del día\n– Calma');
+      }, { timeout: 5000 });
+    });
+
+    it('keeps the default questions when the user has none', async () => {
+      mockQuestionsResponse({ questions: { DIA: [], NOCHE: [] }, canEdit: true });
+      await renderGuided();
+      expect(screen.getByText('Tres cosas por las que doy gracias')).toBeInTheDocument();
+    });
+
+    it('keeps the default questions when the request fails', async () => {
+      mockQuestionsResponse({}, false);
+      await renderGuided();
+      expect(screen.getByText('Tres cosas por las que doy gracias')).toBeInTheDocument();
+    });
+
+    it('does not request custom questions while guided mode is off', () => {
+      render(<WhisperForm />);
+      expect(mockFetch.mock.calls.some((args: unknown[]) => args[0] === '/api/user/guided-questions')).toBe(false);
+    });
+
+    it('shows a quiet Pro label and the upgrade explanation to non-Pro users', async () => {
+      mockQuestionsResponse({ questions: { DIA: [], NOCHE: [] }, canEdit: false });
+      await renderGuided();
+
+      expect(screen.getByText('Pro')).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'Editar preguntas' }));
+      expect(screen.getByRole('dialog', { name: 'Preguntas propias' })).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: 'Ver planes' })).toHaveAttribute('href', '/precios');
+      expect(screen.queryByLabelText('Pregunta 1')).not.toBeInTheDocument();
+    });
+
+    it('opens the editor for Pro users and swaps in the saved questions', async () => {
+      mockQuestionsResponse({ questions: { DIA: [], NOCHE: [] }, canEdit: true });
+      await renderGuided();
+      await waitFor(() => expect(screen.queryByText('Pro')).not.toBeInTheDocument());
+
+      fireEvent.click(screen.getByRole('button', { name: 'Editar preguntas' }));
+      expect(screen.getByRole('dialog', { name: 'Preguntas de la mañana' })).toBeInTheDocument();
+      expect(screen.getByLabelText('Pregunta 1')).toHaveValue('Tres cosas por las que doy gracias');
+
+      mockFetch.mockImplementationOnce(() =>
+        Promise.resolve({
+          ok: true,
+          json: () => Promise.resolve({ franja: 'DIA', questions: [{ prompt: 'Mi propia pregunta', lines: 1 }] }),
+        }),
+      );
+      fireEvent.click(screen.getByRole('button', { name: 'Usar las predeterminadas' }));
+
+      expect(await screen.findByText('Mi propia pregunta')).toBeInTheDocument();
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+  });
+
   describe('calm confirmation', () => {
     it('shows a plain inline confirmation without celebration elements', async () => {
       vi.useRealTimers();

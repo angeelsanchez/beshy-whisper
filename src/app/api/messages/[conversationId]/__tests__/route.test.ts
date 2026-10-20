@@ -30,6 +30,11 @@ vi.mock('@/lib/push-notify', () => ({
   sendPushToUserIfEnabled: (...args: unknown[]) => mockSendPushToUserIfEnabled(...args),
 }));
 
+const mockIsBlockedBetween = vi.fn().mockResolvedValue(false);
+vi.mock('@/lib/user-safety', () => ({
+  isBlockedBetween: () => mockIsBlockedBetween(),
+}));
+
 import { GET, POST } from '../route';
 
 const USER_A = '11111111-1111-1111-1111-111111111111';
@@ -161,6 +166,15 @@ describe('GET /api/messages/[conversationId]', () => {
     expect(res.status).toBe(403);
     const body = await res.json();
     expect(body.error).toBe('No tienes acceso a esta conversacion');
+  });
+
+  it('returns 403 when the users have blocked each other', async () => {
+    mockGetServerSession.mockResolvedValue({ user: { id: USER_A } });
+    mockFrom.mockReturnValue(makeConversationLookupBuilder({ user_a_id: USER_A, user_b_id: USER_B }));
+    mockIsBlockedBetween.mockResolvedValueOnce(true);
+
+    const res = await GET(createGetRequest(CONV_ID), { params: makeConversationParams(CONV_ID) });
+    expect(res.status).toBe(403);
   });
 
   it('returns 403 when conversation does not exist', async () => {
@@ -449,6 +463,18 @@ describe('POST /api/messages/[conversationId]', () => {
         user_b_id: '55555555-5555-5555-5555-555555555555',
       })
     );
+
+    const res = await POST(createPostRequest(CONV_ID, { content: 'Hello' }), {
+      params: makeConversationParams(CONV_ID),
+    });
+    expect(res.status).toBe(403);
+  });
+
+  it('returns 403 when sending to a blocked user', async () => {
+    mockGetServerSession.mockResolvedValue({ user: { id: USER_A } });
+    mockFrom.mockReturnValue(makeConversationLookupBuilder({ user_a_id: USER_A, user_b_id: USER_B }));
+    mockAreMutualFollows.mockResolvedValue(true);
+    mockIsBlockedBetween.mockResolvedValueOnce(true);
 
     const res = await POST(createPostRequest(CONV_ID, { content: 'Hello' }), {
       params: makeConversationParams(CONV_ID),

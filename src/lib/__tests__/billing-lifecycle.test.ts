@@ -24,6 +24,10 @@ vi.mock('@/lib/push-notify', () => ({
   sendPushToUserIfEnabled: mockSendPushToUserIfEnabled,
 }));
 
+const mockStripeRetrieve = vi.hoisted(() => vi.fn());
+const mockGetStripeClient = vi.hoisted(() => vi.fn());
+vi.mock('@/lib/stripe', () => ({ getStripeClient: mockGetStripeClient }));
+
 vi.mock('@/lib/supabase-admin', () => {
   const METHODS = ['select', 'insert', 'update', 'eq', 'is', 'not', 'gt', 'lte', 'limit', 'or', 'maybeSingle'];
   function builder(table: string): Record<string, unknown> {
@@ -52,6 +56,7 @@ import {
   formatBillingDate,
   parseBillingInterval,
   resolveRenewalAmount,
+  fetchSubscriptionAmount,
   buildRenewalCopy,
   RENEWAL_CANCEL_SENTENCE,
   expireEndedTrials,
@@ -176,9 +181,24 @@ describe('copy helpers', () => {
     expect(parseBillingInterval(null)).toBeNull();
   });
 
+  it('prefers the real Stripe price of the subscription (grandfathered amounts)', async () => {
+    mockGetStripeClient.mockReturnValue({ subscriptions: { retrieve: mockStripeRetrieve } });
+    mockStripeRetrieve.mockResolvedValueOnce({ items: { data: [{ price: { unit_amount: 6999 } }] } });
+    expect(await fetchSubscriptionAmount('sub_1')).toBe(69.99);
+    mockStripeRetrieve.mockRejectedValueOnce(new Error('boom'));
+    expect(await fetchSubscriptionAmount('sub_1')).toBeNull();
+    mockStripeRetrieve.mockResolvedValueOnce({ items: { data: [] } });
+    expect(await fetchSubscriptionAmount('sub_1')).toBeNull();
+    expect(await fetchSubscriptionAmount(null)).toBeNull();
+    mockGetStripeClient.mockReturnValue(null);
+    expect(await fetchSubscriptionAmount('sub_1')).toBeNull();
+    const copy = buildRenewalCopy({ planCode: 'pro', interval: 'annual', renewalDate: '2026-11-15T10:00:00Z', amount: 69.99 });
+    expect(copy.body).toContain('69,99 €');
+  });
+
   it('resolves the renewal amount from pricing', () => {
     expect(resolveRenewalAmount('plus', 'annual')).toBe(39.99);
-    expect(resolveRenewalAmount('pro', 'monthly')).toBe(9.99);
+    expect(resolveRenewalAmount('pro', 'monthly')).toBe(7.99);
     expect(resolveRenewalAmount('pro', null)).toBeNull();
     expect(resolveRenewalAmount('free', 'monthly')).toBeNull();
     expect(resolveRenewalAmount('gold' as PlanCode, 'monthly')).toBeNull();
@@ -358,7 +378,7 @@ describe('sendRenewalReminders', () => {
     expect(callsOf('is').map((c) => c.args)).toContainEqual(['renewal_notified_period_end', null]);
     const notice = insertedNotifications()[0];
     expect(notice).toMatchObject({ type: 'billing_renewal' });
-    expect(notice.body).toContain('69,99 €');
+    expect(notice.body).toContain('49,99 €');
     expect(notice.body).toContain(RENEWAL_CANCEL_SENTENCE);
     expect(mockSendPushToUser).toHaveBeenCalled();
     expect(mockSendPushToUserIfEnabled).not.toHaveBeenCalled();

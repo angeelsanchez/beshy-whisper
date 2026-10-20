@@ -1,0 +1,137 @@
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+
+const mockLogger = vi.hoisted(() => ({ error: vi.fn(), warn: vi.fn(), info: vi.fn() }));
+vi.mock('@/lib/logger', () => ({ logger: mockLogger }));
+
+import PlanStatusCard from '@/components/PlanStatusCard';
+
+const fetchMock = vi.fn();
+
+const SUMMARY = {
+  planCode: 'plus',
+  isFounder: false,
+  status: 'active',
+  trialEnd: null,
+  currentPeriodEnd: null,
+  cancelAtPeriodEnd: false,
+  hasStripeCustomer: true,
+};
+
+function jsonResponse(body: unknown, status = 200): Response {
+  return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
+}
+
+function routeFetch(handlers: Record<string, () => Response | Promise<Response>>): void {
+  fetchMock.mockImplementation((url: string) => {
+    const handler = handlers[url];
+    return handler ? Promise.resolve(handler()) : Promise.reject(new Error(`unexpected ${url}`));
+  });
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  vi.stubGlobal('fetch', fetchMock);
+  URL.createObjectURL = vi.fn(() => 'blob:x');
+  URL.revokeObjectURL = vi.fn();
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+describe('PlanStatusCard', () => {
+  it('shows a loading state, then the plan and its status', async () => {
+    routeFetch({ '/api/user/plan': () => jsonResponse(SUMMARY) });
+    render(<PlanStatusCard />);
+    expect(screen.getByText('Cargando…')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Plus' })).toBeInTheDocument();
+    expect(screen.getByText('Activo')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Gestionar suscripción' })).toBeInTheDocument();
+  });
+
+  it('links to pricing when there is no Stripe customer', async () => {
+    routeFetch({ '/api/user/plan': () => jsonResponse({ ...SUMMARY, planCode: 'free', status: 'none', hasStripeCustomer: false }) });
+    render(<PlanStatusCard />);
+    expect(await screen.findByRole('heading', { name: 'Base' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Ver planes' })).toHaveAttribute('href', '/precios');
+    expect(screen.queryByRole('button', { name: 'Gestionar suscripción' })).not.toBeInTheDocument();
+  });
+
+  it('degrades when the plan cannot load', async () => {
+    routeFetch({ '/api/user/plan': () => jsonResponse({ error: 'x' }, 500) });
+    render(<PlanStatusCard />);
+    expect(await screen.findByRole('heading', { name: 'No disponible' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Ver planes' })).toBeInTheDocument();
+    expect(mockLogger.warn).toHaveBeenCalled();
+  });
+
+  it('opens the billing portal', async () => {
+    const original = globalThis.location;
+    Object.defineProperty(globalThis, 'location', { value: { href: '' }, writable: true, configurable: true });
+    routeFetch({
+      '/api/user/plan': () => jsonResponse(SUMMARY),
+      '/api/billing/portal': () => jsonResponse({ url: 'https://billing.stripe.com/p/1' }),
+    });
+    render(<PlanStatusCard />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Gestionar suscripción' }));
+    await waitFor(() => expect(globalThis.location.href).toBe('https://billing.stripe.com/p/1'));
+    expect(fetchMock).toHaveBeenCalledWith('/api/billing/portal', { method: 'POST' });
+    Object.defineProperty(globalThis, 'location', { value: original, writable: true, configurable: true });
+  });
+
+  it.each([
+    ['an error status', () => jsonResponse({}, 404)],
+    ['a missing url', () => jsonResponse({})],
+  ])('shows an error when the portal returns %s', async (_label, portal) => {
+    routeFetch({ '/api/user/plan': () => jsonResponse(SUMMARY), '/api/billing/portal': portal });
+    render(<PlanStatusCard />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Gestionar suscripción' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('No se pudo abrir la gestión de la suscripción.');
+  });
+
+  it('downloads my data as a file', async () => {
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    routeFetch({
+      '/api/user/plan': () => jsonResponse(SUMMARY),
+      '/api/user/export': () =>
+        new Response('{"a":1}', { status: 200, headers: { 'Content-Disposition': 'attachment; filename="d.json"' } }),
+    });
+    render(<PlanStatusCard />);
+    await userEvent.click(screen.getByRole('button', { name: 'Descargar mis datos' }));
+    expect(await screen.findByRole('status')).toHaveTextContent('Tus datos se han descargado en JSON.');
+    expect(click).toHaveBeenCalled();
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:x');
+    click.mockRestore();
+  });
+
+  it.each([
+    [429, 'Ya has descargado tus datos hace un momento. Inténtalo en un minuto.'],
+    [500, 'Algo ha fallado. Inténtalo de nuevo.'],
+  ])('explains a %i from the export', async (status, message) => {
+    routeFetch({ '/api/user/plan': () => jsonResponse(SUMMARY), '/api/user/export': () => jsonResponse({}, status) });
+    render(<PlanStatusCard />);
+    await userEvent.click(screen.getByRole('button', { name: 'Descargar mis datos' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(message);
+  });
+
+  it('logs and shows a generic error when the request throws', async () => {
+    routeFetch({ '/api/user/plan': () => jsonResponse(SUMMARY) });
+    render(<PlanStatusCard />);
+    await userEvent.click(screen.getByRole('button', { name: 'Descargar mis datos' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Algo ha fallado. Inténtalo de nuevo.');
+    expect(mockLogger.error).toHaveBeenCalledWith('Plan card action failed', expect.objectContaining({ kind: 'export' }));
+  });
+
+  it('ignores the plan request when unmounted early', () => {
+    fetchMock.mockImplementation((_url: string, init?: RequestInit) =>
+      new Promise((_resolve, reject) => {
+        init?.signal?.addEventListener('abort', () => reject(new Error('aborted')));
+      })
+    );
+    const { unmount } = render(<PlanStatusCard />);
+    unmount();
+    expect(mockLogger.warn).not.toHaveBeenCalled();
+  });
+});

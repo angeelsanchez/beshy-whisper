@@ -12,6 +12,7 @@ import ChallengeToggle from './ChallengeToggle';
 import WhisperHabitSelector from './WhisperHabitSelector';
 import type { HabitSnapshotPayload } from './WhisperHabitSelector';
 import ManifestationSection from './ManifestationSection';
+import GuidedQuestionsEditor from './GuidedQuestionsEditor';
 import ManifestationCelebrationModal from './ManifestationCelebrationModal';
 import type { FulfilledManifestation } from '@/hooks/useManifestations';
 import { useActiveChallenge } from '@/hooks/useActiveChallenge';
@@ -20,14 +21,19 @@ import { logger } from '@/lib/logger';
 import { isDaytimeHour } from '@/lib/theme';
 import { getPromptOfTheDay } from '@/data/writing-prompts';
 import {
-  GUIDED_QUESTIONS,
   MAX_WHISPER_LENGTH,
+  NO_CUSTOM_GUIDED_QUESTIONS,
   composeGuidedEntry,
   fitsWhisperLength,
+  parseCustomGuidedQuestions,
   readGuidedModePreference,
+  resolveGuidedQuestions,
   saveGuidedModePreference,
+  type CustomGuidedQuestion,
+  type CustomGuidedQuestions,
   type GuidedAnswers,
   type GuidedFranja,
+  type GuidedQuestion,
 } from '@/lib/guided-entry';
 
 const MAX_OBJECTIVES = 15;
@@ -112,15 +118,15 @@ function PeriodTab({ label, active, onSelect }: PeriodTabProps) {
 }
 
 interface GuidedFieldsProps {
-  readonly franja: GuidedFranja;
+  readonly questions: readonly GuidedQuestion[];
   readonly answers: GuidedAnswers;
   readonly onAnswerChange: (questionId: string, lineIndex: number, value: string) => void;
 }
 
-function GuidedFields({ franja, answers, onAnswerChange }: GuidedFieldsProps) {
+function GuidedFields({ questions, answers, onAnswerChange }: GuidedFieldsProps) {
   return (
     <div className="mb-2 space-y-6">
-      {GUIDED_QUESTIONS[franja].map((question) => (
+      {questions.map((question) => (
         <fieldset key={question.id}>
           <legend className="mb-1 text-meta text-ink/70">{question.prompt}</legend>
           {Array.from({ length: question.lines }, (_, lineIndex) => (
@@ -174,6 +180,9 @@ export default function WhisperForm() {
   const [message, setMessage] = useState('');
   const [guidedMode, setGuidedMode] = useState(false);
   const [guidedAnswers, setGuidedAnswers] = useState<GuidedAnswers>({});
+  const [customQuestions, setCustomQuestions] = useState<CustomGuidedQuestions>(NO_CUSTOM_GUIDED_QUESTIONS);
+  const [canEditQuestions, setCanEditQuestions] = useState(false);
+  const [questionsEditorOpen, setQuestionsEditorOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [confirmation, setConfirmation] = useState<string | null>(null);
   const [memoryShownAt, setMemoryShownAt] = useState<number | null>(null);
@@ -203,7 +212,11 @@ export default function WhisperForm() {
   const isDay = useTimeOfDay();
   const dayFranja: GuidedFranja = isDay ? 'DIA' : 'NOCHE';
   const guidedActive = guidedMode && !isWeekly;
-  const entryText = guidedActive ? composeGuidedEntry(dayFranja, guidedAnswers) : message;
+  const guidedQuestions = useMemo(
+    () => resolveGuidedQuestions(dayFranja, customQuestions[dayFranja]),
+    [dayFranja, customQuestions],
+  );
+  const entryText = guidedActive ? composeGuidedEntry(dayFranja, guidedAnswers, guidedQuestions) : message;
   const canSubmit = !isSubmitting && entryText.trim().length > 0 && fitsWhisperLength(entryText);
   const placeholder = useMemo(
     () => (isWeekly ? WEEKLY_PLACEHOLDER : getPromptOfTheDay(dayFranja).text),
@@ -213,6 +226,27 @@ export default function WhisperForm() {
   useEffect(() => {
     setGuidedMode(readGuidedModePreference());
   }, []);
+
+  useEffect(() => {
+    if (!guidedMode || !session?.user?.id) return;
+    let cancelled = false;
+    const loadCustomQuestions = async () => {
+      try {
+        const response = await fetch('/api/user/guided-questions');
+        if (!response.ok || cancelled) return;
+        const data = (await response.json()) as { questions?: unknown; canEdit?: unknown };
+        if (cancelled) return;
+        setCustomQuestions(parseCustomGuidedQuestions(data.questions));
+        setCanEditQuestions(data.canEdit === true);
+      } catch (loadError) {
+        logger.error('Error loading guided questions', { error: String(loadError) });
+      }
+    };
+    void loadCustomQuestions();
+    return () => {
+      cancelled = true;
+    };
+  }, [guidedMode, session?.user?.id]);
 
   useEffect(() => {
     if (!confirmation) return;
@@ -593,13 +627,18 @@ export default function WhisperForm() {
   };
 
   const handleGuidedAnswerChange = (questionId: string, lineIndex: number, value: string) => {
-    const question = GUIDED_QUESTIONS[dayFranja].find((q) => q.id === questionId);
+    const question = guidedQuestions.find((q) => q.id === questionId);
     if (!question) return;
     setGuidedAnswers((prev) => {
       const lines = [...(prev[questionId] ?? Array<string>(question.lines).fill(''))];
       lines[lineIndex] = value;
       return { ...prev, [questionId]: lines };
     });
+  };
+
+  const handleQuestionsSaved = (questions: readonly CustomGuidedQuestion[]) => {
+    setCustomQuestions((prev) => ({ ...prev, [dayFranja]: questions }));
+    setQuestionsEditorOpen(false);
   };
 
   const handleAddObjective = () => {
@@ -693,9 +732,31 @@ export default function WhisperForm() {
         )}
       </div>
 
+      {questionsEditorOpen && (
+        <GuidedQuestionsEditor
+          franja={dayFranja}
+          questions={customQuestions[dayFranja]}
+          canEdit={canEditQuestions}
+          onClose={() => setQuestionsEditorOpen(false)}
+          onSaved={handleQuestionsSaved}
+        />
+      )}
+
       <form onSubmit={handleSubmit}>
         {guidedActive ? (
-          <GuidedFields franja={dayFranja} answers={guidedAnswers} onAnswerChange={handleGuidedAnswerChange} />
+          <>
+            <GuidedFields questions={guidedQuestions} answers={guidedAnswers} onAnswerChange={handleGuidedAnswerChange} />
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setQuestionsEditorOpen(true)}
+                className="min-h-[44px] text-meta text-ink/70 underline underline-offset-4 transition-colors hover:text-ink active:opacity-60"
+              >
+                Editar preguntas
+              </button>
+              {!canEditQuestions && <span className="text-meta text-ink/70">Pro</span>}
+            </div>
+          </>
         ) : (
           <>
             <label htmlFor="whisper-textarea" className="sr-only">Escribe tu whisper aquí</label>

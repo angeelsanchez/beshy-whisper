@@ -109,3 +109,25 @@ Modelo de datos nuevo (migraciones aditivas): `focus_sessions`, `town_buildings`
 | Family Controls tarda o se deniega | No se anuncia en `/precios` hasta tenerlo; Pro se sostiene con crear/estadísticas/preguntas |
 | Moderación del social (Habitica cerró sus gremios en 2023 por coste) | Grupos pequeños (≤20), privados por invitación, denunciar/bloquear, sin foros públicos |
 | Un solo desarrollador | Hoja de ruta por valor visible; lo nativo empieza tras validar el pueblo en web |
+
+## 8. Decisiones del 2026-10-20
+
+- **Primero la PWA**, después las tiendas. Los testers de Play (12+ durante 14 días) salen cuando la PWA esté activa:
+  1. Instagram: publicación pidiendo testers.
+  2. Correo a los primeros registrados y a los más activos.
+  3. Correo a quienes pagaron primero, aunque hoy no tengan suscripción.
+- **Sapos** (Brian Tracy, *Eat That Frog* + regla de 2 minutos de James Clear), pilar nuevo:
+  - **Mecánica:** cada día nombras la tarea que más evitas, la trocéas empezando por un primer paso de 2 minutos y la ramificas según el bloqueo ("no sé por dónde empezar", "es enorme", "me da miedo hacerlo mal", "es aburrido", "depende de otra persona").
+  - **Base:** 1 sapo al día y el primer paso de 2 minutos. Así el núcleo es gratis y engancha sin dopamina.
+  - **Plus:** ramificación en árbol, plantillas por bloqueo, recordatorio matinal e historial.
+  - **Pro:** sapo compartido con un partner (solo se ve el estado) y revisión semanal.
+  - **Valoración:** podría ser una app propia. Primero se valida dentro de BESHY y, si funciona, se separa reutilizando el mismo backend.
+- **Sprint en curso:**
+  - denunciar y bloquear;
+  - límites de plan 3/10/∞, partners 1/3/10 y estadísticas 30 días/12 meses/histórico;
+  - plan visible en el perfil y exportación de datos gratis;
+  - precios Pro 7,99 € / 34,99 € / 49,99 €;
+  - Pro crea iniciativas desde la app;
+  - sesiones de foco reales;
+  - sapos;
+  - preguntas guiadas propias (Pro).

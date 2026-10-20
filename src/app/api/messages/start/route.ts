@@ -5,6 +5,7 @@ import { authOptions } from '@/app/api/auth/[...nextauth]/auth';
 import { logger } from '@/lib/logger';
 import { startConversationSchema } from '@/lib/schemas/messages';
 import { areMutualFollows, getCanonicalPair } from '@/lib/mutual-follow';
+import { isBlockedBetween } from '@/lib/user-safety';
 
 export async function POST(request: NextRequest): Promise<NextResponse> {
   try {
@@ -46,6 +47,10 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
 
     if (!targetUser) {
       return NextResponse.json({ error: 'Usuario no encontrado' }, { status: 404 });
+    }
+
+    if (await isBlockedBetween(currentUserId, targetUserId)) {
+      return NextResponse.json({ error: 'No puedes enviar mensajes a este usuario' }, { status: 403 });
     }
 
     const isMutual = await areMutualFollows(currentUserId, targetUserId);

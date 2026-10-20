@@ -6,11 +6,12 @@ import { useAuthSession } from '@/hooks/useAuthSession';
 import { useHabits } from '@/hooks/useHabits';
 import HabitWizard from '@/components/HabitWizard';
 import type { HabitWizardData } from '@/components/HabitWizard';
+import UpgradePrompt from '@/components/UpgradePrompt';
 
 export default function NewHabitPage(): React.ReactElement | null {
   const router = useRouter();
   const { session, isLoading } = useAuthSession();
-  const { createHabit } = useHabits();
+  const { createHabit, upgradeMessage, clearUpgradeMessage } = useHabits();
 
   const handleSubmit = useCallback(async (data: HabitWizardData): Promise<boolean> => {
     const habit = await createHabit(data);
@@ -32,5 +33,10 @@ export default function NewHabitPage(): React.ReactElement | null {
     return null;
   }
 
-  return <HabitWizard mode="create" onSubmit={handleSubmit} />;
+  return (
+    <>
+      <HabitWizard mode="create" onSubmit={handleSubmit} />
+      <UpgradePrompt open={upgradeMessage !== null} onClose={clearUpgradeMessage} message={upgradeMessage ?? undefined} />
+    </>
+  );
 }

@@ -127,7 +127,7 @@ export const PLANS: readonly Plan[] = [
     code: 'pro',
     name: 'Pro',
     tagline: 'Todo, por poco más que Plus',
-    price: { monthly: 7.99, semiannual: 34.99, annual: 49.99 },
+    price: { monthly: 6.99, semiannual: 32.99, annual: 44.99 },
     features: planHeadlines('pro'),
   },
 ];

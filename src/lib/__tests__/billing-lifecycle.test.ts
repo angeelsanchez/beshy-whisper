@@ -198,7 +198,7 @@ describe('copy helpers', () => {
 
   it('resolves the renewal amount from pricing', () => {
     expect(resolveRenewalAmount('plus', 'annual')).toBe(39.99);
-    expect(resolveRenewalAmount('pro', 'monthly')).toBe(7.99);
+    expect(resolveRenewalAmount('pro', 'monthly')).toBe(6.99);
     expect(resolveRenewalAmount('pro', null)).toBeNull();
     expect(resolveRenewalAmount('free', 'monthly')).toBeNull();
     expect(resolveRenewalAmount('gold' as PlanCode, 'monthly')).toBeNull();
@@ -378,7 +378,7 @@ describe('sendRenewalReminders', () => {
     expect(callsOf('is').map((c) => c.args)).toContainEqual(['renewal_notified_period_end', null]);
     const notice = insertedNotifications()[0];
     expect(notice).toMatchObject({ type: 'billing_renewal' });
-    expect(notice.body).toContain('49,99 €');
+    expect(notice.body).toContain('44,99 €');
     expect(notice.body).toContain(RENEWAL_CANCEL_SENTENCE);
     expect(mockSendPushToUser).toHaveBeenCalled();
     expect(mockSendPushToUserIfEnabled).not.toHaveBeenCalled();

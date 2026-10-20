@@ -61,10 +61,10 @@ Principio: **escribir, la comunidad, tu racha, el foco y un pueblo básico son g
 | | Mensual | Anual | Anual por mes |
 |---|---|---|---|
 | Plus | 5,99 € | 39,99 € | 3,33 € |
-| Pro | **7,99 €** | **49,99 €** | **4,17 €** |
+| Pro | **6,99 €** | **44,99 €** | **3,75 €** |
 
-- Diferencia Plus→Pro: +33 % mensual, **+10 € al año**. En `/precios` se dice literalmente: "Por 10 € más al año, lo tienes todo". Plus queda como plan ancla y Pro como el evidente.
-- Con el diferencial actual (+67/+75 %) Pro no se elige; el estudio recomendaba +50 %. Bajamos más porque Pro aún no tiene lo nativo; **cuando salgan bloqueo de apps y Watch, Pro sube a 9,99 € / 59,99 € solo para nuevos** (los actuales mantienen precio: argumento de venta y cero quejas tipo Forest).
+- Diferencia Plus→Pro: +1 €/mes, +3 € a 6 meses, **+5 € al año** (tope fijado por Carlos). En `/precios` se dice literalmente: "Por 5 € más al año, Pro lo tiene todo". Plus queda como plan ancla y Pro como el evidente.
+- El diferencial anterior (+67/+75 %) hacía que Pro no se eligiera. Cuando lleguen bloqueo de apps y Watch, cualquier subida debe respetar el tope de 5 € al año sobre Plus (se sube a la vez o no se sube).
 - Prueba: 14 días de **Pro** sin tarjeta (ya implementado). Fundadores: Pro de por vida (25).
 - Ojo: las cifras de "60–70 % eligen el plan medio" y el efecto señuelo de Ariely tienen evidencia floja; lo validamos con nuestros eventos (`checkout_started{plan}`), no lo damos por hecho.
 
@@ -89,14 +89,14 @@ No hay forma de publicar gratis: Apple solo exime a ONG, centros educativos y or
 | 2–3 | Timer de foco libre: modelo `focus_sessions` creado en servidor (inicio/fin/tipo/estado), pausa, cuenta atrás, historial; Play (TWA) en prueba cerrada | Foco de verdad |
 | 3–5 | Pueblo a tinta v1: estado del pueblo, barrios, andamios, placa "¿qué has construido?", tope diario, modo papel | El pilar nuevo |
 | 5–6 | Foco conjunto (Supabase Realtime Presence) + obra común de iniciativas + visitas | Lo social |
-| 6–14 | Fase B/B2 nativa; con bloqueo y Watch, subida de precio de Pro para nuevos | Lo espectacular |
+| 6–14 | Fase B/B2 nativa: bloqueo de apps y Watch entran en Pro | Lo espectacular |
 
 Modelo de datos nuevo (migraciones aditivas): `focus_sessions`, `town_buildings` (tipo, nivel, placa), `town_ledger` (minutos válidos por día, respeta el tope), `cofocus_rooms` + `cofocus_participants`, `town_paths` (entre dos usuarios). Todo validado en servidor: el cliente no puede declarar minutos.
 
 ## 6. Decisiones que tomo por defecto (cambiables)
 
 - Nombre del pilar: "Pueblo" (cercano, calmado) en vez de "ciudad".
-- Precios Pro 7,99 € / 49,99 € ya; subida a 9,99 € / 59,99 € con lo nativo.
+- Precios Pro 6,99 € / 32,99 € / 44,99 € (Plus +1 € / +3 € / +5 €).
 - Plus pasa de "hábitos ilimitados" a 10: a quien ya pague Plus se le mantiene ilimitado (grandfathering).
 - Primero Android (más rápido y barato), después iOS.
 
@@ -126,7 +126,7 @@ Modelo de datos nuevo (migraciones aditivas): `focus_sessions`, `town_buildings`
   - denunciar y bloquear;
   - límites de plan 3/10/∞, partners 1/3/10 y estadísticas 30 días/12 meses/histórico;
   - plan visible en el perfil y exportación de datos gratis;
-  - precios Pro 7,99 € / 34,99 € / 49,99 €;
+  - precios Pro 6,99 € / 32,99 € / 44,99 €;
   - Pro crea iniciativas desde la app;
   - sesiones de foco reales;
   - sapos;
@@ -139,4 +139,4 @@ Modelo de datos nuevo (migraciones aditivas): `focus_sessions`, `town_buildings`
 - **Regla de precios** (se mantiene en futuros cambios):
   - gran diferencia de valor entre Base y Pro;
   - precio bajo en general;
-  - **muy poca diferencia de precio entre Plus y Pro** (hoy +2 €/mes, +10 €/año).
+  - **muy poca diferencia de precio entre Plus y Pro**: como mucho 5 € al año (hoy +1 €/mes, +3 €/6 meses, +5 €/año). Corregido el 2026-10-20 a petición de Carlos (antes +10 €/año).

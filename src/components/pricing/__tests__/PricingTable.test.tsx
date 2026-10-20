@@ -36,8 +36,8 @@ describe('PricingTable', () => {
 
   it('states the annual Plus→Pro difference computed from the prices', () => {
     render(<PricingTable />);
-    expect(screen.getByText('Por 10 € más al año, Pro lo tiene todo.')).toBeInTheDocument();
-    expect(screen.getByText('49,99€')).toBeInTheDocument();
+    expect(screen.getByText('Por 5 € más al año, Pro lo tiene todo.')).toBeInTheDocument();
+    expect(screen.getByText('44,99€')).toBeInTheDocument();
   });
 
   it('renders card headlines derived from the matrix and the tier lead-ins', () => {
@@ -74,7 +74,7 @@ describe('PricingTable', () => {
     const conditions = screen.getByRole('region', { name: 'Condiciones' });
     expect(within(conditions).getByText(/14 días de Pro sin tarjeta/)).toBeInTheDocument();
     expect(within(conditions).getByText(/incluyen IVA/)).toBeInTheDocument();
-    expect(within(conditions).getByText(/Pro: 7,99 €\/mes, 34,99 € cada 6 meses o 49,99 €\/año/)).toBeInTheDocument();
+    expect(within(conditions).getByText(/Pro: 6,99 €\/mes, 32,99 € cada 6 meses o 44,99 €\/año/)).toBeInTheDocument();
     expect(within(conditions).getByText(/mantienes tus condiciones/)).toBeInTheDocument();
     expect(within(conditions).getByText(/15 días antes/)).toBeInTheDocument();
     expect(within(conditions).getByText(/No se borra nada/)).toBeInTheDocument();

@@ -29,7 +29,7 @@ describe('PLANS', () => {
 
   it('uses the v2 prices (IVA incluido)', () => {
     expect(PLANS[1].price).toEqual({ monthly: 5.99, semiannual: 29.99, annual: 39.99 });
-    expect(PLANS[2].price).toEqual({ monthly: 7.99, semiannual: 34.99, annual: 49.99 });
+    expect(PLANS[2].price).toEqual({ monthly: 6.99, semiannual: 32.99, annual: 44.99 });
   });
 
   it('plus and pro plans have monthly < semiannual < annual', () => {
@@ -60,7 +60,7 @@ describe('formatPriceShort', () => {
 
 describe('proAnnualPremium', () => {
   it('is the annual Pro minus annual Plus, rounded to cents', () => {
-    expect(proAnnualPremium()).toBe(10);
+    expect(proAnnualPremium()).toBe(5);
   });
 
   it('returns 0 when a paid plan or its price is missing', () => {

@@ -25,7 +25,12 @@ export type ProductEventName =
   | 'referral_click'
   | 'referral_attributed'
   | 'referral_reward_granted'
-  | 'referral_reward_capped';
+  | 'referral_reward_capped'
+  | 'focus_session_finished'
+  | 'frog_created'
+  | 'frog_first_step'
+  | 'frog_eaten'
+  | 'data_exported';
 
 /**
  * Registra un evento de producto en `product_events` (tabla creada en la

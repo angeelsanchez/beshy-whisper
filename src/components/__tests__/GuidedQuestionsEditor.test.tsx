@@ -1,9 +1,12 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 
 vi.mock('@/lib/logger', () => ({ logger: { info: vi.fn(), error: vi.fn(), warn: vi.fn() } }));
 
 import GuidedQuestionsEditor from '../GuidedQuestionsEditor';
+import { TWA_STORAGE_KEY } from '@/lib/twa';
+
+afterEach(() => sessionStorage.clear());
 
 const mockFetch = vi.fn();
 const onClose = vi.fn();
@@ -133,6 +136,19 @@ describe('GuidedQuestionsEditor', () => {
     expect(screen.getByRole('dialog', { name: 'Preguntas propias' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Ver planes' })).toHaveAttribute('href', '/precios');
     expect(screen.queryByLabelText('Pregunta 1')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Cerrar' }));
+    expect(onClose).toHaveBeenCalled();
+  });
+});
+
+describe('GuidedQuestionsEditor Pro notice inside the TWA', () => {
+  it('shows a neutral notice without the plan pitch or any link', () => {
+    sessionStorage.setItem(TWA_STORAGE_KEY, '1');
+    renderEditor({ canEdit: false });
+    expect(screen.getByRole('dialog', { name: 'Preguntas propias' })).toBeInTheDocument();
+    expect(screen.getByText('Esta función es de Plus/Pro.')).toBeInTheDocument();
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
+    expect(screen.queryByText(/plan Pro/)).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Cerrar' }));
     expect(onClose).toHaveBeenCalled();
   });

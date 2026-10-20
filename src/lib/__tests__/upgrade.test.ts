@@ -9,6 +9,11 @@ import {
   DEFAULT_UPGRADE_MESSAGE,
   DEFAULT_EXPORT_FILENAME,
   PLAN_LABELS,
+  PRICING_PATH,
+  getPricingHref,
+  TWA_UPGRADE_MESSAGE,
+  TWA_SUBSCRIPTION_NOTICE,
+  TWA_PLANS_TITLE,
 } from '../upgrade';
 
 function json(body: unknown, status: number): Response {
@@ -92,6 +97,13 @@ describe('describePlanStatus', () => {
     expect(describePlanStatus({ ...base, status: 'past_due' })).toBe('Pago pendiente: revisa tu método de pago');
   });
 
+  it('describes a past_due payment without a call to action inside the TWA', () => {
+    expect(describePlanStatus({ ...base, status: 'past_due' }, { isTwa: true })).toBe('Pago pendiente');
+    expect(describePlanStatus({ ...base, status: 'past_due' }, { isTwa: false })).toBe(
+      'Pago pendiente: revisa tu método de pago',
+    );
+  });
+
   it('describes an active plan with renewal date', () => {
     expect(describePlanStatus({ ...base, currentPeriodEnd: DATE })).toBe(`Activo · se renueva el ${formatPlanDate(DATE)}`);
   });
@@ -112,5 +124,23 @@ describe('filenameFromDisposition', () => {
 
   it.each([[null], ['attachment']])('falls back for %j', header => {
     expect(filenameFromDisposition(header)).toBe(DEFAULT_EXPORT_FILENAME);
+  });
+});
+
+describe('getPricingHref', () => {
+  it('returns the pricing path on the web', () => {
+    expect(getPricingHref(false)).toBe(PRICING_PATH);
+  });
+
+  it('returns null inside the TWA', () => {
+    expect(getPricingHref(true)).toBeNull();
+  });
+});
+
+describe('TWA copy', () => {
+  it('has neutral texts without links or prices', () => {
+    for (const text of [TWA_UPGRADE_MESSAGE, TWA_SUBSCRIPTION_NOTICE, TWA_PLANS_TITLE]) {
+      expect(text).not.toMatch(/https?:|www\.|\.es|€/);
+    }
   });
 });

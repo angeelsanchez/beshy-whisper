@@ -2,6 +2,8 @@
 
 import Link from 'next/link';
 import InitiativeSheet from '@/components/InitiativeSheet';
+import { useIsTwa } from '@/hooks/useIsTwa';
+import { TWA_UPGRADE_MESSAGE, getPricingHref } from '@/lib/upgrade';
 import { PRO_MAX_ACTIVE_INITIATIVES, PRO_MAX_PARTICIPANTS } from '@/app/api/initiatives/initiative-limits';
 
 interface InitiativeProGateSheetProps {
@@ -11,6 +13,21 @@ interface InitiativeProGateSheetProps {
 export default function InitiativeProGateSheet({
   onClose,
 }: InitiativeProGateSheetProps): React.ReactElement {
+  const pricingHref = getPricingHref(useIsTwa());
+
+  if (pricingHref === null) {
+    return (
+      <InitiativeSheet title="Crear iniciativas" titleId="initiative-pro-gate-title" onClose={onClose}>
+        <div className="space-y-4">
+          <p className="text-sm text-ink">{TWA_UPGRADE_MESSAGE}</p>
+          <p className="text-sm text-ink/70">
+            Con tu plan actual puedes unirte a todas las iniciativas que ya existen.
+          </p>
+        </div>
+      </InitiativeSheet>
+    );
+  }
+
   return (
     <InitiativeSheet title="Crear iniciativas es Pro" titleId="initiative-pro-gate-title" onClose={onClose}>
       <div className="space-y-4">
@@ -22,7 +39,7 @@ export default function InitiativeProGateSheet({
           Con tu plan actual puedes unirte a todas las iniciativas que ya existen.
         </p>
         <Link
-          href="/precios"
+          href={pricingHref}
           className="block w-full rounded-full bg-ink py-3 text-center text-sm font-semibold text-canvas transition-opacity active:opacity-60"
         >
           Ver planes

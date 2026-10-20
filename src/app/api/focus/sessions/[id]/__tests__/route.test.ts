@@ -1,14 +1,16 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { NextRequest } from 'next/server';
 
-const { mockGetServerSession, mockUpdate } = vi.hoisted(() => ({
+const { mockGetServerSession, mockUpdate, mockTrack } = vi.hoisted(() => ({
   mockGetServerSession: vi.fn(),
   mockUpdate: vi.fn(),
+  mockTrack: vi.fn(),
 }));
 
 vi.mock('next-auth/next', () => ({ getServerSession: mockGetServerSession }));
 vi.mock('@/app/api/auth/[...nextauth]/auth', () => ({ authOptions: {} }));
 vi.mock('@/lib/supabase-admin', () => ({ supabaseAdmin: {} }));
+vi.mock('@/lib/product-events', () => ({ track: mockTrack }));
 vi.mock('@/lib/focus-sessions', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/lib/focus-sessions')>();
   return { ...actual, updateFocusSession: mockUpdate };
@@ -59,6 +61,23 @@ describe('PATCH /api/focus/sessions/[id]', () => {
       sessionId: ID,
       input: { action: 'finish', note: 'Dos capítulos' },
     }));
+  });
+
+  it('tracks focus_session_finished with kind and valid minutes only on finish', async () => {
+    mockUpdate.mockResolvedValue({ ok: true, value: { id: ID, status: 'finished', kind: 'lectura', validMinutes: 25 } });
+    await patch({ action: 'finish' });
+    expect(mockTrack).toHaveBeenCalledWith(USER, 'focus_session_finished', { kind: 'lectura', minutes: 25 });
+
+    mockTrack.mockClear();
+    mockUpdate.mockResolvedValue({ ok: true, value: view });
+    await patch({ action: 'pause' });
+    expect(mockTrack).not.toHaveBeenCalled();
+  });
+
+  it('does not track a finish that fails', async () => {
+    mockUpdate.mockResolvedValue({ ok: false, code: 'conflict' });
+    await patch({ action: 'finish' });
+    expect(mockTrack).not.toHaveBeenCalled();
   });
 
   it.each([

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'beshy-v4';
+const CACHE_NAME = 'beshy-v5';
 const DEDUP_CACHE = 'notification-dedup';
 const DEDUP_WINDOW_MS = 60000;
 
@@ -111,9 +111,9 @@ globalThis.addEventListener('push', (event) => {
   const tag = data.tag || 'notification';
   const dedupUrl = `${globalThis.registration.scope}_dedup/${encodeURIComponent(tag)}`;
   const notificationOptions = {
-    body: data.body || 'Nueva notificacion',
+    body: data.body || 'Nueva notificación',
     icon: '/icon-192.png',
-    badge: '/icon-192.png',
+    badge: '/icons/badge-monochrome-96.png',
     tag,
     requireInteraction: data.requireInteraction ?? false,
     data: data.data || {},

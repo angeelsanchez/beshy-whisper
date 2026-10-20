@@ -79,6 +79,17 @@ describe('POST /api/frogs', () => {
     expect(mocks.createFrog).toHaveBeenCalledWith({ userId: USER_ID, date: '2026-10-20', title: 'Llamar', firstStep: 'Busca el número', barrier: null });
   });
 
+  it('tracks frog_created only after a successful create', async () => {
+    mocks.createFrog.mockResolvedValue(frog);
+    await POST(jsonRequest('/api/frogs', 'POST', { ...valid, forDate: 'tomorrow', barrier: 'miedo' }));
+    expect(mocks.track).toHaveBeenCalledWith(USER_ID, 'frog_created', { barrier: 'miedo', forDate: 'tomorrow' });
+
+    mocks.track.mockClear();
+    mocks.createFrog.mockResolvedValue('exists');
+    await POST(jsonRequest('/api/frogs', 'POST', valid));
+    expect(mocks.track).not.toHaveBeenCalled();
+  });
+
   it('creates tomorrow\'s frog with a barrier', async () => {
     mocks.createFrog.mockResolvedValue(frog);
     await POST(jsonRequest('/api/frogs', 'POST', { ...valid, forDate: 'tomorrow', barrier: 'miedo' }));

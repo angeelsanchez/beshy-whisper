@@ -36,7 +36,12 @@ function TomorrowFrog({ frog, onCreated }: { readonly frog: Frog | null; readonl
   );
 }
 
-export default function SapoView(): React.ReactElement {
+interface SapoViewProps {
+  /** Dentro de la pestaña Sapo de Hoy: la página ya tiene su h1. */
+  readonly embedded?: boolean;
+}
+
+export default function SapoView({ embedded = false }: SapoViewProps = {}): React.ReactElement {
   const [overview, setOverview] = useState<FrogsOverview | null>(null);
   const [failed, setFailed] = useState(false);
 
@@ -59,10 +64,17 @@ export default function SapoView(): React.ReactElement {
   return (
     <div className="space-y-4">
       <header className="space-y-1">
-        <h1 className="flex items-center gap-2 text-title font-semibold">
-          <FrogIcon size={24} />
-          Sapo
-        </h1>
+        {embedded ? (
+          <h2 className="flex items-center gap-2 text-heading font-semibold">
+            <FrogIcon size={20} />
+            Sapo
+          </h2>
+        ) : (
+          <h1 className="flex items-center gap-2 text-title font-semibold">
+            <FrogIcon size={24} />
+            Sapo
+          </h1>
+        )}
         <p className="text-sm text-ink/70">
           La tarea que más evitas, primero. Empieza por un paso de dos minutos: con eso ya cuenta.
         </p>

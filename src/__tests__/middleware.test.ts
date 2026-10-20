@@ -146,6 +146,20 @@ describe('middleware', () => {
     expect(res.headers.get('X-RateLimit-Limit')).toBe('5');
   });
 
+  it.each([
+    ['/api/user/export', 2],
+    ['/api/reports', 10],
+    ['/api/focus/sessions', 30],
+    ['/api/frogs', 60],
+    ['/api/town', 60],
+  ] as const)('limits %s to %i/min', async (path, max) => {
+    const ip = `10.0.2.${max}`;
+    await exhaust(path, ip, max);
+    const res = await middleware(makeRequest(path, ip));
+    expect(res.status).toBe(429);
+    expect(res.headers.get('X-RateLimit-Limit')).toBe(String(max));
+  });
+
   it('does not rate limit health or internal routes', async () => {
     const ip = '10.0.1.8';
     await exhaust('/api/health', ip, 100);

@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import HideInTwa from '@/components/HideInTwa';
 
 export default function LandingFooter() {
   const currentYear = new Date().getFullYear();
@@ -19,11 +20,13 @@ export default function LandingFooter() {
                 Modo invitado
               </Link>
             </li>
-            <li>
-              <Link href="/precios" className="hover:text-ink">
-                Precios
-              </Link>
-            </li>
+            <HideInTwa>
+              <li>
+                <Link href="/precios" className="hover:text-ink">
+                  Precios
+                </Link>
+              </li>
+            </HideInTwa>
           </ul>
         </nav>
       </div>

@@ -5,11 +5,13 @@ import Link from 'next/link';
 import { Check, CircleAlert } from 'lucide-react';
 import type { PlanSummary } from '@/lib/entitlements';
 import { logger } from '@/lib/logger';
+import { useIsTwa } from '@/hooks/useIsTwa';
 import {
   PLAN_LABELS,
-  PRICING_PATH,
+  TWA_SUBSCRIPTION_NOTICE,
   describePlanStatus,
   filenameFromDisposition,
+  getPricingHref,
 } from '@/lib/upgrade';
 
 const HTTP_TOO_MANY = 429;
@@ -50,8 +52,17 @@ async function openBillingPortal(): Promise<string | null> {
   return null;
 }
 
-/** Tarjeta del propio perfil: plan, estado, gestionar/ver planes y descarga de datos. */
-export default function PlanStatusCard() {
+interface PlanStatusCardProps {
+  readonly showDataExport?: boolean;
+}
+
+/**
+ * Tarjeta del propio perfil: plan, estado, gestionar/ver planes y descarga de datos.
+ * Dentro de la TWA solo muestra el plan y una línea neutra: sin enlaces ni portal de pago.
+ */
+export default function PlanStatusCard({ showDataExport = true }: PlanStatusCardProps = {}) {
+  const isTwa = useIsTwa();
+  const pricingHref = getPricingHref(isTwa);
   const [summary, setSummary] = useState<PlanSummary | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
   const [busy, setBusy] = useState<Busy>(null);
@@ -97,21 +108,26 @@ export default function PlanStatusCard() {
       <h2 id="plan-status-title" className="text-heading font-semibold">
         {summary ? PLAN_LABELS[summary.planCode] : loadFailed ? 'No disponible' : 'Cargando…'}
       </h2>
-      {summary && <p className="mt-1 text-sm text-ink/70">{describePlanStatus(summary)}</p>}
+      {summary && <p className="mt-1 text-sm text-ink/70">{describePlanStatus(summary, { isTwa })}</p>}
+
+      {isTwa && summary?.hasStripeCustomer && <p className="mt-3 text-sm text-ink/70">{TWA_SUBSCRIPTION_NOTICE}</p>}
 
       <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-        {showPortal ? (
+        {!isTwa && showPortal && (
           <button type="button" className={PRIMARY} disabled={busy !== null} onClick={() => run('portal', openBillingPortal)}>
             {busy === 'portal' ? 'Abriendo…' : 'Gestionar suscripción'}
           </button>
-        ) : (
-          <Link href={PRICING_PATH} className={`${PRIMARY} text-center`}>
+        )}
+        {!showPortal && pricingHref && (
+          <Link href={pricingHref} className={`${PRIMARY} text-center`}>
             Ver planes
           </Link>
         )}
-        <button type="button" className={SECONDARY} disabled={busy !== null} onClick={() => run('export', downloadMyData)}>
-          {busy === 'export' ? 'Preparando…' : 'Descargar mis datos'}
-        </button>
+        {showDataExport && (
+          <button type="button" className={SECONDARY} disabled={busy !== null} onClick={() => run('export', downloadMyData)}>
+            {busy === 'export' ? 'Preparando…' : 'Descargar mis datos'}
+          </button>
+        )}
       </div>
 
       {error && (

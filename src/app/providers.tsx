@@ -8,6 +8,7 @@ import { ThemeProvider } from '@/context/ThemeContext';
 import dynamic from 'next/dynamic';
 import { useAuthSession } from '@/hooks/useAuthSession';
 import { logger } from '@/lib/logger';
+import TwaDetector from '@/components/TwaDetector';
 
 // Dynamically import the modal to avoid SSR issues
 const NameInputModal = dynamic(() => import('@/components/NameInputModal'), {
@@ -75,6 +76,7 @@ function AuthWrapper({ children }: { children: React.ReactNode }) {
 export function Providers({ children }: { children: React.ReactNode }) {
   return (
     <ThemeProvider>
+      <TwaDetector />
       <SessionProvider 
         // More conservative session refetching
         refetchInterval={15 * 60} // Refetch session every 15 minutes (reduced frequency)

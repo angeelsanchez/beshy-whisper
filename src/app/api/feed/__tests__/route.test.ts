@@ -1,10 +1,11 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { NextRequest } from 'next/server';
 
-const { mockGetServerSession, mockFrom } = vi.hoisted(() => {
+const { mockGetServerSession, mockFrom, mockGetHiddenUserIds } = vi.hoisted(() => {
   const mockGetServerSession = vi.fn();
   const mockFrom = vi.fn();
-  return { mockGetServerSession, mockFrom };
+  const mockGetHiddenUserIds = vi.fn();
+  return { mockGetServerSession, mockFrom, mockGetHiddenUserIds };
 });
 
 vi.mock('next-auth/next', () => ({
@@ -17,6 +18,10 @@ vi.mock('@/app/api/auth/[...nextauth]/auth', () => ({
 
 vi.mock('@/lib/supabase-admin', () => ({
   supabaseAdmin: { from: mockFrom },
+}));
+
+vi.mock('@/lib/user-safety', () => ({
+  getHiddenUserIds: mockGetHiddenUserIds,
 }));
 
 vi.mock('@/lib/logger', () => ({
@@ -69,6 +74,8 @@ function createEntriesBuilder(data: Record<string, unknown>[], count: number = d
   builder.select = vi.fn().mockReturnValue(builder);
   builder.eq = vi.fn().mockReturnValue(builder);
   builder.in = vi.fn().mockReturnValue(builder);
+  builder.is = vi.fn().mockReturnValue(builder);
+  builder.or = vi.fn().mockReturnValue(builder);
   builder.order = vi.fn().mockReturnValue(builder);
   builder.range = vi.fn().mockResolvedValue({ data, error: null, count });
   return builder;
@@ -93,6 +100,7 @@ function createRepostsBuilder(data: Record<string, unknown>[] | null = [], error
 describe('GET /api/feed', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockGetHiddenUserIds.mockResolvedValue(new Set());
   });
 
   describe('all feed (default filter)', () => {
@@ -230,6 +238,7 @@ describe('GET /api/feed', () => {
 
       const builder: Record<string, ReturnType<typeof vi.fn>> = {};
       builder.select = vi.fn().mockReturnValue(builder);
+      builder.is = vi.fn().mockReturnValue(builder);
       builder.order = vi.fn().mockReturnValue(builder);
       builder.range = vi.fn().mockResolvedValue({ data: null, error: { message: 'DB error' }, count: null });
       mockFrom.mockReturnValue(builder);
@@ -273,6 +282,7 @@ describe('GET /api/feed', () => {
 
       const builder: Record<string, ReturnType<typeof vi.fn>> = {};
       builder.select = vi.fn().mockReturnValue(builder);
+      builder.is = vi.fn().mockReturnValue(builder);
       builder.order = vi.fn().mockReturnValue(builder);
       builder.range = vi.fn().mockResolvedValue({ data: null, error: null, count: 0 });
       mockFrom.mockReturnValue(builder);
@@ -398,6 +408,7 @@ describe('GET /api/feed', () => {
       entriesBuilder.select = vi.fn().mockReturnValue(entriesBuilder);
       entriesBuilder.in = vi.fn().mockReturnValue(entriesBuilder);
       entriesBuilder.eq = vi.fn().mockReturnValue(entriesBuilder);
+      entriesBuilder.is = vi.fn().mockReturnValue(entriesBuilder);
       entriesBuilder.order = vi.fn().mockReturnValue(entriesBuilder);
       entriesBuilder.range = vi.fn().mockResolvedValue({ data: null, error: { message: 'entries error' }, count: null });
 
@@ -693,6 +704,90 @@ describe('GET /api/feed', () => {
       const json = await res.json();
 
       expect(json.entries).toHaveLength(0);
+    });
+  });
+
+  describe('safety: hidden entries, blocks and ip', () => {
+    const BLOCKED_ID = '880e8400-e29b-41d4-a716-446655440003';
+
+    it('selects an explicit column list without ip and excludes moderated entries', async () => {
+      mockGetServerSession.mockResolvedValue(null);
+      const builder = createEntriesBuilder([makeEntry()], 1);
+      mockFrom.mockReturnValue(builder);
+
+      const res = await GET(makeRequest());
+      const json = await res.json();
+
+      const selected = builder.select.mock.calls[0][0] as string;
+      expect(selected).not.toContain('*');
+      expect(selected).not.toMatch(/\bip\b/);
+      expect(builder.is).toHaveBeenCalledWith('hidden_at', null);
+      expect(builder.or).not.toHaveBeenCalled();
+      expect(mockGetHiddenUserIds).not.toHaveBeenCalled();
+      expect(json.entries[0]).not.toHaveProperty('ip');
+    });
+
+    it('excludes users blocked either way while keeping guest entries', async () => {
+      mockGetServerSession.mockResolvedValue(mockSession);
+      mockGetHiddenUserIds.mockResolvedValue(new Set([BLOCKED_ID, OTHER_USER_ID]));
+      const builder = createEntriesBuilder([], 0);
+      mockFrom.mockReturnValue(builder);
+
+      await GET(makeRequest());
+
+      expect(mockGetHiddenUserIds).toHaveBeenCalledWith(USER_ID);
+      expect(builder.or).toHaveBeenCalledWith(`user_id.is.null,user_id.not.in.(${BLOCKED_ID},${OTHER_USER_ID})`);
+    });
+
+    it('following feed: drops blocked follows, hidden entries and reposts of blocked or hidden content', async () => {
+      mockGetServerSession.mockResolvedValue(mockSession);
+      const followedUserId = '770e8400-e29b-41d4-a716-446655440002';
+      mockGetHiddenUserIds.mockResolvedValue(new Set([BLOCKED_ID]));
+
+      const followsBuilder = createFollowsBuilder([{ following_id: followedUserId }, { following_id: BLOCKED_ID }]);
+      const entriesBuilder = createEntriesBuilder([], 0);
+      const repostEntry = (id: string, overrides: Record<string, unknown> = {}) => ({
+        id: `repost-${id}`,
+        user_id: followedUserId,
+        created_at: '2026-01-15T12:00:00Z',
+        users: { alias: 'reposter', name: 'Reposter', bsy_id: 'BSY003', profile_photo_url: null },
+        entries: { ...makeEntry({ id, user_id: 'someone' }), hidden_at: null, ...overrides },
+      });
+      const repostsBuilder = createRepostsBuilder([
+        repostEntry('visible'),
+        repostEntry('from-blocked', { user_id: BLOCKED_ID }),
+        repostEntry('moderated', { hidden_at: '2026-01-16T00:00:00Z' }),
+        { ...repostEntry('missing'), entries: null },
+      ]);
+
+      let callCount = 0;
+      mockFrom.mockImplementation(() => {
+        callCount++;
+        if (callCount === 1) return followsBuilder;
+        if (callCount === 2) return entriesBuilder;
+        return repostsBuilder;
+      });
+
+      const res = await GET(makeRequest({ filter: 'following' }));
+      const json = await res.json();
+
+      expect(entriesBuilder.in).toHaveBeenCalledWith('user_id', [followedUserId]);
+      expect(entriesBuilder.is).toHaveBeenCalledWith('hidden_at', null);
+      expect(repostsBuilder.in).toHaveBeenCalledWith('user_id', [followedUserId]);
+      const repostSelect = repostsBuilder.select.mock.calls[0][0] as string;
+      expect(repostSelect).not.toContain('*');
+      expect(json.entries.map((e: Record<string, unknown>) => e.id)).toEqual(['visible']);
+      expect(json.entries[0]).not.toHaveProperty('ip');
+    });
+
+    it('following feed: returns empty when every followed user is blocked', async () => {
+      mockGetServerSession.mockResolvedValue(mockSession);
+      mockGetHiddenUserIds.mockResolvedValue(new Set([BLOCKED_ID]));
+      mockFrom.mockReturnValue(createFollowsBuilder([{ following_id: BLOCKED_ID }]));
+
+      const res = await GET(makeRequest({ filter: 'following' }));
+      expect(await res.json()).toEqual({ entries: [], total: 0 });
+      expect(mockFrom).toHaveBeenCalledTimes(1);
     });
   });
 

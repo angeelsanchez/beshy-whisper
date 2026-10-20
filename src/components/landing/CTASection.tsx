@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import HideInTwa from '@/components/HideInTwa';
 
 export default function CTASection() {
   return (
@@ -31,11 +32,13 @@ export default function CTASection() {
           Sin tarjeta de crédito · Lo esencial gratis para siempre · Tus datos están seguros ·
           Cancelas cuando quieras
         </p>
-        <p className="mt-2 text-meta">
-          <Link href="/precios" className="text-ink/70 underline underline-offset-4 hover:text-ink">
-            Ver planes y precios
-          </Link>
-        </p>
+        <HideInTwa>
+          <p className="mt-2 text-meta">
+            <Link href="/precios" className="text-ink/70 underline underline-offset-4 hover:text-ink">
+              Ver planes y precios
+            </Link>
+          </p>
+        </HideInTwa>
       </div>
     </section>
   );

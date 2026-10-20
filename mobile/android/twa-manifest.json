@@ -1,0 +1,65 @@
+{
+  "packageId": "es.beshy.whisper",
+  "host": "whisper.beshy.es",
+  "name": "BESHY Whisper",
+  "launcherName": "Whisper",
+  "display": "standalone",
+  "orientation": "portrait",
+  "themeColor": "#202020",
+  "themeColorDark": "#202020",
+  "navigationColor": "#202020",
+  "navigationColorDark": "#202020",
+  "navigationDividerColor": "#202020",
+  "navigationDividerColorDark": "#202020",
+  "backgroundColor": "#ECECEC",
+  "enableNotifications": true,
+  "startUrl": "/?source=twa",
+  "iconUrl": "https://whisper.beshy.es/icons/icon-512.png",
+  "maskableIconUrl": "https://whisper.beshy.es/icons/icon-maskable-512.png",
+  "monochromeIconUrl": "https://whisper.beshy.es/icons/icon-monochrome-512.png",
+  "splashScreenFadeOutDuration": 300,
+  "appVersionName": "1.0.0",
+  "appVersionCode": 1,
+  "minSdkVersion": 21,
+  "fallbackType": "customtabs",
+  "enableSiteSettingsShortcut": false,
+  "isChromeOSOnly": false,
+  "isMetaQuest": false,
+  "webManifestUrl": "https://whisper.beshy.es/manifest.json",
+  "fullScopeUrl": "https://whisper.beshy.es/",
+  "signingKey": {
+    "path": "./upload.keystore",
+    "alias": "upload"
+  },
+  "shortcuts": [
+    {
+      "name": "Escribir",
+      "shortName": "Escribir",
+      "url": "https://whisper.beshy.es/create?source=twa",
+      "chosenIconUrl": "https://whisper.beshy.es/icons/icon-192.png",
+      "iconUrl": "https://whisper.beshy.es/icons/icon-192.png"
+    },
+    {
+      "name": "Hoy",
+      "shortName": "Hoy",
+      "url": "https://whisper.beshy.es/habits?source=twa",
+      "chosenIconUrl": "https://whisper.beshy.es/icons/icon-192.png",
+      "iconUrl": "https://whisper.beshy.es/icons/icon-192.png"
+    },
+    {
+      "name": "Foco",
+      "shortName": "Foco",
+      "url": "https://whisper.beshy.es/focus?source=twa",
+      "chosenIconUrl": "https://whisper.beshy.es/icons/icon-192.png",
+      "iconUrl": "https://whisper.beshy.es/icons/icon-192.png"
+    },
+    {
+      "name": "Sapo",
+      "shortName": "Sapo",
+      "url": "https://whisper.beshy.es/sapo?source=twa",
+      "chosenIconUrl": "https://whisper.beshy.es/icons/icon-192.png",
+      "iconUrl": "https://whisper.beshy.es/icons/icon-192.png"
+    }
+  ],
+  "generatorApp": "bubblewrap-cli"
+}

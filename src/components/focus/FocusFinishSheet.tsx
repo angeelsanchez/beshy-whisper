@@ -5,6 +5,7 @@ import InitiativeSheet from '@/components/InitiativeSheet';
 import type { FocusSessionView } from '@/lib/focus-sessions';
 import { FOCUS_NOTE_MAX_LENGTH_UI, formatMinutes } from '@/components/focus/focus-ui';
 import type { FocusNoteSubmit } from '@/components/focus/useFocusSession';
+import TownGrowthNote from '@/components/town/TownGrowthNote';
 
 interface FocusFinishSheetProps {
   readonly session: FocusSessionView;
@@ -36,6 +37,7 @@ export default function FocusFinishSheet({
             : 'Menos de un minuto: esta vez no suma.'}
           {capReached && ' Has llegado al tope de hoy; lo que pase de ahí no suma.'}
         </p>
+        {session.validMinutes > 0 && <TownGrowthNote sessionId={session.id} />}
 
         <label className="block">
           <span className="sr-only">¿Qué has construido?</span>

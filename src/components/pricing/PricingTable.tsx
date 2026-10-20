@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { Check } from 'lucide-react';
+import { useIsTwa } from '@/hooks/useIsTwa';
 import {
   PLANS,
   formatPrice,
@@ -74,12 +75,15 @@ function intervalFromSearch(search: string): BillingInterval | null {
 }
 
 export default function PricingTable() {
+  const isTwa = useIsTwa();
   const [interval, setInterval] = useState<BillingInterval>('annual');
 
   useEffect(() => {
     const fromUrl = intervalFromSearch(globalThis.location.search);
     if (fromUrl) setInterval(fromUrl);
   }, []);
+
+  if (isTwa) return null;
 
   return (
     <div>

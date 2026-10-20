@@ -77,25 +77,6 @@ const useTimeOfDay = () => {
   return isDay;
 };
 
-async function fetchClientIp(): Promise<string> {
-  try {
-    const ipResponse = await fetch('https://api.ipify.org?format=json');
-    if (ipResponse.ok) {
-      const ipData = await ipResponse.json();
-      if (ipData && ipData.ip) return ipData.ip;
-    }
-
-    const backupResponse = await fetch('https://api.ip.sb/ip');
-    if (backupResponse.ok) {
-      const backupIp = await backupResponse.text();
-      if (backupIp && backupIp.trim()) return backupIp.trim();
-    }
-  } catch (ipErr) {
-    logger.error('Error fetching IP', { error: String(ipErr) });
-  }
-  return FALLBACK_IP;
-}
-
 interface PeriodTabProps {
   readonly label: string;
   readonly active: boolean;
@@ -549,7 +530,7 @@ export default function WhisperForm() {
       guest: true,
       is_private: false,
       mood: selectedMood,
-    }).select();
+    }).select('id');
 
     if (error) {
       throw new Error(error.message);
@@ -599,7 +580,8 @@ export default function WhisperForm() {
         return;
       }
 
-      const ip = await fetchClientIp();
+      // Nunca se consulta la IP a terceros desde el navegador: la ruta de publicación la toma de la petición.
+      const ip = FALLBACK_IP;
 
       if (session?.user.id) {
         await publishAsUser({ franja, ip });

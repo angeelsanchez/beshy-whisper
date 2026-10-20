@@ -158,8 +158,76 @@ Toggle completado de un hábito para una fecha.
 ### GET /api/habits/stats
 Estadísticas de hábitos del usuario.
 - **Auth**: Requerida
-- **Params**: query `?period=week|month|all`
-- **Respuesta**: `200 { stats }` | `401/500`
+- **Params**: query `?habitId=uuid` (opcional)
+- **Ventana por plan**: Base 30 días, Plus 12 meses, Pro histórico completo (`STATS_WINDOW_DAYS` en `src/lib/entitlements.ts`). Lo mismo aplica a `GET /api/habits/chart-data`
+- **Respuesta**: `200 { stats, windowDays: number|null, windowLimited: boolean }` | `401/500`. Con `windowLimited: true` la UI muestra la línea "Mejora tu plan para ver más" (`PlanWindowNote`)
+
+### POST /api/habits/links/request · POST /api/habits/links/respond
+Invitar a un partner de hábito / aceptar o rechazar (`{ linkId, action: 'accept'|'decline' }`).
+- **Límite por plan**: Base 1, Plus 3, Pro 10 partners (`HABIT_LINK_LIMITS`). Al invitar o aceptar por encima del límite: `403 { error, upgradeRequired: true }` + `paywall_viewed { feature: 'habit_partners_limit' }`; en Pro, `429` sin `upgradeRequired`. Aceptar también aplica el límite de hábitos activos
+- **Cliente**: `useHabitLinks` devuelve `'ok' | 'failed' | 'upgrade'` y expone `upgradeMessage` para `UpgradePrompt`
+
+## Foco
+
+Sesiones de foco con tiempo validado en servidor (el cliente nunca declara minutos). Lógica en `src/lib/focus-sessions.ts`, tabla `focus_sessions`. Gratis en todos los planes. Rate limit `/api/focus` 30/min.
+
+### GET /api/focus/sessions
+Sesión abierta (si hay) + historial de 7 días.
+- **Auth**: Requerida
+- **Respuesta**: `200 { open: FocusSession|null, todayMinutes, dailyCapMinutes: 240, days: { date, minutes }[], sessions: FocusSession[] (máx. 50), serverNow }` | `401/500`
+
+### POST /api/focus/sessions
+Empieza una sesión. Solo una abierta a la vez.
+- **Auth**: Requerida
+- **Body**: `{ kind: 'lectura'|'estudio'|'trabajo'|'creacion'|'otro', plannedMinutes: 1-240 | null (libre), habitId?: uuid|null }` (strict). `habitId` debe ser un hábito propio, activo y de tipo tiempo
+- **Respuesta**: `201 { session, serverNow }` | `400` (incl. hábito inválido) | `401` | `409 { error, open }` (ya hay una en curso) | `500`
+
+### PATCH /api/focus/sessions/[id]
+Cambia el estado de una sesión propia.
+- **Auth**: Requerida (session + ownership: 403 si es de otro)
+- **Body** (discriminado por `action`, strict): `pause` · `resume` · `abandon` · `finish { note?: string ≤280 }` · `note { note }` (solo en sesiones terminadas)
+- **Minutos válidos** al terminar: `min(tiempo activo sin pausas, planificado + 5 min de gracia | 180 si es libre, lo que quede del tope diario de 240)`. Abandonar deja 0 (no se pierde nada más)
+- **Eventos**: `finish` correcto → `focus_session_finished { kind, minutes }`
+- **Respuesta**: `200 { session, serverNow }` | `400/401/403/404/409/500`
+
+## Sapos
+
+"Cómete el sapo": cada día nombras la tarea que más evitas y un primer paso de 2 minutos. Lógica en `src/lib/frogs.ts` + `src/lib/frogs-store.ts`, schemas en `src/lib/schemas/frogs.ts`, helpers de ruta en `src/app/api/frogs/frog-route-helpers.ts`. Rate limit `/api/frogs` 60/min.
+
+Planes (`FROG_FEATURE_MIN_PLAN`): 1 sapo al día y primer paso gratis siempre; **Plus**: ramificación en pasos, plantillas por bloqueo, recordatorio matinal e historial; **Pro**: compartir con un partner y revisión semanal. Una función bloqueada responde `403 { error, upgradeRequired: true }` + `paywall_viewed`.
+
+Bloqueos (`barrier`): `sin_inicio`, `enorme`, `miedo`, `aburrido`, `depende`.
+
+### GET /api/frogs
+- **Respuesta**: `200 { today: Frog|null, tomorrow: Frog|null, features }` | `401/500`
+
+### POST /api/frogs
+- **Body**: `{ title: 1-120, firstStep: 1-140, barrier?: Barrier|null, forDate?: 'today'|'tomorrow' }`
+- **Eventos**: `frog_created { barrier, forDate }`
+- **Respuesta**: `201 { frog }` | `400/401` | `409` (ya hay sapo ese día) | `500`
+
+### PATCH /api/frogs/[frogId]
+- **Auth**: session + ownership (404 si no es tuyo)
+- **Body** (al menos un campo): `{ title?, firstStep?, barrier?, action?: 'first_step_done'|'undo_first_step'|'done'|'reopen', feeling?: string ≤200|null }`. `feeling` solo con el sapo hecho
+- **Eventos**: `first_step_done` → `frog_first_step`; `done` → `frog_eaten` (ambos con `{ barrier }`)
+- **Respuesta**: `200 { frog }` | `400/401/404` | `409` (acción no aplicable) | `500`
+
+### DELETE /api/frogs/[frogId]
+- **Respuesta**: `200 { success: true }` | `400/401/404/500`
+
+### POST /api/frogs/[frogId]/steps · PATCH/DELETE /api/frogs/[frogId]/steps/[stepId] (Plus)
+Árbol de pasos. POST `{ parentId: uuid|null, texts: string[1-8] }`; PATCH `{ text?, done? }` (marcar `done` y borrar pasos es gratis; crear y editar texto es Plus).
+- **Límites**: 3 niveles, 30 pasos por sapo (400)
+- **Respuesta**: `201/200 { frog }` | `400/401/403/404/500`
+
+### GET /api/frogs/templates?barrier= (Plus) · GET /api/frogs/history?before=&limit= (Plus) · GET /api/frogs/review (Pro)
+- **Respuesta**: `{ templates }` · `{ frogs, nextBefore }` (páginas de 20) · `{ review, isSunday }`
+
+### GET/PUT /api/frogs/reminder
+Recordatorio matinal. PUT `{ enabled: boolean, time: 'HH:MM' entre 05:00 y 12:59 }`; activar requiere Plus, desactivar siempre se permite. Push `frog_nudge`.
+
+### GET/POST/PATCH/DELETE /api/frogs/share (Pro para invitar)
+Compartir el sapo con un partner de hábito (solo se ve el estado salvo `sharesContent`). POST `{ partnerId }` (403 si no es partner, 409 si ya compartes); PATCH `{ action?: 'accept', sharesContent?: boolean }`; DELETE termina el compartido.
 
 ## User
 
@@ -222,7 +290,47 @@ Actualiza las preferencias de notificación del usuario.
 - **Schema Zod**: `{ preferences: Record<NotificationType, boolean> }`
 - **Lógica**: Mergea con preferencias existentes, elimina claves `true` (representación sparse), guarda `null` si todo habilitado
 - **Respuesta**: `200 { preferences }` | `400/401/500`
-- **Tipos disponibles**: `like`, `follow`, `follow_post`, `chat`, `reminder_morning`, `reminder_streak`, `reminder_night`, `reminder_habit`, `initiative_reminder`, `initiative_weekly`, `initiative_streak`, `initiative_checkin`, `habit_milestone`
+- **Tipos disponibles** (19, fuente: `NOTIFICATION_TYPES` en `src/types/notification-preferences.ts`): `like`, `repost`, `follow`, `follow_post`, `chat`, `dm`, `reminder_daily`, `reminder_habit`, `frog_nudge`, `initiative_reminder`, `initiative_weekly`, `initiative_streak`, `initiative_checkin`, `habit_milestone`, `habit_link_request`, `habit_link_response`, `habit_link_completion`, `billing_trial`, `billing_renewal`. Los dos `billing_*` se envían siempre (aviso legal)
+
+### GET /api/user/plan
+Estado del plan propio para la tarjeta del perfil. Sin input.
+- **Auth**: Requerida
+- **Respuesta**: `200 { planCode: 'free'|'plus'|'pro', isFounder, status, trialEnd, currentPeriodEnd, cancelAtPeriodEnd, hasStripeCustomer }` (`Cache-Control: no-store`, nunca ids de Stripe) | `401/500`
+
+### GET /api/user/export?format=json
+Descarga de todos tus datos (gratis en todos los planes). Lógica en `src/lib/data-export.ts`.
+- **Auth**: Requerida (solo los datos del usuario de la sesión)
+- **Contenido**: whispers, objetivos, hábitos y registros, insignias, partners, manifestaciones, likes, reposts, follows, iniciativas y check-ins, retos, DMs enviados, foco, sapos y pasos, preguntas guiadas, bloqueos. Sin hashes, ids de proveedores externos ni IPs. Las secciones que fallan se listan en `unavailableSections`
+- **Límites**: 1 export por minuto y usuario (`429` + `Retry-After`) y rate limit de IP `/api/user/export` 2/min
+- **Eventos**: `data_exported { format }`
+- **Respuesta**: `200` JSON como adjunto (`Content-Disposition: attachment; filename="beshy-whisper-datos-YYYY-MM-DD.json"`) | `400/401/429/500`
+
+### GET/PUT /api/user/guided-questions (Pro)
+Preguntas propias del modo guiado, por franja.
+- **GET**: `200 { questions, canEdit }` (fuera de Pro, `questions` vacío y `canEdit: false`)
+- **PUT**: `{ franja: 'DIA'|'NOCHE', questions: { prompt: 1-120 (una línea), lines: 1-3 }[] (máx. 5) }` → `200 { franja, questions }`. Sin Pro: `403 { error, upgradeRequired: true }` + `paywall_viewed { feature: 'custom_guided_questions' }`
+- **Respuesta**: `400/401/403/500` en errores
+
+### GET /api/user/account · DELETE /api/user/account
+Borrado de cuenta (requisito de tiendas). Lógica en `src/lib/account-deletion.ts`.
+- **GET**: `200 { requiresPassword: boolean }`
+- **DELETE**: `{ confirmation: 'ELIMINAR', password?: string }` (contraseña obligatoria en cuentas con credenciales; usa el lockout de login). `204` si se borra (o ya no existe) | `400/401` | `403` (contraseña incorrecta) | `429/500`
+- **Rate limit**: 5/min
+
+## Initiatives
+
+### GET /api/initiatives?joined=&page=&limit=
+Lista paginada (máx. 50 por página).
+
+### POST /api/initiatives (Pro)
+Crea una iniciativa desde la app.
+- **Auth**: Pro o admin. Sin Pro: `403 { error, upgradeRequired: true }` + `paywall_viewed { feature: 'initiative_create' }`
+- **Body**: `{ name: 1-100, description: 1-500, icon?, color?, category?, trackingType?: 'binary'|'quantity'|'timer', targetValue?, unit? (obligatorios si no es binary), startDate: YYYY-MM-DD, endDate?, maxParticipants?, reminderTime?: HH:MM }`
+- **Límites (no admin)**: máx. 3 iniciativas activas creadas (`403 { error, limitReached: true }`, sin upgrade porque Pro es el techo) y 20 participantes (400 si se pide más o ilimitado)
+- **Respuesta**: `201 { initiative }` | `400/401/403/500`
+
+### PATCH/DELETE /api/initiatives/[initiativeId]
+Solo el creador o un admin (403 si no). Otras subrutas: `join`, `leave`, `checkin`, `progress`, `participants`, `messages`.
 
 ## Notifications
 

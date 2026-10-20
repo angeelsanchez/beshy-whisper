@@ -1,11 +1,12 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState } from 'react';
 import { X, Check, UserPlus, Loader2, ChevronDown, ChevronUp } from 'lucide-react';
 import type { Habit } from '@/hooks/useHabits';
-import type { HabitLink } from '@/hooks/useHabitLinks';
+import { useHabitLinks } from '@/hooks/useHabitLinks';
 import Avatar from '@/components/Avatar';
 import HabitLinkRequestModal from '@/components/HabitLinkRequestModal';
+import UpgradePrompt from '@/components/UpgradePrompt';
 
 interface HabitLinkSectionProps {
   readonly habitId: string;
@@ -18,31 +19,10 @@ export default function HabitLinkSection({
   habits,
   currentUserId,
 }: HabitLinkSectionProps): React.ReactElement {
-  const [links, setLinks] = useState<HabitLink[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { links, loading, requestLink, deleteLink, upgradeMessage, dismissUpgrade } = useHabitLinks();
   const [expanded, setExpanded] = useState(false);
   const [showModal, setShowModal] = useState(false);
   const [deleting, setDeleting] = useState<string | null>(null);
-
-  const fetchLinks = useCallback(async () => {
-    try {
-      const res = await fetch('/api/habits/links');
-      if (!res.ok) {
-        setLoading(false);
-        return;
-      }
-      const data = await res.json();
-      setLinks(data.links ?? []);
-    } catch {
-      // silently fail
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    fetchLinks();
-  }, [fetchLinks]);
 
   const linksForThisHabit = links.filter(
     link =>
@@ -60,37 +40,20 @@ export default function HabitLinkSection({
   const hasActiveLinks = linksForThisHabit.length > 0;
   const hasPending = pendingForThisHabit.length > 0;
 
+  /** Con `upgrade` el modal se cierra (devuelve true) y se abre `UpgradePrompt`. */
   const handleRequestLink = async (
     responderId: string,
     requesterHabitId: string,
     message?: string
   ): Promise<boolean> => {
-    try {
-      const res = await fetch('/api/habits/links/request', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ responderId, requesterHabitId, message }),
-      });
-      if (!res.ok) return false;
-      await fetchLinks();
-      return true;
-    } catch {
-      return false;
-    }
+    const outcome = await requestLink(responderId, requesterHabitId, message);
+    return outcome !== 'failed';
   };
 
   const handleDeleteLink = async (linkId: string): Promise<void> => {
     setDeleting(linkId);
-    try {
-      const res = await fetch(`/api/habits/links/${linkId}`, { method: 'DELETE' });
-      if (res.ok) {
-        setLinks(prev => prev.filter(l => l.id !== linkId));
-      }
-    } catch {
-      // silently fail
-    } finally {
-      setDeleting(null);
-    }
+    await deleteLink(linkId);
+    setDeleting(null);
   };
 
   const text = 'text-ink';
@@ -254,6 +217,12 @@ export default function HabitLinkSection({
         preSelectedHabitId={habitId}
         onClose={() => setShowModal(false)}
         onSubmit={handleRequestLink}
+      />
+
+      <UpgradePrompt
+        open={upgradeMessage !== null}
+        onClose={dismissUpgrade}
+        message={upgradeMessage ?? undefined}
       />
     </div>
   );

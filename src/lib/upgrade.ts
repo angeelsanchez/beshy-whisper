@@ -11,6 +11,14 @@ export const PLAN_LABELS: Readonly<Record<PlanCode, string>> = {
 };
 
 export const DEFAULT_UPGRADE_MESSAGE = 'Mejora tu plan para usar esta función.';
+export const TWA_UPGRADE_MESSAGE = 'Esta función es de Plus/Pro.';
+export const TWA_SUBSCRIPTION_NOTICE = 'Tu suscripción está activa.';
+export const TWA_PLANS_TITLE = 'Tu plan';
+
+/** Destino de los enlaces "Ver planes": `null` dentro de la TWA (Play no admite compras ni llamadas a ellas). */
+export function getPricingHref(isTwa: boolean): string | null {
+  return isTwa ? null : PRICING_PATH;
+}
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
@@ -52,14 +60,16 @@ type PlanStatusInput = Pick<
 >;
 
 /** Una línea de estado sobria para la tarjeta de plan del perfil. */
-export function describePlanStatus(summary: PlanStatusInput): string {
+export function describePlanStatus(summary: PlanStatusInput, options: { readonly isTwa?: boolean } = {}): string {
   if (summary.isFounder) return 'Fundador: Pro de por vida';
   if (summary.planCode === 'free') return 'Plan gratuito';
   if (summary.status === 'trialing' && summary.trialEnd) return `Prueba hasta el ${formatPlanDate(summary.trialEnd)}`;
   if (summary.cancelAtPeriodEnd && summary.currentPeriodEnd) {
     return `Se cancela el ${formatPlanDate(summary.currentPeriodEnd)}`;
   }
-  if (summary.status === 'past_due') return 'Pago pendiente: revisa tu método de pago';
+  if (summary.status === 'past_due') {
+    return options.isTwa ? 'Pago pendiente' : 'Pago pendiente: revisa tu método de pago';
+  }
   if (summary.currentPeriodEnd) return `Activo · se renueva el ${formatPlanDate(summary.currentPeriodEnd)}`;
   return 'Activo';
 }

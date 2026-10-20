@@ -1,4 +1,7 @@
+'use client';
+
 import Link from 'next/link';
+import { useIsTwa } from '@/hooks/useIsTwa';
 import {
   PLANS,
   RENEWAL_NOTICE_DAYS,
@@ -57,6 +60,8 @@ const CONDITIONS: readonly Condition[] = [
 ];
 
 export default function PricingConditions() {
+  if (useIsTwa()) return null;
+
   return (
     <section aria-labelledby="pricing-conditions-title" className="mt-16 max-w-[65ch]">
       <h2 id="pricing-conditions-title" className="text-heading font-semibold mb-4">Condiciones</h2>

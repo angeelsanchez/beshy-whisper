@@ -3,6 +3,7 @@ import { getServerSession } from 'next-auth/next';
 import { z } from 'zod';
 import { authOptions } from '@/app/api/auth/[...nextauth]/auth';
 import { logger } from '@/lib/logger';
+import { track } from '@/lib/product-events';
 import {
   buildUserDataExport,
   claimExportSlot,
@@ -43,6 +44,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     const now = new Date();
     const payload = await buildUserDataExport(userId, now);
     logger.info('User data exported', { userId, unavailable: payload.unavailableSections.length });
+    await track(userId, 'data_exported', { format: parsed.data.format });
     return new NextResponse(JSON.stringify(payload, null, 2), {
       status: 200,
       headers: {

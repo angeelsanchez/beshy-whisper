@@ -4,8 +4,9 @@ import { useState, useEffect } from 'react';
 import { usePathname } from 'next/navigation';
 import Link from 'next/link';
 import {
+  House,
   LogIn,
-  MessageCircle,
+  Mail,
   PenLine,
   Rows3,
   SquareCheckBig,
@@ -24,6 +25,8 @@ interface NavItem {
   readonly label: string;
   readonly href: string;
   readonly Icon: LucideIcon;
+  /** Rutas que también marcan este destino como activo (p. ej. /sapo y /focus son pestañas de Hoy). */
+  readonly alsoActiveOn?: readonly string[];
 }
 
 interface NavDot {
@@ -36,11 +39,13 @@ const CREATE_ITEM: NavItem = { id: 'create', label: 'Crear', href: '/create', Ic
 
 const AUTHENTICATED_ITEMS: readonly NavItem[] = [
   FEED_ITEM,
-  { id: 'habits', label: 'Hábitos', href: '/habits', Icon: SquareCheckBig },
+  { id: 'today', label: 'Hoy', href: '/habits', Icon: SquareCheckBig, alsoActiveOn: ['/sapo', '/focus'] },
   CREATE_ITEM,
-  { id: 'messages', label: 'Mensajes', href: '/messages', Icon: MessageCircle },
+  { id: 'town', label: 'Pueblo', href: '/pueblo', Icon: House },
   { id: 'profile', label: 'Perfil', href: '/profile', Icon: User },
 ];
+
+const MESSAGES_ITEM: NavItem = { id: 'messages', label: 'Mensajes', href: '/messages', Icon: Mail };
 
 const ANONYMOUS_ITEMS: readonly NavItem[] = [
   FEED_ITEM,
@@ -48,8 +53,16 @@ const ANONYMOUS_ITEMS: readonly NavItem[] = [
   { id: 'login', label: 'Ingresar', href: '/login', Icon: LogIn },
 ];
 
-function isActivePath(pathname: string, href: string): boolean {
-  return pathname === href || pathname.startsWith(href);
+function matchesPath(pathname: string, href: string): boolean {
+  return pathname === href || pathname.startsWith(`${href}/`);
+}
+
+export function isNavItemActive(pathname: string, item: Pick<NavItem, 'href' | 'alsoActiveOn'>): boolean {
+  return [item.href, ...(item.alsoActiveOn ?? [])].some((href) => matchesPath(pathname, href));
+}
+
+export function unreadMessagesLabel(count: number): string {
+  return count === 1 ? '1 mensaje sin leer' : `${count} mensajes sin leer`;
 }
 
 function NavItemLink({
@@ -77,7 +90,7 @@ function NavItemLink({
       }`}
       title={item.label}
       aria-current={isActive ? 'page' : undefined}
-      aria-label={item.label}
+      aria-label={dot?.show ? `${item.label}, ${dot.label}` : item.label}
     >
       <span
         aria-hidden="true"
@@ -88,10 +101,7 @@ function NavItemLink({
       <span className="relative">
         <item.Icon size={ICON_SIZE} strokeWidth={ICON_STROKE_WIDTH} aria-hidden="true" />
         {dot?.show && (
-          <output
-            className="absolute -right-1 -top-0.5 h-1.5 w-1.5 rounded-full bg-ink"
-            aria-label={dot.label}
-          />
+          <span aria-hidden="true" className="absolute -right-1 -top-0.5 h-1.5 w-1.5 rounded-full bg-ink" />
         )}
       </span>
       {isBar && <span className="text-meta">{item.label}</span>}
@@ -130,20 +140,19 @@ export default function AdaptiveNavigation() {
     },
     messages: {
       show: totalUnread > 0,
-      label: `${totalUnread} mensajes sin leer`,
+      label: unreadMessagesLabel(totalUnread),
     },
   };
 
-  const renderItems = (variant: 'bar' | 'rail'): React.ReactElement[] =>
-    navItems.map((item) => (
-      <NavItemLink
-        key={item.id}
-        item={item}
-        isActive={isActivePath(pathname, item.href)}
-        dot={dots[item.id]}
-        variant={variant}
-      />
-    ));
+  const renderItem = (item: NavItem, variant: 'bar' | 'rail'): React.ReactElement => (
+    <NavItemLink
+      key={item.id}
+      item={item}
+      isActive={isNavItemActive(pathname, item)}
+      dot={dots[item.id]}
+      variant={variant}
+    />
+  );
 
   return (
     <>
@@ -152,7 +161,7 @@ export default function AdaptiveNavigation() {
         className="fixed inset-x-0 bottom-0 z-50 border-t border-ink/10 bg-field/90 pb-[env(safe-area-inset-bottom,0px)] backdrop-blur lg:hidden"
       >
         <div className="mx-auto flex h-14 max-w-md items-stretch justify-around safe-area-left safe-area-right">
-          {renderItems('bar')}
+          {navItems.map((item) => renderItem(item, 'bar'))}
         </div>
       </nav>
 
@@ -161,8 +170,13 @@ export default function AdaptiveNavigation() {
         className="fixed bottom-0 left-0 top-0 z-50 hidden w-20 flex-col items-center border-r border-ink/10 bg-field/90 py-8 backdrop-blur safe-area-top safe-area-left lg:flex"
       >
         <div className="flex flex-1 flex-col items-center justify-center gap-4">
-          {renderItems('rail')}
+          {navItems.map((item) => renderItem(item, 'rail'))}
         </div>
+        {session && (
+          <div className="flex flex-col items-center border-t border-ink/10 pt-4">
+            {renderItem(MESSAGES_ITEM, 'rail')}
+          </div>
+        )}
       </nav>
     </>
   );

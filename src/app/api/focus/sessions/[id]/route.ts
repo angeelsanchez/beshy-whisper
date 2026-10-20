@@ -3,6 +3,7 @@ import { getServerSession } from 'next-auth/next';
 import { z } from 'zod';
 import { authOptions } from '@/app/api/auth/[...nextauth]/auth';
 import { focusFailureResponse, updateFocusSession, updateFocusSessionSchema } from '@/lib/focus-sessions';
+import { track } from '@/lib/product-events';
 
 interface RouteParams {
   params: Promise<{ id: string }>;
@@ -45,6 +46,12 @@ export async function PATCH(request: NextRequest, { params }: RouteParams): Prom
   if (!result.ok) {
     const { status, error } = focusFailureResponse(result.code);
     return NextResponse.json({ error }, { status });
+  }
+  if (parsed.data.action === 'finish') {
+    await track(session.user.id, 'focus_session_finished', {
+      kind: result.value.kind,
+      minutes: result.value.validMinutes,
+    });
   }
   return NextResponse.json({ session: result.value, serverNow: now.toISOString() });
 }

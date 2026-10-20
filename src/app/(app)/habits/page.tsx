@@ -15,14 +15,18 @@ import HabitProgressTab from '@/components/HabitProgressTab';
 import HabitTabs from '@/components/HabitTabs';
 import FocusView from '@/components/focus/FocusView';
 import FrogTodayCard from '@/components/frogs/FrogTodayCard';
+import SapoView from '@/components/frogs/SapoView';
+import PartnerRequests from '@/components/PartnerRequests';
+import { PlanWindowNote } from '@/components/HabitChartsSimple';
 
-type Tab = 'tracker' | 'progress' | 'community' | 'focus';
+type Tab = 'tracker' | 'frog' | 'focus' | 'progress' | 'community';
 
 const TAB_OPTIONS: readonly { readonly value: Tab; readonly label: string }[] = [
-  { value: 'tracker', label: 'Hoy' },
-  { value: 'progress', label: 'Progreso' },
-  { value: 'community', label: 'Comunidad' },
+  { value: 'tracker', label: 'Hábitos' },
+  { value: 'frog', label: 'Sapo' },
   { value: 'focus', label: 'Foco' },
+  { value: 'progress', label: 'Progreso' },
+  { value: 'community', label: 'Grupos' },
 ];
 
 function formatToday(): string {
@@ -41,6 +45,8 @@ interface TabContentProps {
   readonly habitsLoading: boolean;
   readonly habits: Habit[];
   readonly stats: HabitStatData[];
+  readonly statsWindowLimited: boolean;
+  readonly statsWindowDays: number | null;
   readonly isCompleted: (habitId: string, date: string) => boolean;
   readonly getValue: (habitId: string, date: string) => number;
   readonly toggling: boolean;
@@ -65,6 +71,8 @@ function renderTabContent({
   habitsLoading,
   habits,
   stats,
+  statsWindowLimited,
+  statsWindowDays,
   isCompleted,
   getValue,
   toggling,
@@ -93,6 +101,7 @@ function renderTabContent({
     return (
       <div className="space-y-4">
         <FrogTodayCard />
+        <PartnerRequests />
         <HabitTrackerTab
           habits={habits}
           stats={stats}
@@ -114,19 +123,26 @@ function renderTabContent({
     );
   }
 
+  if (activeTab === 'frog') {
+    return <SapoView embedded />;
+  }
+
   if (activeTab === 'focus') {
     return <FocusView />;
   }
 
   if (activeTab === 'progress') {
     return (
-      <HabitProgressTab
-        stats={stats}
-        isDay={isDay}
-        onHabitsChanged={onHabitsChanged}
-        activeLinks={activeLinks}
-        currentUserId={currentUserId}
-      />
+      <div className="space-y-4">
+        {statsWindowLimited && <PlanWindowNote windowDays={statsWindowDays} />}
+        <HabitProgressTab
+          stats={stats}
+          isDay={isDay}
+          onHabitsChanged={onHabitsChanged}
+          activeLinks={activeLinks}
+          currentUserId={currentUserId}
+        />
+      </div>
     );
   }
 
@@ -140,7 +156,7 @@ export default function HabitsPage(): React.ReactElement | null {
   const { habits, loading: habitsLoading } = useHabits();
   const habitIds = useMemo(() => habits.map(h => h.id), [habits]);
   const { isCompleted, getValue, toggleLog, incrementLog, toggling, completedMap } = useHabitLogs(habitIds, getCurrentMonth());
-  const { stats, refetch: refetchStats } = useHabitStats();
+  const { stats, windowLimited: statsWindowLimited, windowDays: statsWindowDays, refetch: refetchStats } = useHabitStats();
   const { activeTimer, elapsedSeconds, start: startTimer, stop: stopTimer, cancel: cancelTimer } = useTimer();
   const { activeLinks } = useHabitLinks();
 
@@ -213,14 +229,15 @@ export default function HabitsPage(): React.ReactElement | null {
     <div className="min-h-screen pb-24 lg:pb-8 lg:pl-20 bg-canvas">
       <div className="max-w-lg mx-auto px-4 pt-6 space-y-4">
         <h1 className="text-title font-semibold text-ink">
-          Hábitos
+          Hoy
         </h1>
 
         <HabitTabs
           options={TAB_OPTIONS}
           value={activeTab}
           onChange={setActiveTab}
-          ariaLabel="Secciones de hábitos"
+          ariaLabel="Secciones de hoy"
+          compact
         />
 
         {renderTabContent({
@@ -229,6 +246,8 @@ export default function HabitsPage(): React.ReactElement | null {
           habitsLoading,
           habits,
           stats,
+          statsWindowLimited,
+          statsWindowDays,
           isCompleted,
           getValue,
           toggling,

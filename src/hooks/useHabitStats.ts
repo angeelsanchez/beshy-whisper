@@ -32,6 +32,8 @@ export function useHabitStats(habitId?: string) {
   const { session } = useAuthSession();
   const [stats, setStats] = useState<HabitStatData[]>([]);
   const [loading, setLoading] = useState(true);
+  const [windowLimited, setWindowLimited] = useState(false);
+  const [windowDays, setWindowDays] = useState<number | null>(null);
 
   const fetchStats = useCallback(async () => {
     if (!session?.user?.id) {
@@ -50,7 +52,9 @@ export function useHabitStats(habitId?: string) {
       }
 
       const data = await res.json();
-      setStats(data.stats);
+      setStats(data.stats ?? []);
+      setWindowLimited(data.windowLimited === true);
+      setWindowDays(typeof data.windowDays === 'number' ? data.windowDays : null);
     } catch {
       // silently fail
     } finally {
@@ -82,6 +86,9 @@ export function useHabitStats(habitId?: string) {
   return {
     stats,
     loading,
+    /** El plan ha recortado el rango pedido (Base 30 días, Plus 12 meses). */
+    windowLimited,
+    windowDays,
     getStatForHabit,
     refetch: fetchStats,
   };

@@ -6,6 +6,7 @@ import { useSession } from 'next-auth/react';
 import { CircleAlert } from 'lucide-react';
 import { TRIAL_DAYS, type BillingInterval, type Plan } from '@/lib/pricing';
 import { logger } from '@/lib/logger';
+import { useIsTwa } from '@/hooks/useIsTwa';
 
 interface PlanCtaProps {
   readonly plan: Plan;
@@ -45,6 +46,7 @@ export function loginHref(interval: BillingInterval): string {
 }
 
 export default function PlanCta({ plan, interval }: PlanCtaProps) {
+  const isTwa = useIsTwa();
   const { data: session, status } = useSession();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -65,6 +67,8 @@ export default function PlanCta({ plan, interval }: PlanCtaProps) {
       setBusy(false);
     }
   };
+
+  if (isTwa) return null;
 
   if (status === 'loading') {
     return <button type="button" disabled className={style}>Cargando…</button>;

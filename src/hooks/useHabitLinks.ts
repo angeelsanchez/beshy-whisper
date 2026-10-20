@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { useAuthSession } from '@/hooks/useAuthSession';
+import { getUpgradeMessage, isUpgradeRequired } from '@/lib/upgrade';
 
 interface UserInfo {
   name: string | null;
@@ -32,10 +33,22 @@ export interface HabitLink {
   partner_completed_today: boolean;
 }
 
+/** `upgrade`: el servidor respondió 403 `upgradeRequired` (límite de partners del plan). */
+export type HabitLinkOutcome = 'ok' | 'failed' | 'upgrade';
+
 export function useHabitLinks() {
   const { session } = useAuthSession();
   const [links, setLinks] = useState<HabitLink[]>([]);
   const [loading, setLoading] = useState(true);
+  const [upgradeMessage, setUpgradeMessage] = useState<string | null>(null);
+
+  const readUpgrade = useCallback(async (res: Response): Promise<boolean> => {
+    if (!(await isUpgradeRequired(res))) return false;
+    setUpgradeMessage(getUpgradeMessage(await res.json().catch(() => null)));
+    return true;
+  }, []);
+
+  const dismissUpgrade = useCallback((): void => setUpgradeMessage(null), []);
 
   const fetchLinks = useCallback(async () => {
     if (!session?.user?.id) {
@@ -67,39 +80,41 @@ export function useHabitLinks() {
     responderId: string,
     requesterHabitId: string,
     message?: string
-  ): Promise<boolean> => {
+  ): Promise<HabitLinkOutcome> => {
     try {
       const res = await fetch('/api/habits/links/request', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ responderId, requesterHabitId, message }),
       });
-      if (!res.ok) return false;
+      if (await readUpgrade(res)) return 'upgrade';
+      if (!res.ok) return 'failed';
       await fetchLinks();
-      return true;
+      return 'ok';
     } catch {
-      return false;
+      return 'failed';
     }
-  }, [fetchLinks]);
+  }, [fetchLinks, readUpgrade]);
 
   const respondToLink = useCallback(async (
     linkId: string,
     action: 'accept' | 'decline'
-  ): Promise<boolean> => {
+  ): Promise<HabitLinkOutcome> => {
     try {
       const res = await fetch('/api/habits/links/respond', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ linkId, action }),
       });
-      if (!res.ok) return false;
+      if (await readUpgrade(res)) return 'upgrade';
+      if (!res.ok) return 'failed';
       await fetchLinks();
       globalThis.dispatchEvent(new Event('habits-changed'));
-      return true;
+      return 'ok';
     } catch {
-      return false;
+      return 'failed';
     }
-  }, [fetchLinks]);
+  }, [fetchLinks, readUpgrade]);
 
   const deleteLink = useCallback(async (linkId: string): Promise<boolean> => {
     try {
@@ -126,6 +141,8 @@ export function useHabitLinks() {
     requestLink,
     respondToLink,
     deleteLink,
+    upgradeMessage,
+    dismissUpgrade,
     refetch: fetchLinks,
   };
 }

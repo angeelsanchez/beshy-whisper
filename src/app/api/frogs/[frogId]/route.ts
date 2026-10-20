@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { applyFrogAction, canWriteFeeling, type FrogStatus } from '@/lib/frogs';
+import { applyFrogAction, canWriteFeeling, type FrogAction, type FrogStatus } from '@/lib/frogs';
 import { deleteFrog, getFrogWithSteps, getOwnedFrog, updateFrog, type FrogUpdate } from '@/lib/frogs-store';
 import { frogIdParamSchema, updateFrogSchema } from '@/lib/schemas/frogs';
+import { track, type ProductEventName } from '@/lib/product-events';
 import {
   getSessionUserId,
   invalid,
@@ -14,6 +15,11 @@ import {
 interface RouteParams {
   readonly params: Promise<{ frogId: string }>;
 }
+
+const ACTION_EVENTS: Readonly<Partial<Record<FrogAction, ProductEventName>>> = {
+  first_step_done: 'frog_first_step',
+  done: 'frog_eaten',
+};
 
 function conflict(message: string): NextResponse {
   return NextResponse.json({ error: message }, { status: 409 });
@@ -51,6 +57,8 @@ export async function PATCH(request: NextRequest, { params }: RouteParams): Prom
       ...(feeling === undefined ? {} : { feeling: feeling || null }),
     };
     const updated = await updateFrog(userId, frogId, { ...patch, ...(statusPatch ?? {}) });
+    const event = action ? ACTION_EVENTS[action] : undefined;
+    if (event) await track(userId, event, { barrier: updated.barrier });
     return NextResponse.json({ frog: await getFrogWithSteps(updated) });
   } catch (error) {
     return serverError('frogs PATCH', error);

@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useSession } from 'next-auth/react';
 import { Check } from 'lucide-react';
+import { useIsTwa } from '@/hooks/useIsTwa';
 
 type CheckoutStatus = 'success' | 'cancelled' | null;
 
@@ -17,6 +18,7 @@ function readCheckoutStatus(search: string): CheckoutStatus {
 }
 
 export default function CheckoutStatusBanner() {
+  const isTwa = useIsTwa();
   const { update } = useSession();
   const [checkoutStatus, setCheckoutStatus] = useState<CheckoutStatus>(null);
 
@@ -30,7 +32,7 @@ export default function CheckoutStatusBanner() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  if (!checkoutStatus) return null;
+  if (isTwa || !checkoutStatus) return null;
 
   return (
     <p role="status" className="mb-8 flex items-center justify-center gap-2 border-y border-ink/10 py-4 text-center text-meta font-medium">

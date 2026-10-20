@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
@@ -41,7 +41,7 @@ vi.mock('recharts', () => ({
   ),
 }));
 
-import HabitChartsSimple from '../HabitChartsSimple';
+import HabitChartsSimple, { describeStatsWindow, PlanWindowNote } from '../HabitChartsSimple';
 
 describe('HabitChartsSimple', () => {
   beforeEach(() => {
@@ -163,5 +163,53 @@ describe('HabitChartsSimple', () => {
     const week = await screen.findByRole('button', { name: 'Semana' });
     expect(week.getAttribute('aria-pressed')).toBe('true');
     expect(week.className).toContain('border-ink');
+  });
+
+  it('shows a quiet upgrade line when the plan limits the window', async () => {
+    (global.fetch as ReturnType<typeof vi.fn>).mockResolvedValue({
+      ok: true,
+      json: () => Promise.resolve({ ...mockChartData, windowDays: 30, windowLimited: true }),
+    });
+    render(<HabitChartsSimple />);
+    const link = await screen.findByRole('link', { name: 'Mejora tu plan para ver más' });
+    expect(link.getAttribute('href')).toBe('/precios');
+    expect(screen.getByText(/Ves los últimos 30 días/)).toBeDefined();
+  });
+
+  it('does not show the upgrade line when the window is complete', async () => {
+    render(<HabitChartsSimple />);
+    await screen.findByText('Cumplimiento global');
+    expect(screen.queryByRole('link', { name: 'Mejora tu plan para ver más' })).toBeNull();
+  });
+});
+
+describe('describeStatsWindow / PlanWindowNote', () => {
+  it('describes 30 days and 12 months', () => {
+    expect(describeStatsWindow(30)).toBe('los últimos 30 días');
+    expect(describeStatsWindow(365)).toBe('los últimos 12 meses');
+  });
+
+  it('renders only the link when the window size is unknown', () => {
+    render(<PlanWindowNote windowDays={null} />);
+    expect(screen.getByRole('link', { name: 'Mejora tu plan para ver más' })).toBeDefined();
+    expect(screen.queryByText(/Ves los últimos/)).toBeNull();
+  });
+});
+
+describe('PlanWindowNote inside the TWA', () => {
+  afterEach(() => sessionStorage.clear());
+
+  it('keeps the window description but drops the upgrade link', () => {
+    sessionStorage.setItem('bsy_twa', '1');
+    render(<PlanWindowNote windowDays={30} />);
+    expect(screen.getByText(/Ves los últimos 30 días/)).toBeDefined();
+    expect(screen.queryByRole('link')).toBeNull();
+    expect(screen.queryByText(/Mejora tu plan/)).toBeNull();
+  });
+
+  it('renders nothing when there is nothing neutral to say', () => {
+    sessionStorage.setItem('bsy_twa', '1');
+    const { container } = render(<PlanWindowNote windowDays={null} />);
+    expect(container.innerHTML).toBe('');
   });
 });

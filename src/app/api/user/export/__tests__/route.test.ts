@@ -7,11 +7,13 @@ const mocks = vi.hoisted(() => ({
   claimExportSlot: vi.fn(),
   releaseExportSlot: vi.fn(),
   logger: { info: vi.fn(), error: vi.fn(), warn: vi.fn() },
+  track: vi.fn(),
 }));
 
 vi.mock('next-auth/next', () => ({ getServerSession: mocks.getServerSession }));
 vi.mock('@/app/api/auth/[...nextauth]/auth', () => ({ authOptions: {} }));
 vi.mock('@/lib/logger', () => ({ logger: mocks.logger }));
+vi.mock('@/lib/product-events', () => ({ track: mocks.track }));
 vi.mock('@/lib/data-export', () => ({
   buildUserDataExport: mocks.buildUserDataExport,
   claimExportSlot: mocks.claimExportSlot,
@@ -58,6 +60,19 @@ describe('GET /api/user/export', () => {
     expect(res.headers.get('Content-Type')).toContain('application/json');
     expect(res.headers.get('Cache-Control')).toBe('no-store');
     expect(await res.json()).toMatchObject({ format: 'beshy-whisper-export' });
+  });
+
+  it('tracks data_exported after a successful export', async () => {
+    await GET(makeRequest());
+    expect(mocks.track).toHaveBeenCalledWith(USER_ID, 'data_exported', { format: 'json' });
+  });
+
+  it('does not track rate-limited or failed exports', async () => {
+    mocks.claimExportSlot.mockReturnValueOnce({ allowed: false, retryAfterSeconds: 42 });
+    await GET(makeRequest());
+    mocks.buildUserDataExport.mockRejectedValueOnce(new Error('x'));
+    await GET(makeRequest());
+    expect(mocks.track).not.toHaveBeenCalled();
   });
 
   it('returns 429 with Retry-After when rate limited', async () => {

@@ -39,6 +39,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  sessionStorage.clear();
 });
 
 describe('PlanStatusCard', () => {
@@ -133,5 +134,58 @@ describe('PlanStatusCard', () => {
     const { unmount } = render(<PlanStatusCard />);
     unmount();
     expect(mockLogger.warn).not.toHaveBeenCalled();
+  });
+});
+
+describe('PlanStatusCard inside the TWA', () => {
+  beforeEach(() => sessionStorage.setItem('bsy_twa', '1'));
+
+  it('shows the plan with the neutral line instead of the manage button', async () => {
+    routeFetch({ '/api/user/plan': () => jsonResponse(SUMMARY) });
+    render(<PlanStatusCard />);
+    expect(await screen.findByRole('heading', { name: 'Plus' })).toBeInTheDocument();
+    expect(screen.getByText('Activo')).toBeInTheDocument();
+    expect(screen.getByText('Tu suscripción está activa.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Gestionar suscripción' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
+    expect(fetchMock).not.toHaveBeenCalledWith('/api/billing/portal', expect.anything());
+  });
+
+  it('does not link to pricing for a free plan and adds no subscription line', async () => {
+    routeFetch({ '/api/user/plan': () => jsonResponse({ ...SUMMARY, planCode: 'free', status: 'none', hasStripeCustomer: false }) });
+    render(<PlanStatusCard />);
+    expect(await screen.findByRole('heading', { name: 'Base' })).toBeInTheDocument();
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
+    expect(screen.queryByText(/gestiona desde la web/)).not.toBeInTheDocument();
+    expect(screen.queryByText('Ver planes')).not.toBeInTheDocument();
+  });
+
+  it('keeps the plan card without links when the plan cannot load', async () => {
+    routeFetch({ '/api/user/plan': () => jsonResponse({ error: 'x' }, 500) });
+    render(<PlanStatusCard />);
+    expect(await screen.findByRole('heading', { name: 'No disponible' })).toBeInTheDocument();
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
+  });
+
+  it('drops the payment reminder wording of a past_due status', async () => {
+    routeFetch({ '/api/user/plan': () => jsonResponse({ ...SUMMARY, status: 'past_due' }) });
+    render(<PlanStatusCard />);
+    expect(await screen.findByText('Pago pendiente')).toBeInTheDocument();
+    expect(screen.queryByText(/método de pago/)).not.toBeInTheDocument();
+  });
+
+  it('still lets the user download their data', async () => {
+    routeFetch({ '/api/user/plan': () => jsonResponse(SUMMARY) });
+    render(<PlanStatusCard />);
+    expect(await screen.findByRole('button', { name: 'Descargar mis datos' })).toBeInTheDocument();
+  });
+});
+
+describe('PlanStatusCard showDataExport', () => {
+  it('hides the export button when asked to', async () => {
+    routeFetch({ '/api/user/plan': () => jsonResponse(SUMMARY) });
+    render(<PlanStatusCard showDataExport={false} />);
+    expect(await screen.findByRole('heading', { name: 'Plus' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Descargar mis datos' })).not.toBeInTheDocument();
   });
 });

@@ -4,6 +4,7 @@ import { getActivePlan } from '@/lib/entitlements';
 import { addDays, getFrogFeatures } from '@/lib/frogs';
 import { createFrog, getFrogsByDates } from '@/lib/frogs-store';
 import { createFrogSchema } from '@/lib/schemas/frogs';
+import { track } from '@/lib/product-events';
 import { getSessionUserId, invalid, readJson, serverError, unauthorized } from '@/app/api/frogs/frog-route-helpers';
 
 export async function GET(): Promise<NextResponse> {
@@ -39,6 +40,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     if (frog === 'exists') {
       return NextResponse.json({ error: 'Ya tienes un sapo para ese día' }, { status: 409 });
     }
+    await track(userId, 'frog_created', { barrier: barrier ?? null, forDate });
     return NextResponse.json({ frog }, { status: 201 });
   } catch (error) {
     return serverError('frogs POST', error);

@@ -2,73 +2,107 @@
   "id": "/",
   "name": "BESHY Whisper",
   "short_name": "Whisper",
-  "description": "Transforma tu vida con journaling diario anónimo. Escribe susurros, conecta con una comunidad y construye hábitos de bienestar.",
-  "start_url": "/",
-  "display": "standalone",
-  "background_color": "#202020",
-  "theme_color": "#202020",
-  "orientation": "portrait-primary",
+  "description": "Diario anónimo y tranquilo: escribe un whisper de día y otro de noche, enfoca tu atención y construye hábitos sin ruido.",
+  "start_url": "/?source=pwa",
   "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#ECECEC",
+  "theme_color": "#202020",
   "lang": "es",
-  "categories": ["productivity", "lifestyle"],
+  "dir": "ltr",
+  "categories": ["productivity", "lifestyle", "health"],
+  "prefer_related_applications": false,
   "icons": [
     {
-      "src": "/logo_pwa.ico",
-      "sizes": "16x16 32x32 48x48",
-      "type": "image/x-icon"
-    },
-    {
-      "src": "/icon-192.png",
+      "src": "/icons/icon-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/icon-192.png",
-      "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "maskable"
-    },
-    {
-      "src": "/icon-512.png",
+      "src": "/icons/icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/icon-512.png",
+      "src": "/icons/icon-maskable-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/icons/icon-maskable-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
+    },
+    {
+      "src": "/icons/icon-monochrome-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "monochrome"
     }
   ],
-  "prefer_related_applications": false,
   "shortcuts": [
     {
-      "name": "Crear Whisper",
-      "short_name": "Crear",
-      "description": "Crear un nuevo whisper",
+      "name": "Escribir",
+      "short_name": "Escribir",
+      "description": "Escribe tu whisper de hoy",
       "url": "/create",
-      "icons": [
-        {
-          "src": "/icon-192.png",
-          "sizes": "192x192",
-          "type": "image/png"
-        }
-      ]
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
     },
     {
-      "name": "Ver Feed",
-      "short_name": "Feed",
-      "description": "Ver el feed de whispers",
-      "url": "/feed",
-      "icons": [
-        {
-          "src": "/icon-192.png",
-          "sizes": "192x192",
-          "type": "image/png"
-        }
-      ]
+      "name": "Hoy",
+      "short_name": "Hoy",
+      "description": "Tus hábitos de hoy",
+      "url": "/habits",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Foco",
+      "short_name": "Foco",
+      "description": "Empieza una sesión de foco",
+      "url": "/focus",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Sapo",
+      "short_name": "Sapo",
+      "description": "Tu sapo del día",
+      "url": "/sapo",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "/screenshots/phone-1-escribir.png",
+      "sizes": "1080x1920",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "Escribir un whisper"
+    },
+    {
+      "src": "/screenshots/phone-2-habitos.png",
+      "sizes": "1080x1920",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "Hábitos de hoy"
+    },
+    {
+      "src": "/screenshots/phone-3-foco.png",
+      "sizes": "1080x1920",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "Sesión de foco"
+    },
+    {
+      "src": "/screenshots/wide-1-escribir.png",
+      "sizes": "1920x1080",
+      "type": "image/png",
+      "form_factor": "wide",
+      "label": "Escribir un whisper en escritorio"
     }
   ]
 }

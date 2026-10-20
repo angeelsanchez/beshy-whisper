@@ -3,7 +3,9 @@
 import { useRef, useState } from 'react';
 import Link from 'next/link';
 import { Plus, X } from 'lucide-react';
+import { useIsTwa } from '@/hooks/useIsTwa';
 import { logger } from '@/lib/logger';
+import { TWA_UPGRADE_MESSAGE, getPricingHref } from '@/lib/upgrade';
 import {
   GUIDED_QUESTIONS,
   MAX_CUSTOM_GUIDED_QUESTIONS,
@@ -55,22 +57,27 @@ function Sheet({ titleId, onClose, children }: SheetProps) {
 }
 
 export function GuidedQuestionsProNotice({ onClose }: { readonly onClose: () => void }) {
+  const pricingHref = getPricingHref(useIsTwa());
+
   return (
     <Sheet titleId="guided-pro-title" onClose={onClose}>
       <h2 id="guided-pro-title" className="mb-2 text-heading font-semibold">
         Preguntas propias
       </h2>
       <p className="mb-5 text-sm text-ink/70">
-        Con el plan Pro escribes tus propias preguntas para el modo guiado, hasta {MAX_CUSTOM_GUIDED_QUESTIONS} por
-        franja, en lugar de las predeterminadas.
+        {pricingHref === null
+          ? TWA_UPGRADE_MESSAGE
+          : `Con el plan Pro escribes tus propias preguntas para el modo guiado, hasta ${MAX_CUSTOM_GUIDED_QUESTIONS} por franja, en lugar de las predeterminadas.`}
       </p>
       <div className="flex items-center justify-between">
         <button type="button" onClick={onClose} className={BUTTON_CLASS}>
           Cerrar
         </button>
-        <Link href="/precios" className="inline-flex min-h-[44px] items-center text-meta font-medium text-ink underline underline-offset-4">
-          Ver planes
-        </Link>
+        {pricingHref && (
+          <Link href={pricingHref} className="inline-flex min-h-[44px] items-center text-meta font-medium text-ink underline underline-offset-4">
+            Ver planes
+          </Link>
+        )}
       </div>
     </Sheet>
   );

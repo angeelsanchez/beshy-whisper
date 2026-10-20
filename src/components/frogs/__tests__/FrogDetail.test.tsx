@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
@@ -26,6 +26,8 @@ function setup(overrides: Partial<Frog> = {}, features: FrogFeatures = none) {
   render(<FrogDetail frog={{ ...frog, ...overrides }} features={features} onChange={onChange} onDeleted={onDeleted} />);
   return { onChange, onDeleted };
 }
+
+afterEach(() => sessionStorage.clear());
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -60,6 +62,13 @@ describe('FrogDetail', () => {
     setup();
     expect(screen.getByText('Trocear el sapo en pasos está en Plus.')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Ver planes' })).toHaveAttribute('href', '/precios');
+  });
+
+  it('keeps the locked note but drops the pricing link inside the TWA', () => {
+    sessionStorage.setItem('bsy_twa', '1');
+    setup();
+    expect(screen.getByText('Trocear el sapo en pasos está en Plus.')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Ver planes' })).not.toBeInTheDocument();
   });
 
   it('shows errors from updates', async () => {

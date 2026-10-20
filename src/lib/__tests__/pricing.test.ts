@@ -143,9 +143,17 @@ describe('PLAN_FEATURES', () => {
 
   it('does not advertise features that are not built yet', () => {
     const labels = PLAN_FEATURES.map((f) => f.label.toLowerCase()).join(' | ');
-    for (const word of ['pueblo', 'barrio', 'bloqueo de apps', 'watch', 'widget']) {
+    for (const word of ['bloqueo de apps', 'watch', 'widget', 'live activity']) {
       expect(labels).not.toContain(word);
     }
+  });
+
+  it('sells the town by districts and levels, with specials only in Pro', () => {
+    const byKey = (key: string) => PLAN_FEATURES.find((f) => f.key === key)!;
+    expect(byKey('town').base).toEqual({ limit: '1 barrio' });
+    expect(byKey('town_levels').plus).toEqual({ limit: 'hasta 4' });
+    expect(byKey('town_specials').plus).toBe('excluded');
+    expect(byKey('town_specials').pro).toBe('included');
   });
 
   it('reserves creating initiatives for Pro and clean/PDF export for Plus and up', () => {

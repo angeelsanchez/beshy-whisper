@@ -1,7 +1,15 @@
 'use client';
 
-import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { supabase } from '@/lib/supabase';
+import { logger } from '@/lib/logger';
+import {
+  CHAT_PAGE_SIZE,
+  TEMP_MESSAGE_PREFIX,
+  fetchLatestMessages,
+  isTempMessageId,
+  mergeLatestMessages,
+} from '@/utils/chat-messages';
 import type { InitiativeChatMessage } from '@/types/initiative';
 
 interface ChatUserInfo {
@@ -32,7 +40,8 @@ export function useInitiativeChat(
   initiativeId: string,
   userId: string,
   currentUser: ChatUserInfo,
-  participants: ReadonlyArray<ChatParticipant>,
+  // Ya no se usa: los datos del autor llegan de la API. Se mantiene la firma.
+  _participants: ReadonlyArray<ChatParticipant>,
 ): UseInitiativeChatReturn {
   const [messages, setMessages] = useState<InitiativeChatMessage[]>([]);
   const [loading, setLoading] = useState(true);
@@ -42,16 +51,14 @@ export function useInitiativeChat(
   const [error, setError] = useState<string | null>(null);
   const pendingIdsRef = useRef<Set<string>>(new Set());
 
-  const participantMap = useMemo(() => {
-    const map = new Map<string, { name: string | null; alias: string | null; photo: string | null }>();
-    for (const p of participants) {
-      map.set(p.user_id, { name: p.name, alias: p.alias, photo: p.profile_photo_url });
-    }
-    return map;
-  }, [participants]);
+  const messagesRef = useRef<ReadonlyArray<InitiativeChatMessage>>(messages);
+  messagesRef.current = messages;
 
-  const participantMapRef = useRef(participantMap);
-  participantMapRef.current = participantMap;
+  const activeInitiativeRef = useRef(initiativeId);
+  activeInitiativeRef.current = initiativeId;
+
+  const refreshInFlightRef = useRef(false);
+  const refreshQueuedRef = useRef(false);
 
   const currentUserRef = useRef(currentUser);
   currentUserRef.current = currentUser;
@@ -62,7 +69,7 @@ export function useInitiativeChat(
     else setLoadingMore(true);
 
     try {
-      const params = new URLSearchParams({ limit: '30' });
+      const params = new URLSearchParams({ limit: String(CHAT_PAGE_SIZE) });
       if (cursor) params.set('cursor', cursor);
 
       const res = await fetch(`/api/initiatives/${initiativeId}/messages?${params}`);
@@ -94,46 +101,52 @@ export function useInitiativeChat(
     fetchMessages();
   }, [fetchMessages]);
 
-  const handleRealtimeInsert = useCallback((payload: { new: Record<string, unknown> }): void => {
-    const newMsg = payload.new as { id: string; initiative_id: string; user_id: string; content: string; created_at: string };
-
-    if (pendingIdsRef.current.has(newMsg.id)) {
-      pendingIdsRef.current.delete(newMsg.id);
+  const refreshLatest = useCallback(async (): Promise<void> => {
+    if (refreshInFlightRef.current) {
+      refreshQueuedRef.current = true;
       return;
     }
+    refreshInFlightRef.current = true;
+    const targetInitiativeId = initiativeId;
+    try {
+      do {
+        refreshQueuedRef.current = false;
+        const latest = await fetchLatestMessages<InitiativeChatMessage>(
+          `/api/initiatives/${targetInitiativeId}/messages?limit=${CHAT_PAGE_SIZE}`,
+        );
+        if (!latest) {
+          logger.warn('Could not refresh initiative messages after realtime event');
+          return;
+        }
+        if (activeInitiativeRef.current !== targetInitiativeId) return;
+        const sameInitiative = latest.filter(m => m.initiative_id === targetInitiativeId);
+        setMessages(prev => mergeLatestMessages(prev, sameInitiative, m => m.user_id));
+      } while (refreshQueuedRef.current);
+    } catch (err) {
+      logger.warn('Error refreshing initiative messages', {
+        detail: err instanceof Error ? err.message : String(err),
+      });
+    } finally {
+      refreshInFlightRef.current = false;
+    }
+  }, [initiativeId]);
 
-    setMessages(prev => {
-      if (prev.some(m => m.id === newMsg.id)) return prev;
+  // Tras la migración RLS el evento solo trae id, initiative_id y created_at
+  // (sin content ni user_id): se usa como aviso para recargar por API.
+  const handleRealtimeInsert = useCallback((payload: { new: Record<string, unknown> }): void => {
+    const { id, initiative_id: eventInitiativeId } = payload.new;
+    if (typeof eventInitiativeId === 'string' && eventInitiativeId !== initiativeId) return;
 
-      const optimisticIdx = prev.findIndex(
-        m => m.id.startsWith('temp-') && m.user_id === newMsg.user_id && m.content === newMsg.content
-      );
-
-      if (optimisticIdx !== -1) {
-        const updated = [...prev];
-        updated[optimisticIdx] = {
-          ...updated[optimisticIdx],
-          id: newMsg.id,
-          created_at: newMsg.created_at,
-        };
-        return updated;
+    if (typeof id === 'string') {
+      if (pendingIdsRef.current.has(id)) {
+        pendingIdsRef.current.delete(id);
+        return;
       }
+      if (messagesRef.current.some(m => m.id === id)) return;
+    }
 
-      const cached = prev.find(m => m.user_id === newMsg.user_id && !m.id.startsWith('temp-'));
-      const participant = participantMapRef.current.get(newMsg.user_id);
-
-      return [...prev, {
-        id: newMsg.id,
-        initiative_id: newMsg.initiative_id,
-        user_id: newMsg.user_id,
-        content: newMsg.content,
-        created_at: newMsg.created_at,
-        user_name: cached?.user_name ?? participant?.name ?? null,
-        user_alias: cached?.user_alias ?? participant?.alias ?? null,
-        user_profile_photo_url: cached?.user_profile_photo_url ?? participant?.photo ?? null,
-      }];
-    });
-  }, []);
+    void refreshLatest();
+  }, [initiativeId, refreshLatest]);
 
   useEffect(() => {
     const channel = supabase
@@ -155,7 +168,7 @@ export function useInitiativeChat(
     setSending(true);
     setError(null);
 
-    const tempId = `temp-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    const tempId = `${TEMP_MESSAGE_PREFIX}${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
     const optimisticMsg: InitiativeChatMessage = {
       id: tempId,
       initiative_id: initiativeId,
@@ -189,7 +202,9 @@ export function useInitiativeChat(
       pendingIdsRef.current.add(realMsg.id);
 
       setMessages(prev =>
-        prev.map(m => m.id === tempId ? realMsg : m)
+        prev.some(m => m.id === realMsg.id)
+          ? prev.filter(m => m.id !== tempId)
+          : prev.map(m => m.id === tempId ? realMsg : m),
       );
 
       return true;
@@ -205,7 +220,7 @@ export function useInitiativeChat(
   const loadMore = useCallback(async (): Promise<void> => {
     if (loadingMore || !hasMore || messages.length === 0) return;
     const oldest = messages[0];
-    if (!oldest || oldest.id.startsWith('temp-')) return;
+    if (!oldest || isTempMessageId(oldest.id)) return;
     await fetchMessages(oldest.created_at);
   }, [loadingMore, hasMore, messages, fetchMessages]);
 

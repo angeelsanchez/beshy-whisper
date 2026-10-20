@@ -5,6 +5,7 @@ import { supabaseAdmin } from '@/lib/supabase-admin';
 import { getStripeClient } from '@/lib/stripe';
 import { checkoutSchema } from '@/lib/schemas/billing';
 import { BASE_URL } from '@/lib/constants';
+import { TWA_COOKIE_NAME, isTwaCookieValue } from '@/lib/twa';
 import { logger } from '@/lib/logger';
 import { track } from '@/lib/product-events';
 import { getAffiliateCheckoutInfo } from '@/lib/referrals';
@@ -42,6 +43,11 @@ export async function POST(request: NextRequest) {
   const session = await getServerSession(authOptions);
   if (!session?.user?.id) {
     return NextResponse.json({ error: 'No autorizado' }, { status: 401 });
+  }
+
+  // Dentro de la app de Google Play no se venden contenidos digitales fuera de Play Billing.
+  if (isTwaCookieValue(request.cookies.get(TWA_COOKIE_NAME)?.value)) {
+    return NextResponse.json({ error: 'No disponible en esta versión de la app' }, { status: 403 });
   }
 
   const body = await request.json();

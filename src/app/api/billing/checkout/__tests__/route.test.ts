@@ -55,6 +55,17 @@ beforeEach(() => {
 });
 
 describe('POST /api/billing/checkout', () => {
+  it('refuses checkout from inside the Google Play app (TWA cookie)', async () => {
+    mockGetServerSession.mockResolvedValue({ user: { id: 'user-1', email: 'a@b.c' } });
+    const req = new NextRequest('http://localhost/api/billing/checkout', {
+      method: 'POST',
+      body: JSON.stringify({ planCode: 'plus', interval: 'monthly' }),
+      headers: { 'Content-Type': 'application/json', cookie: 'bsy_twa=1' },
+    });
+    const res = await POST(req);
+    expect(res.status).toBe(403);
+  });
+
   it('returns 401 when there is no session', async () => {
     mockGetServerSession.mockResolvedValue(null);
     const res = await POST(makeRequest({ planCode: 'plus', interval: 'monthly' }));

@@ -33,6 +33,18 @@ describe('track', () => {
     );
   });
 
+  it.each([
+    ['focus_session_finished', { kind: 'lectura', minutes: 25 }],
+    ['frog_created', { barrier: null, forDate: 'today' }],
+    ['frog_first_step', { barrier: 'miedo' }],
+    ['frog_eaten', { barrier: null }],
+    ['data_exported', { format: 'json' }],
+  ] as const)('records the v2 event %s', async (name, props) => {
+    mockInsert.mockResolvedValue({ error: null });
+    await track('user-1', name, props);
+    expect(mockInsert).toHaveBeenCalledWith(expect.objectContaining({ name, props }));
+  });
+
   it('allows a null userId (anonymous/system events)', async () => {
     mockInsert.mockResolvedValue({ error: null });
     await track(null, 'trial_expired');

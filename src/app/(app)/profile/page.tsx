@@ -28,6 +28,7 @@ import Link from 'next/link';
 import StatsSection from '@/components/StatsSection';
 import PlanStatusCard from '@/components/PlanStatusCard';
 import UserSafetyActions from '@/components/UserSafetyActions';
+import { useBlockedUsers } from '@/hooks/useBlockedUsers';
 import { useTheme } from '@/context/ThemeContext';
 
 const ProfileEditForm = dynamic(() => import('@/components/ProfileEditForm'), {
@@ -119,6 +120,9 @@ export default function Profile() {
   const [activeProfileTab, setActiveProfileTab] = useState<ProfileTab>('whispers');
   const [repostedEntries, setRepostedEntries] = useState<RepostedEntry[]>([]);
   const [repostsLoading, setRepostsLoading] = useState(false);
+  const { blocked, blockedBy, markUnblocked } = useBlockedUsers(isAuthenticated);
+  const [unblocking, setUnblocking] = useState(false);
+  const [unblockError, setUnblockError] = useState('');
 
   const router = useRouter();
   const [userId, setUserId] = useState<string | null>(session?.user?.id || null);
@@ -184,6 +188,26 @@ export default function Profile() {
       } catch {
         // Cache clearing is best-effort
       }
+    }
+  };
+
+  const handleUnblock = async (targetUserId: string): Promise<void> => {
+    if (unblocking) return;
+    setUnblocking(true);
+    setUnblockError('');
+    try {
+      const res = await fetch(`/api/blocks/${encodeURIComponent(targetUserId)}`, { method: 'DELETE' });
+      if (!res.ok) {
+        setUnblockError('No se pudo desbloquear. Inténtalo de nuevo.');
+        return;
+      }
+      markUnblocked(targetUserId);
+      setRefreshKey(prev => prev + 1);
+    } catch (err) {
+      logger.warn('Error unblocking user from profile', { detail: err instanceof Error ? err.message : String(err) });
+      setUnblockError('Error de conexión. Inténtalo de nuevo.');
+    } finally {
+      setUnblocking(false);
     }
   };
 
@@ -580,6 +604,40 @@ export default function Profile() {
     ...(isOwnProfile ? [`Racha: ${streak} ${streak === 1 ? 'día' : 'días'}`] : []),
   ].join(' · ');
 
+  const viewerBlockedProfile = !isOwnProfile && !!userId && blocked.has(userId);
+  const profileBlocked = !isOwnProfile && !!userId && (viewerBlockedProfile || blockedBy.has(userId));
+
+  if (profileBlocked && userId) {
+    return (
+      <div className="w-full min-h-screen bg-canvas">
+        <Suspense fallback={null}>
+          <SearchParamsWrapper onUserIdChange={setUserId} defaultUserId={session?.user?.id} />
+        </Suspense>
+        <section className="w-full max-w-[600px] mx-auto px-4 py-16 text-center text-ink">
+          <p className="text-base font-medium">No puedes ver este perfil.</p>
+          {viewerBlockedProfile && (
+            <>
+              <p className="mt-2 text-meta text-ink/70">
+                Has bloqueado a esta persona. Puedes desbloquearla cuando quieras.
+              </p>
+              <button
+                type="button"
+                onClick={() => handleUnblock(userId)}
+                disabled={unblocking}
+                className="mt-4 text-sm font-medium text-ink underline underline-offset-4 transition-opacity active:opacity-60 disabled:opacity-60"
+              >
+                {unblocking ? 'Desbloqueando…' : 'Desbloquear'}
+              </button>
+              {unblockError && (
+                <p role="alert" className="mt-3 text-sm text-ink">{unblockError}</p>
+              )}
+            </>
+          )}
+        </section>
+      </div>
+    );
+  }
+
   if (loading) {
     return (
       <div className="w-full max-w-[600px] mx-auto px-4 py-8 text-center text-ink bg-canvas">
@@ -644,6 +702,12 @@ export default function Profile() {
           <div className="flex items-center gap-2 mt-4">
             <FollowButton targetUserId={userId} />
             <StartDmButton targetUserId={userId} />
+            <Link
+              href={`/pueblo?visitar=${userId}`}
+              className="rounded-full border border-ink/20 px-3 py-1.5 text-meta transition-opacity active:opacity-60"
+            >
+              Su pueblo
+            </Link>
             <UserSafetyActions targetUserId={userId} targetName={displayName || 'Usuario'} />
           </div>
         )}

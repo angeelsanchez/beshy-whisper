@@ -51,6 +51,9 @@ export const EXPORT_SECTIONS: readonly ExportSection[] = [
   { key: 'frogSteps', table: 'frog_steps', filter: byUser(), orderBy: BY_ID, optional: true },
   { key: 'guidedQuestions', table: 'user_guided_questions', filter: byUser(), orderBy: BY_ID, optional: true },
   { key: 'blockedUsers', table: 'user_blocks', filter: byUser('blocker_id'), orderBy: ['blocked_id'], optional: true },
+  { key: 'townSettings', table: 'town_settings', filter: byUser(), orderBy: ['user_id'], optional: true },
+  { key: 'townNotesWritten', table: 'town_visit_notes', filter: byUser('author_id'), orderBy: BY_ID, optional: true },
+  { key: 'townNotesReceived', table: 'town_visit_notes', filter: byUser('owner_id'), orderBy: BY_ID, optional: true },
 ];
 
 /**

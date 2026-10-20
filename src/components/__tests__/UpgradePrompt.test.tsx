@@ -1,7 +1,10 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import UpgradePrompt from '@/components/UpgradePrompt';
+import { TWA_STORAGE_KEY } from '@/lib/twa';
+
+afterEach(() => sessionStorage.clear());
 
 describe('UpgradePrompt', () => {
   it('renders nothing when closed', () => {
@@ -34,5 +37,31 @@ describe('UpgradePrompt', () => {
     await user.keyboard('a');
 
     expect(onClose).toHaveBeenCalledTimes(4);
+  });
+});
+
+describe('UpgradePrompt inside the TWA', () => {
+  const enterTwa = (): void => sessionStorage.setItem(TWA_STORAGE_KEY, '1');
+
+  it('shows only the neutral notice, without link or server text', () => {
+    enterTwa();
+    render(<UpgradePrompt open onClose={vi.fn()} message="Mejora tu plan a Pro para crear más hábitos." />);
+    expect(screen.getByRole('dialog', { name: 'Esta función es de Plus/Pro.' })).toBeInTheDocument();
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
+    expect(screen.queryByText(/Mejora tu plan/)).not.toBeInTheDocument();
+    expect(screen.queryByText('Ver planes')).not.toBeInTheDocument();
+  });
+
+  it('only offers closing, focuses the close button and closes with Escape', async () => {
+    enterTwa();
+    const onClose = vi.fn();
+    const user = userEvent.setup();
+    render(<UpgradePrompt open onClose={onClose} />);
+    expect(screen.getAllByRole('button').every(button => button.getAttribute('aria-label') === 'Cerrar' || button.textContent === 'Cerrar')).toBe(true);
+    const closeButtons = screen.getAllByRole('button', { name: 'Cerrar' });
+    expect(closeButtons.some(button => button === document.activeElement)).toBe(true);
+    await user.keyboard('{Escape}');
+    await user.click(closeButtons[closeButtons.length - 1]);
+    expect(onClose).toHaveBeenCalledTimes(2);
   });
 });

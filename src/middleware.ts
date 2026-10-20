@@ -20,7 +20,9 @@ const MAX_TRACKED_KEYS = 10_000;
  * | /api/generate-image         | 5       | Lanza Chromium (CPU/RAM)                 |
  * | /api/generate-pdf           | 5       | Lanza Chromium (CPU/RAM)                 |
  * | /api/billing                | 10      | Crea sesiones de Checkout/Portal         |
+ * | /api/reports                | 10      | Denuncias de contenido                   |
  * | /api/user/account           | 5       | Borrado de cuenta (verifica contraseña)  |
+ * | /api/user/export            | 2       | Export completo de datos (pesado)        |
  * | /api/webhooks               | 10      | Webhooks propios (no Stripe)             |
  * | /api/user/update-photo      | 10      | Subida a Storage                         |
  * | /api/user/delete-photo      | 10      | Storage                                  |
@@ -28,6 +30,8 @@ const MAX_TRACKED_KEYS = 10_000;
  * | /api/posts, /api/follows    | 20      |                                          |
  * | /api/users/search           | 20      |                                          |
  * | /api/likes, /api/feed       | 30      | también notifications, habits, initiatives |
+ * | /api/focus                  | 30      | Sesiones de foco                         |
+ * | /api/frogs, /api/town       | 60      | Sapos y pueblo (explícito, = default)    |
  * | resto de /api/*             | 60      | DEFAULT_LIMIT                            |
  *
  * Sin límite: /api/internal/*, /api/health y /api/webhooks/stripe (Stripe
@@ -42,6 +46,11 @@ const RATE_LIMITS: Record<string, { max: number; windowMs: number }> = {
   '/api/generate-pdf': { max: 5, windowMs: ONE_MINUTE_MS },
   '/api/billing': { max: 10, windowMs: ONE_MINUTE_MS },
   '/api/user/account': { max: 5, windowMs: ONE_MINUTE_MS },
+  '/api/user/export': { max: 2, windowMs: ONE_MINUTE_MS },
+  '/api/reports': { max: 10, windowMs: ONE_MINUTE_MS },
+  '/api/focus': { max: 30, windowMs: ONE_MINUTE_MS },
+  '/api/frogs': { max: 60, windowMs: ONE_MINUTE_MS },
+  '/api/town': { max: 60, windowMs: ONE_MINUTE_MS },
   '/api/likes': { max: 30, windowMs: ONE_MINUTE_MS },
   '/api/posts': { max: 20, windowMs: ONE_MINUTE_MS },
   '/api/notifications': { max: 30, windowMs: ONE_MINUTE_MS },

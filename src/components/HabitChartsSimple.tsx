@@ -1,10 +1,13 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import Link from 'next/link';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, LineChart, Line } from 'recharts';
 import { EyeOff, Eye, Download, Check } from 'lucide-react';
 import HabitTabs from '@/components/HabitTabs';
 import { logger } from '@/lib/logger';
+import { getPricingHref } from '@/lib/upgrade';
+import { useIsTwa } from '@/hooks/useIsTwa';
 import { exportHabitsToExcel } from '@/utils/export-excel';
 
 type ChartView = 'week' | 'month' | 'year';
@@ -28,6 +31,8 @@ interface ChartDataResponse {
   global: GlobalChartData[];
   habits: HabitChartData[];
   availableHabits: Array<{ id: string; name: string }>;
+  windowDays?: number | null;
+  windowLimited?: boolean;
 }
 
 interface HabitChartsSimpleProps {
@@ -60,6 +65,29 @@ const VIEW_OPTIONS: readonly { readonly value: ChartView; readonly label: string
   { value: 'year', label: VIEW_LABELS.year },
 ];
 
+const DAYS_PER_YEAR = 365;
+
+export function describeStatsWindow(days: number): string {
+  return days >= DAYS_PER_YEAR ? 'los últimos 12 meses' : `los últimos ${days} días`;
+}
+
+/** Línea discreta cuando el plan recorta el histórico (`windowLimited` de stats/chart-data). */
+export function PlanWindowNote({ windowDays }: { readonly windowDays: number | null }): React.ReactElement | null {
+  const pricingHref = getPricingHref(useIsTwa());
+  if (pricingHref === null && windowDays === null) return null;
+
+  return (
+    <p className="text-meta text-ink/70">
+      {windowDays !== null && `Ves ${describeStatsWindow(windowDays)}. `}
+      {pricingHref && (
+        <Link href={pricingHref} className="font-medium text-ink underline underline-offset-4 active:opacity-60">
+          Mejora tu plan para ver más
+        </Link>
+      )}
+    </p>
+  );
+}
+
 export default function HabitChartsSimple(_props: HabitChartsSimpleProps) {
   const [view, setView] = useState<ChartView>('week');
   const [globalData, setGlobalData] = useState<GlobalChartData[]>([]);
@@ -69,6 +97,10 @@ export default function HabitChartsSimple(_props: HabitChartsSimpleProps) {
   const [loading, setLoading] = useState(true);
   const [hideEmpty, setHideEmpty] = useState(false);
   const [exporting, setExporting] = useState(false);
+  const [windowLimit, setWindowLimit] = useState<{ readonly limited: boolean; readonly days: number | null }>({
+    limited: false,
+    days: null,
+  });
 
   useEffect(() => {
     const loadChartData = async () => {
@@ -87,6 +119,7 @@ export default function HabitChartsSimple(_props: HabitChartsSimpleProps) {
         setGlobalData(data.global);
         setHabitsData(data.habits);
         setAvailableHabits(data.availableHabits);
+        setWindowLimit({ limited: data.windowLimited === true, days: data.windowDays ?? null });
       } catch (error) {
         logger.error('Error loading chart data', { error: String(error) });
       } finally {
@@ -165,6 +198,8 @@ export default function HabitChartsSimple(_props: HabitChartsSimpleProps) {
         </div>
 
         <HabitTabs options={VIEW_OPTIONS} value={view} onChange={setView} ariaLabel="Periodo" role="group" />
+
+        {windowLimit.limited && <PlanWindowNote windowDays={windowLimit.days} />}
 
         {filteredGlobalData.length > 0 && (
           <ResponsiveContainer width="100%" height={300}>

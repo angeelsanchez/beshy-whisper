@@ -5,6 +5,7 @@ import { useSession } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 import { logger } from '@/lib/logger';
+import { ENTRY_PUBLIC_COLUMNS } from '@/lib/entry-columns';
 import type { Challenge } from '@/types/challenge';
 import type { Initiative } from '@/types/initiative';
 import AdminConfigPanel from '@/components/AdminConfigPanel';
@@ -19,13 +20,14 @@ interface Entry {
   nombre: string;
   mensaje: string;
   fecha: string;
-  ip: string;
   franja: 'DIA' | 'NOCHE';
   guest: boolean;
   users?: {
     alias: string;
   };
 }
+
+const ADMIN_ENTRY_SELECT = `${ENTRY_PUBLIC_COLUMNS}, users:user_id (alias)`;
 
 type AdminTab = 'entries' | 'reports' | 'challenges' | 'initiatives' | 'config' | 'subscriptions' | 'validation' | 'affiliates';
 
@@ -90,13 +92,9 @@ export default function AdminPage() {
 
       const { data, error } = await supabase
         .from('entries')
-        .select(`
-          *,
-          users:user_id (
-            alias
-          )
-        `)
-        .order('fecha', { ascending: false });
+        .select(ADMIN_ENTRY_SELECT)
+        .order('fecha', { ascending: false })
+        .overrideTypes<Entry[], { merge: false }>();
 
       if (error) {
         throw error;
@@ -114,20 +112,18 @@ export default function AdminPage() {
   };
 
   const deleteEntry = async (id: string) => {
+    setError('');
     try {
-      const { error } = await supabase
-        .from('entries')
-        .delete()
-        .eq('id', id);
-
-      if (error) {
-        throw error;
+      const res = await fetch(`/api/admin/entries/${encodeURIComponent(id)}`, { method: 'DELETE' });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        setError(data.error || 'No se pudo eliminar el whisper');
+        return;
       }
-
-      setEntries(entries.filter(entry => entry.id !== id));
+      setEntries(prev => prev.filter(entry => entry.id !== id));
     } catch (err) {
       logger.error('Error deleting entry', { error: String(err) });
-      setError('Error deleting entry');
+      setError('Error de red al eliminar el whisper');
     }
   };
 
@@ -184,15 +180,23 @@ export default function AdminPage() {
   };
 
   const toggleChallengeActive = async (challengeId: string, currentActive: boolean) => {
-    const { error: updateError } = await supabase
-      .from('challenges')
-      .update({ is_active: !currentActive })
-      .eq('id', challengeId);
-
-    if (!updateError) {
+    setChallengeError('');
+    try {
+      const res = await fetch('/api/challenges', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ challengeId, isActive: !currentActive }),
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        setChallengeError(data.error || 'No se pudo actualizar el reto');
+        return;
+      }
       setChallenges(prev =>
         prev.map(c => c.id === challengeId ? { ...c, is_active: !currentActive } : c)
       );
+    } catch {
+      setChallengeError('Error de red al actualizar el reto');
     }
   };
 
@@ -378,7 +382,6 @@ export default function AdminPage() {
                       <p className="text-sm text-ink/80 line-clamp-2">{entry.mensaje}</p>
                       <div className="flex items-center gap-3 mt-1.5 text-xs text-ink/70">
                         <span>{formatDate(entry.fecha)}</span>
-                        <span>{entry.ip}</span>
                         <span className="font-mono">{entry.id.slice(0, 8)}</span>
                       </div>
                     </div>

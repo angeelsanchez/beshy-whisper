@@ -5,6 +5,7 @@ import { supabase } from '@/lib/supabase';
 import { getCurrentUserId } from '@/utils/user-helpers';
 import { useSession } from 'next-auth/react';
 import { logger } from '@/lib/logger';
+import { ENTRY_WITH_AUTHOR_SELECT } from '@/lib/entry-columns';
 
 export interface EntryWithUser {
   id: string;
@@ -12,7 +13,7 @@ export interface EntryWithUser {
   nombre: string;
   mensaje: string;
   fecha: string;
-  ip: string;
+  ip?: string;
   franja: 'DIA' | 'NOCHE' | 'SEMANA';
   guest: boolean;
   users?: {
@@ -38,7 +39,13 @@ export interface EntryWithUser {
   profile_photo_url?: string | null;
   mood?: string | null;
   challenge_id?: string | null;
+  hidden_at?: string | null;
 }
+
+type FeedEntryRow = Pick<
+  EntryWithUser,
+  'id' | 'user_id' | 'nombre' | 'mensaje' | 'fecha' | 'franja' | 'guest' | 'edited' | 'is_private' | 'mood' | 'hidden_at'
+> & { users?: EntryWithUser['users'] };
 
 interface PostContextType {
   entries: EntryWithUser[];
@@ -151,16 +158,10 @@ export function PostProvider({ children }: { children: ReactNode }) {
     try {
       const { data, error } = await supabase
         .from('entries')
-        .select(`
-          *,
-          users:user_id (
-            alias,
-            name,
-            profile_photo_url
-          )
-        `)
+        .select(ENTRY_WITH_AUTHOR_SELECT)
         .order('fecha', { ascending: false })
-        .limit(100);
+        .limit(100)
+        .overrideTypes<FeedEntryRow[], { merge: false }>();
       
       if (error) {
         logger.error('Error fetching entries', { error: String(error) });
@@ -168,7 +169,7 @@ export function PostProvider({ children }: { children: ReactNode }) {
       }
       
       if (data) {
-        const formattedEntries = data.map((entry) => {
+        const formattedEntries = data.map((entry): EntryWithUser | null => {
           if (!entry.id) {
             logger.warn('Entry missing ID');
             return null;
@@ -224,13 +225,7 @@ export function PostProvider({ children }: { children: ReactNode }) {
         try {
           const { data, error } = await supabase
             .from('entries')
-            .select(`
-              *,
-              users:user_id (
-                alias,
-                name
-              )
-            `)
+            .select('id')
             .eq('user_id', post.user_id)
             .eq('mensaje', post.mensaje)
             .order('fecha', { ascending: false })

@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { foundersRemaining, foundersStatusSchema, type FoundersStatus } from '@/lib/pricing';
 import { logger } from '@/lib/logger';
+import { useIsTwa } from '@/hooks/useIsTwa';
 
 async function fetchFoundersStatus(): Promise<FoundersStatus | null> {
   try {
@@ -17,6 +18,7 @@ async function fetchFoundersStatus(): Promise<FoundersStatus | null> {
 }
 
 export default function FoundersBanner() {
+  const isTwa = useIsTwa();
   const [status, setStatus] = useState<FoundersStatus | null>(null);
 
   useEffect(() => {
@@ -29,7 +31,7 @@ export default function FoundersBanner() {
     };
   }, []);
 
-  if (!status?.enabled) return null;
+  if (isTwa || !status?.enabled) return null;
   const remaining = foundersRemaining(status);
   if (remaining === 0) return null;
 

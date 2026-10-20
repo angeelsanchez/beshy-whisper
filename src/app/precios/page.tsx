@@ -1,5 +1,11 @@
 import type { Metadata } from 'next';
+import { cookies } from 'next/headers';
+import { getServerSession } from 'next-auth';
+import { authOptions } from '@/app/api/auth/[...nextauth]/auth';
 import { BASE_URL } from '@/lib/constants';
+import { TWA_COOKIE_NAME, isTwaCookieValue } from '@/lib/twa';
+import { TWA_PLANS_TITLE } from '@/lib/upgrade';
+import PlanStatusCard from '@/components/PlanStatusCard';
 import PricingTable from '@/components/pricing/PricingTable';
 import FoundersBanner from '@/components/pricing/FoundersBanner';
 
@@ -12,7 +18,24 @@ export const metadata: Metadata = {
   },
 };
 
-export default function PricingPage() {
+function TwaPricingPage({ signedIn }: { readonly signedIn: boolean }) {
+  return (
+    <div className="min-h-screen bg-canvas text-ink py-16">
+      <div className="max-w-[65ch] mx-auto px-4 sm:px-6 lg:px-8">
+        <h1 className="text-title font-semibold tracking-tight mb-4">{TWA_PLANS_TITLE}</h1>
+        {signedIn && <PlanStatusCard showDataExport={false} />}
+      </div>
+    </div>
+  );
+}
+
+export default async function PricingPage() {
+  const cookieStore = await cookies();
+  if (isTwaCookieValue(cookieStore.get(TWA_COOKIE_NAME)?.value)) {
+    const session = await getServerSession(authOptions);
+    return <TwaPricingPage signedIn={Boolean(session?.user?.id)} />;
+  }
+
   return (
     <div className="min-h-screen bg-canvas text-ink py-16">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">

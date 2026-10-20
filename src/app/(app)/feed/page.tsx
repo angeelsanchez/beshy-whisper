@@ -3,12 +3,18 @@
 import { useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { Search } from 'lucide-react';
+import { Mail, Search } from 'lucide-react';
 import { useAuthSession } from '@/hooks/useAuthSession';
+import { useConversations } from '@/hooks/useConversations';
+import { unreadMessagesLabel } from '@/components/AdaptiveNavigation';
 import Feed from '@/components/Feed';
 import PullToRefresh from '@/components/PullToRefresh';
 
 const REFRESH_MIN_DELAY_MS = 1000;
+const HEADER_ICON_SIZE = 20;
+const HEADER_ICON_STROKE_WIDTH = 1.5;
+const HEADER_ICON_LINK =
+  'flex h-11 w-11 items-center justify-center text-ink/70 transition-colors duration-150 hover:text-ink active:opacity-60';
 
 async function clearBrowserCaches(): Promise<void> {
   if (!('caches' in window)) return;
@@ -22,6 +28,7 @@ async function clearBrowserCaches(): Promise<void> {
 
 export default function FeedPage() {
   const { session, status } = useAuthSession();
+  const { totalUnread } = useConversations(session?.user?.id);
   const [refreshKey, setRefreshKey] = useState(0);
 
   const handleRefresh = async (): Promise<void> => {
@@ -56,12 +63,23 @@ export default function FeedPage() {
                 Iniciar sesión
               </Link>
             )}
-            <Link
-              href="/search"
-              className="-mr-2 flex h-11 w-11 items-center justify-center text-ink/70 transition-colors duration-150 hover:text-ink active:opacity-60"
-              aria-label="Buscar usuarios"
-            >
-              <Search size={20} strokeWidth={1.5} aria-hidden="true" />
+            {session && (
+              <Link
+                href="/messages"
+                className={HEADER_ICON_LINK}
+                aria-label={totalUnread > 0 ? `Mensajes, ${unreadMessagesLabel(totalUnread)}` : 'Mensajes'}
+                title="Mensajes"
+              >
+                <span className="relative">
+                  <Mail size={HEADER_ICON_SIZE} strokeWidth={HEADER_ICON_STROKE_WIDTH} aria-hidden="true" />
+                  {totalUnread > 0 && (
+                    <span aria-hidden="true" className="absolute -right-1 -top-0.5 h-1.5 w-1.5 rounded-full bg-ink" />
+                  )}
+                </span>
+              </Link>
+            )}
+            <Link href="/search" className={`-mr-2 ${HEADER_ICON_LINK}`} aria-label="Buscar usuarios" title="Buscar usuarios">
+              <Search size={HEADER_ICON_SIZE} strokeWidth={HEADER_ICON_STROKE_WIDTH} aria-hidden="true" />
             </Link>
           </div>
         </div>

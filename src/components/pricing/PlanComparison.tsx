@@ -1,4 +1,7 @@
+'use client';
+
 import { Check } from 'lucide-react';
+import { useIsTwa } from '@/hooks/useIsTwa';
 import {
   FEATURE_GROUPS,
   PLANS,
@@ -99,6 +102,8 @@ function DesktopComparison() {
 }
 
 export default function PlanComparison() {
+  if (useIsTwa()) return null;
+
   return (
     <section aria-labelledby="plan-comparison-title" className="mt-16">
       <h2 id="plan-comparison-title" className="text-heading font-semibold mb-6">Qué incluye cada plan</h2>

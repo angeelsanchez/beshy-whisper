@@ -507,6 +507,35 @@ describe('WhisperForm', () => {
       render(<WhisperForm />);
       expect(screen.getByRole('textbox')).toBeInTheDocument();
     });
+
+    it('publishes as guest asking only for the id back (never the ip column)', async () => {
+      vi.useRealTimers();
+      setupDefaultMocks();
+      mockUseSession.mockReturnValue({ data: null });
+      const setItem = vi.fn();
+      Object.defineProperty(window, 'sessionStorage', {
+        value: {
+          getItem: vi.fn((key: string) => ({ isGuest: 'true', guestName: 'Lola' })[key] ?? null),
+          setItem,
+          removeItem: vi.fn(),
+        },
+        writable: true,
+      });
+      const mockSelectAfterInsert = vi.fn().mockResolvedValue({ data: [{ id: 'guest-entry' }], error: null });
+      const mockInsert = vi.fn().mockReturnValue({ select: mockSelectAfterInsert });
+      mockSupabaseFrom.mockReturnValue({ insert: mockInsert });
+
+      render(<WhisperForm />);
+      typeInTextarea(screen.getByRole('textbox'), 'Mensaje de invitada');
+      fireEvent.submit(document.querySelector('form')!);
+
+      await waitFor(() => expect(mockSelectAfterInsert).toHaveBeenCalledWith('id'), { timeout: 5000 });
+      expect(mockSupabaseFrom).toHaveBeenCalledWith('entries');
+      expect(mockInsert).toHaveBeenCalledWith(
+        expect.objectContaining({ guest: true, user_id: null, nombre: 'Lola', mensaje: 'Mensaje de invitada' })
+      );
+      await waitFor(() => expect(setItem).toHaveBeenCalledWith('guestHasPosted', 'true'));
+    });
   });
 
   describe('unauthenticated user redirect', () => {

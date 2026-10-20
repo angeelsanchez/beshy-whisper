@@ -2,6 +2,14 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { supabase } from '@/lib/supabase';
+import { logger } from '@/lib/logger';
+import {
+  CHAT_PAGE_SIZE,
+  TEMP_MESSAGE_PREFIX,
+  fetchLatestMessages,
+  isTempMessageId,
+  mergeLatestMessages,
+} from '@/utils/chat-messages';
 import type { DirectMessage, ConversationParticipant } from '@/types/dm';
 
 interface ChatUserInfo {
@@ -25,7 +33,8 @@ export function useDmChat(
   conversationId: string,
   userId: string,
   currentUser: ChatUserInfo,
-  otherUser: ConversationParticipant
+  // Ya no se usa: los datos del remitente llegan de la API. Se mantiene la firma.
+  _otherUser: ConversationParticipant
 ): UseDmChatReturn {
   const [messages, setMessages] = useState<DirectMessage[]>([]);
   const [loading, setLoading] = useState(true);
@@ -38,8 +47,14 @@ export function useDmChat(
   const currentUserRef = useRef(currentUser);
   currentUserRef.current = currentUser;
 
-  const otherUserRef = useRef(otherUser);
-  otherUserRef.current = otherUser;
+  const messagesRef = useRef<ReadonlyArray<DirectMessage>>(messages);
+  messagesRef.current = messages;
+
+  const activeConversationRef = useRef(conversationId);
+  activeConversationRef.current = conversationId;
+
+  const refreshInFlightRef = useRef(false);
+  const refreshQueuedRef = useRef(false);
 
   const fetchMessages = useCallback(
     async (cursor?: string): Promise<void> => {
@@ -48,7 +63,7 @@ export function useDmChat(
       else setLoadingMore(true);
 
       try {
-        const params = new URLSearchParams({ limit: '30' });
+        const params = new URLSearchParams({ limit: String(CHAT_PAGE_SIZE) });
         if (cursor) params.set('cursor', cursor);
 
         const res = await fetch(`/api/messages/${conversationId}?${params}`);
@@ -82,74 +97,54 @@ export function useDmChat(
     fetchMessages();
   }, [fetchMessages]);
 
+  const refreshLatest = useCallback(async (): Promise<void> => {
+    if (refreshInFlightRef.current) {
+      refreshQueuedRef.current = true;
+      return;
+    }
+    refreshInFlightRef.current = true;
+    const targetConversationId = conversationId;
+    try {
+      do {
+        refreshQueuedRef.current = false;
+        const latest = await fetchLatestMessages<DirectMessage>(
+          `/api/messages/${targetConversationId}?limit=${CHAT_PAGE_SIZE}`
+        );
+        if (!latest) {
+          logger.warn('Could not refresh DM messages after realtime event');
+          return;
+        }
+        if (activeConversationRef.current !== targetConversationId) return;
+        const sameConversation = latest.filter((m) => m.conversation_id === targetConversationId);
+        setMessages((prev) => mergeLatestMessages(prev, sameConversation, (m) => m.sender_id));
+      } while (refreshQueuedRef.current);
+    } catch (err) {
+      logger.warn('Error refreshing DM messages', {
+        detail: err instanceof Error ? err.message : String(err),
+      });
+    } finally {
+      refreshInFlightRef.current = false;
+    }
+  }, [conversationId]);
+
+  // Tras la migración RLS el evento solo trae id, conversation_id y created_at
+  // (sin content ni sender_id): se usa como aviso para recargar por API.
   const handleRealtimeInsert = useCallback(
     (payload: { new: Record<string, unknown> }): void => {
-      const newMsg = payload.new as {
-        id: string;
-        conversation_id: string;
-        sender_id: string;
-        content: string;
-        read_at: string | null;
-        created_at: string;
-      };
+      const { id, conversation_id: eventConversationId } = payload.new;
+      if (typeof eventConversationId === 'string' && eventConversationId !== conversationId) return;
 
-      if (newMsg.conversation_id !== conversationId) return;
-
-      if (pendingIdsRef.current.has(newMsg.id)) {
-        pendingIdsRef.current.delete(newMsg.id);
-        return;
+      if (typeof id === 'string') {
+        if (pendingIdsRef.current.has(id)) {
+          pendingIdsRef.current.delete(id);
+          return;
+        }
+        if (messagesRef.current.some((m) => m.id === id)) return;
       }
 
-      setMessages((prev) => {
-        if (prev.some((m) => m.id === newMsg.id)) return prev;
-
-        const optimisticIdx = prev.findIndex(
-          (m) =>
-            m.id.startsWith('temp-') &&
-            m.sender_id === newMsg.sender_id &&
-            m.content === newMsg.content
-        );
-
-        if (optimisticIdx !== -1) {
-          const updated = [...prev];
-          updated[optimisticIdx] = {
-            ...updated[optimisticIdx],
-            id: newMsg.id,
-            read_at: newMsg.read_at,
-            created_at: newMsg.created_at,
-          };
-          return updated;
-        }
-
-        const isSender = newMsg.sender_id === userId;
-
-        const senderName = isSender
-          ? currentUserRef.current.name
-          : otherUserRef.current.name;
-        const senderAlias = isSender
-          ? currentUserRef.current.alias
-          : otherUserRef.current.alias;
-        const senderPhoto = isSender
-          ? currentUserRef.current.profilePhotoUrl
-          : otherUserRef.current.profile_photo_url;
-
-        return [
-          ...prev,
-          {
-            id: newMsg.id,
-            conversation_id: newMsg.conversation_id,
-            sender_id: newMsg.sender_id,
-            content: newMsg.content,
-            read_at: newMsg.read_at,
-            created_at: newMsg.created_at,
-            sender_name: senderName,
-            sender_alias: senderAlias,
-            sender_profile_photo_url: senderPhoto,
-          },
-        ];
-      });
+      void refreshLatest();
     },
-    [conversationId, userId]
+    [conversationId, refreshLatest]
   );
 
   useEffect(() => {
@@ -177,7 +172,7 @@ export function useDmChat(
       setSending(true);
       setError(null);
 
-      const tempId = `temp-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+      const tempId = `${TEMP_MESSAGE_PREFIX}${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
       const optimisticMsg: DirectMessage = {
         id: tempId,
         conversation_id: conversationId,
@@ -211,7 +206,11 @@ export function useDmChat(
 
         pendingIdsRef.current.add(realMsg.id);
 
-        setMessages((prev) => prev.map((m) => (m.id === tempId ? realMsg : m)));
+        setMessages((prev) =>
+          prev.some((m) => m.id === realMsg.id)
+            ? prev.filter((m) => m.id !== tempId)
+            : prev.map((m) => (m.id === tempId ? realMsg : m))
+        );
 
         return true;
       } catch {
@@ -228,7 +227,7 @@ export function useDmChat(
   const loadMore = useCallback(async (): Promise<void> => {
     if (loadingMore || !hasMore || messages.length === 0) return;
     const oldest = messages[0];
-    if (!oldest || oldest.id.startsWith('temp-')) return;
+    if (!oldest || isTempMessageId(oldest.id)) return;
     await fetchMessages(oldest.created_at);
   }, [loadingMore, hasMore, messages, fetchMessages]);
 

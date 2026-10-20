@@ -1,19 +1,13 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { renderHook, waitFor } from '@testing-library/react';
 
-const { mockOrder, mockLogger } = vi.hoisted(() => ({
-  mockOrder: vi.fn(),
+const { mockFetchOwnEntries, mockLogger } = vi.hoisted(() => ({
+  mockFetchOwnEntries: vi.fn(),
   mockLogger: { error: vi.fn(), warn: vi.fn(), info: vi.fn() },
 }));
 
-vi.mock('@/lib/supabase', () => {
-  const builder: Record<string, unknown> = {};
-  builder.select = () => builder;
-  builder.eq = () => builder;
-  builder.gte = () => builder;
-  builder.order = mockOrder;
-  return { supabase: { from: () => builder } };
-});
+vi.mock('@/lib/own-entries-client', () => ({ fetchOwnEntries: mockFetchOwnEntries }));
+vi.mock('@/lib/supabase', () => ({ supabase: { from: () => { throw new Error('anon reads of own entries are forbidden'); } } }));
 vi.mock('@/lib/logger', () => ({ logger: mockLogger }));
 
 import { useActivityData } from '../useActivityData';
@@ -36,35 +30,42 @@ describe('useActivityData', () => {
     const { result } = renderHook(() => useActivityData(null));
     await waitFor(() => expect(result.current.loading).toBe(false));
     expect(result.current.streak).toBe(0);
+    expect(mockFetchOwnEntries).not.toHaveBeenCalled();
   });
 
-  it('computes the silent streak, tolerating one missed day', async () => {
-    mockOrder.mockResolvedValueOnce({
-      data: [
-        { fecha: localNoonDaysAgo(3), franja: 'DIA' },
-        { fecha: localNoonDaysAgo(2), franja: 'NOCHE' },
-        { fecha: localNoonDaysAgo(0), franja: 'DIA' },
+  it('reads the last year of own entries (dates preset, unwindowed) through the API', async () => {
+    mockFetchOwnEntries.mockResolvedValueOnce({ entries: [], windowStart: null });
+    const { result } = renderHook(() => useActivityData('user-1'));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    const [request] = mockFetchOwnEntries.mock.calls[0] as [{ fields: string; from: Date }];
+    expect(request.fields).toBe('dates');
+    const daysBack = (Date.now() - request.from.getTime()) / (24 * 60 * 60 * 1000);
+    expect(daysBack).toBeGreaterThanOrEqual(364);
+    expect(daysBack).toBeLessThanOrEqual(367);
+  });
+
+  it('counts private whispers in the streak and calendar', async () => {
+    mockFetchOwnEntries.mockResolvedValueOnce({
+      entries: [
+        { id: 'a', fecha: localNoonDaysAgo(0), franja: 'NOCHE' },
+        { id: 'b', fecha: localNoonDaysAgo(0), franja: 'DIA' },
+        { id: 'c', fecha: localNoonDaysAgo(2), franja: 'NOCHE' },
+        { id: 'd', fecha: localNoonDaysAgo(3), franja: 'DIA' },
       ],
-      error: null,
+      windowStart: null,
     });
     const { result } = renderHook(() => useActivityData('user-1'));
     await waitFor(() => expect(result.current.loading).toBe(false));
-    expect(result.current.totalPosts).toBe(3);
+    expect(result.current.totalPosts).toBe(4);
     expect(result.current.streak).toBeGreaterThanOrEqual(2);
     expect(result.current.streakStatus).toBe('active');
     const today = result.current.days[result.current.days.length - 1];
-    expect(today.hasDayPost).toBe(true);
+    expect(today).toMatchObject({ count: 2, hasDayPost: true, hasNightPost: true });
   });
 
-  it('stops loading and logs on query error', async () => {
-    mockOrder.mockResolvedValueOnce({ data: null, error: { message: 'x' } });
-    const { result } = renderHook(() => useActivityData('user-1'));
-    await waitFor(() => expect(result.current.loading).toBe(false));
-    expect(mockLogger.error).toHaveBeenCalled();
-  });
-
-  it('stops loading and logs on unexpected throw', async () => {
-    mockOrder.mockRejectedValueOnce(new Error('boom'));
+  it('stops loading and logs when the API fails', async () => {
+    mockFetchOwnEntries.mockRejectedValueOnce(new Error('boom'));
     const { result } = renderHook(() => useActivityData('user-1'));
     await waitFor(() => expect(result.current.loading).toBe(false));
     expect(mockLogger.error).toHaveBeenCalledWith('Unexpected error fetching activity data', expect.any(Object));

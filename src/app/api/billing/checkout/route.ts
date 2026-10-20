@@ -107,7 +107,8 @@ export async function POST(request: NextRequest) {
       client_reference_id: session.user.id,
       line_items: [{ price: priceId, quantity: 1 }],
       ...discountParams,
-      success_url: `${BASE_URL}/precios?checkout=success`,
+      // Literal Stripe placeholder: Stripe substitutes the real id on redirect.
+      success_url: `${BASE_URL}/suscripcion/confirmada?session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${BASE_URL}/precios?checkout=cancelled`,
       metadata,
       subscription_data: { metadata },

@@ -114,7 +114,7 @@ export function useHabits() {
     };
   }, [fetchHabits]);
 
-  const createHabit = useCallback(async (data: CreateHabitData): Promise<Habit | null> => {
+  const createHabit = useCallback(async (data: CreateHabitData): Promise<Habit | 'upgrade' | null> => {
     if (!session?.user?.id) return null;
 
     try {
@@ -128,7 +128,7 @@ export function useHabits() {
         const errData: unknown = await res.json();
         if (isUpgradeRequiredBody(errData)) {
           setUpgradeMessage(getUpgradeMessage(errData));
-          return null;
+          return 'upgrade';
         }
         const message = typeof errData === 'object' && errData !== null && 'error' in errData
           ? String((errData as { error: unknown }).error)

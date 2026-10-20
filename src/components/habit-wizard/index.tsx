@@ -167,9 +167,9 @@ export default function HabitWizard({ mode, initialData, onSubmit, onDelete, add
     const success = await onSubmit(buildSubmitData());
     setSubmitting(false);
 
-    if (success) {
+    if (success === true) {
       router.push('/habits');
-    } else {
+    } else if (success === false) {
       setError('Error al guardar el hábito');
     }
   }, [submitting, onSubmit, buildSubmitData, router]);

@@ -493,6 +493,55 @@ describe('WhisperForm', () => {
     });
   });
 
+  describe('own-entry duplicate check', () => {
+    function withOwnEntries(response: { ok: boolean; entries?: readonly unknown[] }): void {
+      const defaultImpl = mockFetch.getMockImplementation();
+      mockFetch.mockImplementation((url: string) => {
+        if (typeof url === 'string' && url.startsWith('/api/user/entries')) {
+          return Promise.resolve({
+            ok: response.ok,
+            status: response.ok ? 200 : 500,
+            json: () => Promise.resolve({ entries: response.entries ?? [], windowStart: null }),
+          });
+        }
+        return defaultImpl?.(url);
+      });
+    }
+
+    it('blocks a second whisper in the same slot when the earlier one is private (read through the API, not the anon key)', async () => {
+      vi.useRealTimers();
+      setupDefaultMocks();
+      withOwnEntries({ ok: true, entries: [{ id: 'private-entry', fecha: new Date().toISOString(), franja: 'DIA' }] });
+
+      render(<WhisperForm />);
+      typeInTextarea(screen.getByRole('textbox'), 'My whisper');
+      fireEvent.submit(document.querySelector('form')!);
+
+      // Real timers: the slot (day/night) depends on the wall clock when the suite runs.
+      expect(await screen.findByText(/Ya has publicado un susurro (diurno|nocturno) hoy\./, {}, { timeout: 4000 })).toBeInTheDocument();
+      const ownEntriesCall = mockFetch.mock.calls.find(([url]) => String(url).startsWith('/api/user/entries'));
+      expect(String(ownEntriesCall?.[0])).toContain('fields=dates');
+      expect(String(ownEntriesCall?.[0])).toMatch(/franja=(DIA|NOCHE)/);
+      expect(String(ownEntriesCall?.[0])).toContain('limit=1');
+      expect(mockFetch.mock.calls.some(([url]) => url === '/api/posts/create')).toBe(false);
+      expect(mockSupabaseFrom).not.toHaveBeenCalledWith('entries');
+    });
+
+    it('lets the server decide when the check itself fails', async () => {
+      vi.useRealTimers();
+      setupDefaultMocks();
+      withOwnEntries({ ok: false });
+
+      render(<WhisperForm />);
+      typeInTextarea(screen.getByRole('textbox'), 'My whisper');
+      fireEvent.submit(document.querySelector('form')!);
+
+      await waitFor(() => {
+        expect(mockFetch.mock.calls.some(([url]) => url === '/api/posts/create')).toBe(true);
+      }, { timeout: 5000 });
+    });
+  });
+
   describe('guest user flow', () => {
     it('renders form for guest users', () => {
       mockUseSession.mockReturnValue({ data: null });

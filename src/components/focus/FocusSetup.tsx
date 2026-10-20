@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { DISTRICTS } from '@/data/town-buildings';
 import type { FocusKind } from '@/lib/focus-sessions';
 import {
   DEFAULT_FOCUS_MINUTES,
@@ -53,6 +54,13 @@ function ChipGroup<T>({ label, options, value, onChange }: ChipGroupProps<T>): R
   );
 }
 
+/** Lo que cada tipo de sesión levanta en el Pueblo: el tipo elegido decide el edificio. */
+export function describeBuildTarget(kind: FocusKind): string {
+  const district = DISTRICTS.find((d) => d.kind === kind);
+  if (!district) return 'Esta sesión suma horas a tu pueblo.';
+  return `Construye en tu pueblo: ${district.name.toLowerCase()} (${district.districtName.toLowerCase()}). Las horas nunca se pierden aunque tu plan aún no muestre ese barrio.`;
+}
+
 export default function FocusSetup({ habits, busy, onStart }: FocusSetupProps): React.ReactElement {
   const [kind, setKind] = useState<FocusKind>('lectura');
   const [plannedMinutes, setPlannedMinutes] = useState<number | null>(DEFAULT_FOCUS_MINUTES);
@@ -60,7 +68,10 @@ export default function FocusSetup({ habits, busy, onStart }: FocusSetupProps): 
 
   return (
     <section aria-label="Preparar sesión de foco" className="space-y-5 rounded-xl bg-field p-4">
-      <ChipGroup label="Qué vas a hacer" options={FOCUS_KIND_OPTIONS} value={kind} onChange={setKind} />
+      <div className="space-y-2">
+        <ChipGroup label="Qué vas a hacer" options={FOCUS_KIND_OPTIONS} value={kind} onChange={setKind} />
+        <p className="text-meta text-ink/70">{describeBuildTarget(kind)}</p>
+      </div>
       <ChipGroup label="Duración" options={FOCUS_DURATION_OPTIONS} value={plannedMinutes} onChange={setPlannedMinutes} />
 
       {habits.length > 0 && (

@@ -13,9 +13,10 @@ export default function NewHabitPage(): React.ReactElement | null {
   const { session, isLoading } = useAuthSession();
   const { createHabit, upgradeMessage, clearUpgradeMessage } = useHabits();
 
-  const handleSubmit = useCallback(async (data: HabitWizardData): Promise<boolean> => {
-    const habit = await createHabit(data);
-    return habit !== null;
+  const handleSubmit = useCallback(async (data: HabitWizardData): Promise<boolean | 'handled'> => {
+    const result = await createHabit(data);
+    if (result === 'upgrade') return 'handled';
+    return result !== null;
   }, [createHabit]);
 
   if (isLoading) {

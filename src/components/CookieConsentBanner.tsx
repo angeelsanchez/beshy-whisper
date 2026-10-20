@@ -39,7 +39,7 @@ export default function CookieConsentBanner() {
         <div
           role="dialog"
           aria-label="Preferencias de cookies"
-          className="fixed inset-x-0 bottom-0 z-50 border-t border-ink/10 bg-canvas px-4 py-3 text-ink"
+          className="fixed inset-x-0 bottom-0 z-[80] border-t border-ink/10 bg-canvas px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] text-ink"
         >
           <div className="mx-auto flex max-w-4xl flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
             <p className="flex-1 text-meta text-ink/70">

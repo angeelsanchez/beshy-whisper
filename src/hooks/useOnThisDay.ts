@@ -1,13 +1,15 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { supabase } from '@/lib/supabase';
+import { fetchOwnEntries } from '@/lib/own-entries-client';
+import type { OwnEntryFranja } from '@/lib/own-entries';
+import { logger } from '@/lib/logger';
 
 interface Memory {
   readonly id: string;
   readonly mensaje: string;
   readonly fecha: string;
-  readonly franja: 'DIA' | 'NOCHE';
+  readonly franja: OwnEntryFranja;
   readonly mood: string | null;
 }
 
@@ -40,7 +42,32 @@ function formatLabel(months: number): string {
 }
 
 const PERIODS = [1, 3, 6, 12, 24];
+/** Tope de recuerdos por día: hay como mucho un whisper de día, uno de noche y uno semanal. */
+const MAX_MEMORIES_PER_DAY = 10;
 
+/** Recuerdos propios (privados incluidos: suelen serlo) de hace `months` meses. */
+async function fetchPeriod(today: Date, months: number): Promise<MemoryGroup | null> {
+  const targetDate = subtractMonths(today, months);
+  const startOfDay = new Date(targetDate.getFullYear(), targetDate.getMonth(), targetDate.getDate());
+  const endOfDay = new Date(targetDate.getFullYear(), targetDate.getMonth(), targetDate.getDate() + 1);
+
+  try {
+    const { entries } = await fetchOwnEntries({
+      fields: 'memories',
+      from: startOfDay,
+      to: endOfDay,
+      limit: MAX_MEMORIES_PER_DAY,
+    });
+    if (entries.length === 0) return null;
+    const memories: Memory[] = entries.map(({ id, mensaje, fecha, franja, mood }) => ({ id, mensaje, fecha, franja, mood }));
+    return { label: formatLabel(months), monthsAgo: months, memories };
+  } catch (err) {
+    logger.warn('Error fetching On This Day memories', { detail: err instanceof Error ? err.message : String(err) });
+    return null;
+  }
+}
+
+/** Only for the session user's own memories: `userId` just enables the fetch. */
 export function useOnThisDay(userId: string | null | undefined): UseOnThisDayResult {
   const [groups, setGroups] = useState<readonly MemoryGroup[]>([]);
   const [loading, setLoading] = useState(true);
@@ -58,34 +85,10 @@ export function useOnThisDay(userId: string | null | undefined): UseOnThisDayRes
       setLoading(true);
 
       const today = new Date();
-      const results: MemoryGroup[] = [];
-
-      for (const months of PERIODS) {
-        const targetDate = subtractMonths(today, months);
-        const startOfDay = new Date(targetDate.getFullYear(), targetDate.getMonth(), targetDate.getDate());
-        const endOfDay = new Date(targetDate.getFullYear(), targetDate.getMonth(), targetDate.getDate() + 1);
-
-        const { data, error } = await supabase
-          .from('entries')
-          .select('id, mensaje, fecha, franja, mood')
-          .eq('user_id', userId)
-          .gte('fecha', startOfDay.toISOString())
-          .lt('fecha', endOfDay.toISOString())
-          .order('fecha', { ascending: true });
-
-        if (cancelled) return;
-
-        if (!error && data && data.length > 0) {
-          results.push({
-            label: formatLabel(months),
-            monthsAgo: months,
-            memories: data as Memory[],
-          });
-        }
-      }
+      const perPeriod = await Promise.all(PERIODS.map((months) => fetchPeriod(today, months)));
 
       if (!cancelled) {
-        setGroups(results);
+        setGroups(perPeriod.filter((group): group is MemoryGroup => group !== null));
         setLoading(false);
       }
     };

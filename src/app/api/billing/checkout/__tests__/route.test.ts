@@ -120,6 +120,8 @@ describe('POST /api/billing/checkout', () => {
         line_items: [{ price: 'price_123', quantity: 1 }],
         allow_promotion_codes: true,
         subscription_data: { metadata: { user_id: USER_ID, plan_code: 'plus', interval: 'monthly' } },
+        success_url: expect.stringMatching(/\/suscripcion\/confirmada\?session_id=\{CHECKOUT_SESSION_ID\}$/),
+        cancel_url: expect.stringMatching(/\/precios\?checkout=cancelled$/),
       })
     );
   });

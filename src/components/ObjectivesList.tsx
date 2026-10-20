@@ -5,16 +5,30 @@ import { supabase } from '@/lib/supabase';
 import { useAuthSession } from '@/hooks/useAuthSession';
 import { logger } from '@/lib/logger';
 import { X } from 'lucide-react';
+import { fetchOwnEntries } from '@/lib/own-entries-client';
 
-// Interfaz para los objetivos
 interface Objective {
-  id: string;
-  entry_id: string;
-  user_id: string;
-  text: string;
-  done: boolean;
-  created_at: string;
-  updated_at: string;
+  readonly id: string;
+  readonly text: string;
+  readonly done: boolean;
+}
+
+/**
+ * La anon key solo ve objetivos de whispers públicos: los de un whisper
+ * privado propio se leen por API (sesión + user_id del servidor).
+ */
+async function loadObjectives(entryId: string, viaOwnApi: boolean): Promise<Objective[]> {
+  if (viaOwnApi) {
+    const { entries } = await fetchOwnEntries({ fields: 'list', entryId, limit: 1 });
+    return entries[0]?.objectives.map(({ id, text, done }) => ({ id, text, done })) ?? [];
+  }
+  const { data, error } = await supabase
+    .from('objectives')
+    .select('id, text, done')
+    .eq('entry_id', entryId)
+    .order('created_at', { ascending: true });
+  if (error) throw new Error(error.message);
+  return data ?? [];
 }
 
 const INITIAL_VISIBLE_OBJECTIVES = 5;
@@ -23,13 +37,15 @@ interface ObjectivesListProps {
   entryId: string;
   authorId: string | null;
   isEditing?: boolean; // Nuevo prop para indicar si el post está en modo edición
+  /** El whisper es privado: solo su autor puede leer sus objetivos (por API). */
+  isPrivate?: boolean;
 }
 
 interface ObjectiveEditState {
   [key: string]: string; // objectiveId -> editedText
 }
 
-export default function ObjectivesList({ entryId, authorId, isEditing = false }: ObjectivesListProps) {
+export default function ObjectivesList({ entryId, authorId, isEditing = false, isPrivate = false }: ObjectivesListProps) {
   const [objectives, setObjectives] = useState<Objective[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -42,6 +58,7 @@ export default function ObjectivesList({ entryId, authorId, isEditing = false }:
   
   // Verificar si el usuario actual es el autor del post
   const isAuthor = session?.user?.id === authorId;
+  const readsViaOwnApi = isAuthor && isPrivate;
   
   // Verificar si es un post temporal (recién creado)
   const isTemporaryPost = entryId.startsWith('temp-');
@@ -58,17 +75,7 @@ export default function ObjectivesList({ entryId, authorId, isEditing = false }:
       try {
         setLoading(true);
         
-        const { data, error } = await supabase
-          .from('objectives')
-          .select('*')
-          .eq('entry_id', entryId)
-          .order('created_at', { ascending: true });
-        
-        if (error) {
-          throw new Error(error.message);
-        }
-        
-        setObjectives(data || []);
+        setObjectives(await loadObjectives(entryId, readsViaOwnApi));
         setError(null); // Limpiar cualquier error previo
       } catch (err) {
         logger.error('Error al cargar objetivos', { error: String(err) });
@@ -101,7 +108,7 @@ export default function ObjectivesList({ entryId, authorId, isEditing = false }:
     };
     
     fetchObjectives();
-  }, [entryId, isTemporaryPost, retryCount]);
+  }, [entryId, isTemporaryPost, retryCount, readsViaOwnApi]);
   
   // Actualizar estado de un objetivo (completado/pendiente)
   const toggleObjectiveStatus = async (objectiveId: string, currentStatus: boolean) => {
@@ -166,12 +173,7 @@ export default function ObjectivesList({ entryId, authorId, isEditing = false }:
     } catch (err) {
       logger.error('Error al eliminar objetivo', { error: String(err) });
       // Recargar los objetivos si hay error
-      const { data } = await supabase
-        .from('objectives')
-        .select('*')
-        .eq('entry_id', entryId);
-      
-      setObjectives(data || []);
+      setObjectives(await loadObjectives(entryId, readsViaOwnApi).catch(() => []));
       setError('No se pudo eliminar el objetivo');
       
       // Limpiar mensaje de error después de 3 segundos
@@ -212,12 +214,7 @@ export default function ObjectivesList({ entryId, authorId, isEditing = false }:
       setError('No se pudo actualizar el objetivo');
 
       // Recargar los objetivos si hay error
-      const { data } = await supabase
-        .from('objectives')
-        .select('*')
-        .eq('entry_id', entryId);
-
-      setObjectives(data || []);
+      setObjectives(await loadObjectives(entryId, readsViaOwnApi).catch(() => []));
 
       // Limpiar mensaje de error después de 3 segundos
       setTimeout(() => setError(null), 3000);

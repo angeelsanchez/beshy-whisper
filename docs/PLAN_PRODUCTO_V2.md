@@ -140,3 +140,8 @@ Modelo de datos nuevo (migraciones aditivas): `focus_sessions`, `town_buildings`
   - gran diferencia de valor entre Base y Pro;
   - precio bajo en general;
   - **muy poca diferencia de precio entre Plus y Pro**: como mucho 5 € al año (hoy +1 €/mes, +3 €/6 meses, +5 €/año). Corregido el 2026-10-20 a petición de Carlos (antes +10 €/año).
+
+## 10. Ideas apuntadas (feedback de Carlos, 2026-10-21)
+
+- **Momento a color.** Cuando un barrio o el pueblo entero llega a su último nivel, el pueblo se ve una vez a color: una recompensa por lo construido, nunca una lotería. Encaja con "dopamina ganada": ocurre poco, se anuncia y no se puede comprar. Candidato a Pro, o a todos al completar el pueblo. A largo plazo.
+- **Elegir qué construyes.** Hoy el tipo de sesión (lectura, estudio, trabajo, creación, otro) decide el edificio, y la pantalla de foco ya lo dice antes de empezar. Más adelante: elegir dentro del barrio qué pieza crece (ala, torre, jardín) al terminar la sesión.

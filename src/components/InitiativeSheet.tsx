@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo, useRef } from 'react';
+import BodyPortal from '@/components/BodyPortal';
 import { X } from 'lucide-react';
 import { useFocusTrap } from '@/hooks/useFocusTrap';
 
@@ -23,8 +24,7 @@ export default function InitiativeSheet({
   // useFocusTrap re-runs (and steals focus) whenever its options object changes identity.
   const trapOptions = useMemo(() => ({ isActive: true, onClose: () => onCloseRef.current() }), []);
   useFocusTrap(sheetRef, trapOptions);
-
-  return (
+  const sheet = (
     <>
       <div className="fixed inset-0 z-[60] bg-ink/40" aria-hidden="true" onClick={onClose} />
       <div
@@ -32,7 +32,7 @@ export default function InitiativeSheet({
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="fixed inset-x-0 bottom-0 z-[61] mx-auto flex max-h-[90vh] w-full max-w-md flex-col rounded-t-xl bg-field text-ink shadow-sheet sm:bottom-auto sm:top-1/2 sm:-translate-y-1/2 sm:rounded-xl"
+        className="fixed inset-x-0 bottom-0 z-[61] mx-auto flex max-h-[90dvh] w-full max-w-md flex-col rounded-t-xl bg-field text-ink shadow-sheet sm:bottom-auto sm:top-1/2 sm:-translate-y-1/2 sm:rounded-xl"
       >
         <div className="flex items-center justify-between border-b border-ink/10 px-4 py-3">
           <h2 id={titleId} className="text-heading font-semibold">
@@ -53,4 +53,6 @@ export default function InitiativeSheet({
       </div>
     </>
   );
+
+  return <BodyPortal>{sheet}</BodyPortal>;
 }

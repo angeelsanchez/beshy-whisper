@@ -1,5 +1,6 @@
 'use client';
 
+import BodyPortal from '@/components/BodyPortal';
 import { useRef, useState } from 'react';
 import { Ban, Check, CircleAlert, Ellipsis, Flag, UserCheck } from 'lucide-react';
 import { useBlockedUsers } from '@/hooks/useBlockedUsers';
@@ -24,7 +25,7 @@ const ICON_BUTTON_CLASS =
 const MENU_ITEM_CLASS =
   'flex w-full items-center gap-2 px-4 py-3 text-left text-sm text-ink transition-colors duration-150 hover:bg-ink/5 disabled:cursor-not-allowed disabled:opacity-60';
 const SHEET_CLASS =
-  'fixed inset-x-0 bottom-0 z-50 max-h-[90vh] overflow-y-auto rounded-t-xl bg-field p-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] text-ink shadow-sheet sm:inset-x-auto sm:bottom-auto sm:left-1/2 sm:top-1/2 sm:w-96 sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-xl';
+  'fixed inset-x-0 bottom-0 z-[70] max-h-[90vh] overflow-y-auto rounded-t-xl bg-field p-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] text-ink shadow-sheet sm:inset-x-auto sm:bottom-auto sm:left-1/2 sm:top-1/2 sm:w-96 sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-xl';
 const SECONDARY_BUTTON_CLASS =
   'min-h-11 rounded-lg px-3 py-2 text-sm text-ink/70 transition-opacity duration-150 active:opacity-60';
 const PRIMARY_BUTTON_CLASS =
@@ -99,8 +100,8 @@ function ReportSheet({ targetUserId, targetName, entryId, onClose }: ReportSheet
   };
 
   return (
-    <>
-      <div className="modal-overlay" aria-hidden="true" onClick={onClose} />
+    <BodyPortal>
+      <div className="modal-overlay !z-[60]" aria-hidden="true" onClick={onClose} />
       <div ref={sheetRef} role="dialog" aria-modal="true" aria-labelledby="report-title" className={SHEET_CLASS}>
         <h2 id="report-title" className="mb-1 text-heading font-semibold">
           {entryId ? 'Denunciar whisper' : `Denunciar a ${targetName}`}
@@ -155,7 +156,7 @@ function ReportSheet({ targetUserId, targetName, entryId, onClose }: ReportSheet
           </>
         )}
       </div>
-    </>
+    </BodyPortal>
   );
 }
 
@@ -172,8 +173,8 @@ function BlockConfirm({ targetName, loading, error, onCancel, onConfirm }: Block
   useFocusTrap(dialogRef, { isActive: true, onClose: onCancel });
 
   return (
-    <>
-      <div className="modal-overlay" aria-hidden="true" onClick={onCancel} />
+    <BodyPortal>
+      <div className="modal-overlay !z-[60]" aria-hidden="true" onClick={onCancel} />
       <div ref={dialogRef} role="alertdialog" aria-modal="true" aria-labelledby="block-title" className={SHEET_CLASS}>
         <h2 id="block-title" className="mb-2 text-heading font-semibold">¿Bloquear a {targetName}?</h2>
         <p className="mb-4 text-sm text-ink/70">
@@ -187,7 +188,7 @@ function BlockConfirm({ targetName, loading, error, onCancel, onConfirm }: Block
           </button>
         </div>
       </div>
-    </>
+    </BodyPortal>
   );
 }
 

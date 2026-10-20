@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { useSession } from 'next-auth/react';
 import { Check, CircleAlert } from 'lucide-react';
 import type { PlanSummary } from '@/lib/entitlements';
 import { logger } from '@/lib/logger';
@@ -23,6 +24,20 @@ const PRIMARY = 'rounded-full bg-ink px-5 py-2.5 text-sm font-medium text-canvas
 const SECONDARY = 'rounded-full border border-ink px-5 py-2.5 text-sm font-medium text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/40 active:opacity-60 disabled:opacity-40';
 
 type Busy = 'portal' | 'export' | null;
+
+const BILLING_RETURN_PARAM = 'billing';
+const BILLING_RETURN_VALUE = 'updated';
+
+/** `?billing=updated` (return_url del portal de Stripe): lo consume una sola vez y limpia la URL. */
+function consumeBillingReturn(): boolean {
+  const { pathname, search, hash } = globalThis.location;
+  const params = new URLSearchParams(search);
+  if (params.get(BILLING_RETURN_PARAM) !== BILLING_RETURN_VALUE) return false;
+  params.delete(BILLING_RETURN_PARAM);
+  const query = params.toString();
+  globalThis.history.replaceState(globalThis.history.state, '', `${pathname}${query ? `?${query}` : ''}${hash}`);
+  return true;
+}
 
 function triggerDownload(blob: Blob, filename: string): void {
   const url = URL.createObjectURL(blob);
@@ -68,6 +83,13 @@ export default function PlanStatusCard({ showDataExport = true }: PlanStatusCard
   const [busy, setBusy] = useState<Busy>(null);
   const [error, setError] = useState<string | null>(null);
   const [exported, setExported] = useState(false);
+  const { update } = useSession();
+
+  useEffect(() => {
+    if (consumeBillingReturn()) void update({ refreshEntitlements: true });
+    // update is stable across renders; run once per page load only.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     const controller = new AbortController();

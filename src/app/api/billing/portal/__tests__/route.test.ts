@@ -97,7 +97,9 @@ describe('POST /api/billing/portal', () => {
 
     expect(res.status).toBe(200);
     expect(json.url).toBe('https://billing.stripe.com/session123');
-    expect(mockCreate).toHaveBeenCalledWith(expect.objectContaining({ customer: 'cus_123' }));
+    expect(mockCreate).toHaveBeenCalledWith(
+      expect.objectContaining({ customer: 'cus_123', return_url: expect.stringMatching(/\/profile\?billing=updated$/) })
+    );
   });
 
   it('returns 500 when Stripe throws creating the portal session', async () => {

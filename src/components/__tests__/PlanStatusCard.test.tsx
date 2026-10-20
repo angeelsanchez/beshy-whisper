@@ -4,6 +4,8 @@ import userEvent from '@testing-library/user-event';
 
 const mockLogger = vi.hoisted(() => ({ error: vi.fn(), warn: vi.fn(), info: vi.fn() }));
 vi.mock('@/lib/logger', () => ({ logger: mockLogger }));
+const { mockUpdate } = vi.hoisted(() => ({ mockUpdate: vi.fn() }));
+vi.mock('next-auth/react', () => ({ useSession: () => ({ update: mockUpdate }) }));
 
 import PlanStatusCard from '@/components/PlanStatusCard';
 
@@ -187,5 +189,29 @@ describe('PlanStatusCard showDataExport', () => {
     render(<PlanStatusCard showDataExport={false} />);
     expect(await screen.findByRole('heading', { name: 'Plus' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Descargar mis datos' })).not.toBeInTheDocument();
+  });
+});
+
+describe('PlanStatusCard after the Stripe portal', () => {
+  afterEach(() => {
+    window.history.replaceState({}, '', '/');
+  });
+
+  it('refreshes the session plan once on ?billing=updated and cleans the URL', async () => {
+    window.history.replaceState({}, '', '/profile?billing=updated&tab=1');
+    routeFetch({ '/api/user/plan': () => jsonResponse(SUMMARY) });
+    render(<PlanStatusCard />);
+    expect(await screen.findByRole('heading', { name: 'Plus' })).toBeInTheDocument();
+    expect(mockUpdate).toHaveBeenCalledTimes(1);
+    expect(mockUpdate).toHaveBeenCalledWith({ refreshEntitlements: true });
+    expect(window.location.search).toBe('?tab=1');
+  });
+
+  it('does not refresh the session on a normal visit', async () => {
+    window.history.replaceState({}, '', '/profile?billing=other');
+    routeFetch({ '/api/user/plan': () => jsonResponse(SUMMARY) });
+    render(<PlanStatusCard />);
+    expect(await screen.findByRole('heading', { name: 'Plus' })).toBeInTheDocument();
+    expect(mockUpdate).not.toHaveBeenCalled();
   });
 });

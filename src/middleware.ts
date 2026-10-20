@@ -44,6 +44,8 @@ const RATE_LIMITS: Record<string, { max: number; windowMs: number }> = {
   '/api/auth/callback': { max: 5, windowMs: ONE_MINUTE_MS },
   '/api/generate-image': { max: 5, windowMs: ONE_MINUTE_MS },
   '/api/generate-pdf': { max: 5, windowMs: ONE_MINUTE_MS },
+  '/api/billing/confirm': { max: 30, windowMs: ONE_MINUTE_MS },
+  '/api/user/entries': { max: 120, windowMs: ONE_MINUTE_MS },
   '/api/billing': { max: 10, windowMs: ONE_MINUTE_MS },
   '/api/user/account': { max: 5, windowMs: ONE_MINUTE_MS },
   '/api/user/export': { max: 2, windowMs: ONE_MINUTE_MS },

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from 'react';
 import Link from 'next/link';
+import BodyPortal from '@/components/BodyPortal';
 import { X } from 'lucide-react';
 import { useIsTwa } from '@/hooks/useIsTwa';
 import { DEFAULT_UPGRADE_MESSAGE, TWA_UPGRADE_MESSAGE, getPricingHref } from '@/lib/upgrade';
@@ -37,6 +38,7 @@ export default function UpgradePrompt({ open, onClose, message }: UpgradePromptP
   if (!open) return null;
 
   return (
+    <BodyPortal>
     <>
       <button
         type="button"
@@ -85,5 +87,6 @@ export default function UpgradePrompt({ open, onClose, message }: UpgradePromptP
         </div>
       </div>
     </>
+    </BodyPortal>
   );
 }

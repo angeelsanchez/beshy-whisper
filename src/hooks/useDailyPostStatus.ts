@@ -2,9 +2,11 @@
 
 import { useState, useEffect } from 'react';
 import { useAuthSession } from '@/hooks/useAuthSession';
-import { supabase } from '@/lib/supabase';
+import { fetchOwnEntries } from '@/lib/own-entries-client';
 import { logger } from '@/lib/logger';
 import { isDaytimeHour } from '@/lib/theme';
+
+const STATUS_REFRESH_INTERVAL_MS = 5 * 60 * 1000;
 
 interface DailyPostStatus {
   hasDayPost: boolean;
@@ -37,23 +39,11 @@ export const useDailyPostStatus = (): DailyPostStatus => {
         const startOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate());
         const endOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
 
-        // Get today's posts for this user (only non-guest posts)
-        const { data: todaysPosts, error } = await supabase
-          .from('entries')
-          .select('franja')
-          .eq('user_id', session.user.id)
-          .eq('guest', false)
-          .gte('fecha', startOfDay.toISOString())
-          .lt('fecha', endOfDay.toISOString());
+        // Private whispers count too: the anon key can't see them, so read through the API.
+        const { entries: todaysPosts } = await fetchOwnEntries({ fields: 'dates', from: startOfDay, to: endOfDay });
 
-        if (error) {
-          logger.error('Error checking daily posts', { error: String(error) });
-          setStatus(prev => ({ ...prev, loading: false }));
-          return;
-        }
-
-        const hasDayPost = todaysPosts?.some(post => post.franja === 'DIA') || false;
-        const hasNightPost = todaysPosts?.some(post => post.franja === 'NOCHE') || false;
+        const hasDayPost = todaysPosts.some(post => post.franja === 'DIA');
+        const hasNightPost = todaysPosts.some(post => post.franja === 'NOCHE');
         
         // Calculate total missing count
         let missingCount = 0;
@@ -83,15 +73,14 @@ export const useDailyPostStatus = (): DailyPostStatus => {
         });
 
       } catch (err) {
-        logger.error('Unexpected error checking daily posts', { error: String(err) });
+        logger.error('Error checking daily posts', { error: String(err) });
         setStatus(prev => ({ ...prev, loading: false }));
       }
     };
 
     checkTodaysPosts();
     
-    // Check every 5 minutes to update the status
-    const interval = setInterval(checkTodaysPosts, 5 * 60 * 1000);
+    const interval = setInterval(checkTodaysPosts, STATUS_REFRESH_INTERVAL_MS);
     
     return () => clearInterval(interval);
   }, [session?.user?.id]);

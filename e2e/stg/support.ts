@@ -1,4 +1,4 @@
-import { test as base, expect, type Browser, type BrowserContext, type Page } from '@playwright/test';
+import { test as base, expect, type Browser, type BrowserContext, type Page, type TestInfo } from '@playwright/test';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
@@ -168,32 +168,48 @@ async function deleteAccountBestEffort(session: Session): Promise<void> {
   }
 }
 
+/** Las sesiones se abren con `browser.newContext`, así que Playwright no las fotografía solo. */
+async function attachSessionEvidence(session: Session, testInfo: TestInfo, index: number): Promise<void> {
+  try {
+    const label = `session-${index}-${session.account.bsyId}`;
+    await testInfo.attach(`${label}.png`, { body: await session.page.screenshot(), contentType: 'image/png' });
+    await testInfo.attach(`${label}.aria.txt`, {
+      body: await session.page.locator('body').ariaSnapshot({ timeout: 5_000 }),
+      contentType: 'text/plain',
+    });
+  } catch {
+    // la página puede haberse cerrado ya; la evidencia es opcional
+  }
+}
+
 interface StgFixtures {
   readonly startSession: (role: string) => Promise<Session>;
 }
 
 export const test = base.extend<StgFixtures>({
-  context: async ({ context }, use) => {
+  context: async ({ context }, provide) => {
     await prepareContext(context);
-    await use(context);
+    await provide(context);
   },
-  startSession: async ({ browser }, use, testInfo) => {
+  startSession: async ({ browser }, provide, testInfo) => {
     const sessions: Session[] = [];
-    const use_ = testInfo.project.use;
+    const projectUse = testInfo.project.use;
     const options: ContextOptions = {
-      baseURL: use_.baseURL,
-      viewport: use_.viewport ?? null,
-      userAgent: use_.userAgent,
-      isMobile: use_.isMobile,
-      hasTouch: use_.hasTouch,
-      deviceScaleFactor: use_.deviceScaleFactor,
+      baseURL: projectUse.baseURL,
+      viewport: projectUse.viewport ?? null,
+      userAgent: projectUse.userAgent,
+      isMobile: projectUse.isMobile,
+      hasTouch: projectUse.hasTouch,
+      deviceScaleFactor: projectUse.deviceScaleFactor,
     };
-    await use(async (role: string) => {
+    await provide(async (role: string) => {
       const session = await openSession(browser, role, options);
       sessions.push(session);
       return session;
     });
-    for (const session of sessions) {
+    const failed = testInfo.status !== testInfo.expectedStatus;
+    for (const [index, session] of sessions.entries()) {
+      if (failed) await attachSessionEvidence(session, testInfo, index);
       await deleteAccountBestEffort(session);
       await session.context.close();
     }

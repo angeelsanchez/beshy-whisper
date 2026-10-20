@@ -9,7 +9,9 @@ const OTHER = '22222222-2222-4222-8222-222222222222';
 const WAIT_MS = 4000;
 
 // Objetos estables: los efectos de carga dependen de session y router.
-const { authValue, routerValue, viewed } = vi.hoisted(() => ({
+const { authValue, routerValue, viewed, supabaseCalls, tableRows } = vi.hoisted(() => ({
+  supabaseCalls: [] as Array<{ table: string; method: string; args: unknown[] }>,
+  tableRows: { entries: [] as unknown[] },
   authValue: {
     session: { user: { id: '11111111-1111-4111-8111-111111111111', name: 'Yo' } },
     status: 'authenticated',
@@ -57,11 +59,18 @@ vi.mock('@/lib/supabase', () => {
         error: null,
       };
     }
+    if (table === 'entries') return { data: tableRows.entries, error: null };
     return { data: [], error: null };
   };
   const builder = (table: string) => {
     const b: Record<string, unknown> = {};
-    for (const m of ['select', 'eq', 'in', 'order', 'gte', 'lt']) b[m] = () => b;
+    supabaseCalls.push({ table, method: 'from', args: [] });
+    for (const m of ['select', 'eq', 'in', 'order', 'gte', 'lt']) {
+      b[m] = (...args: unknown[]) => {
+        supabaseCalls.push({ table, method: m, args });
+        return b;
+      };
+    }
     b.single = () => Promise.resolve(result(table));
     b.then = (ok: (v: unknown) => unknown, ko: (e: unknown) => unknown) => Promise.resolve(result(table)).then(ok, ko);
     return b;
@@ -152,5 +161,77 @@ describe('Profile page · blocked users', () => {
     render(<Profile />);
     await waitFor(() => expect(screen.queryByText('Cargando susurros...')).not.toBeInTheDocument());
     expect(screen.queryByText('No puedes ver este perfil.')).not.toBeInTheDocument();
+  });
+});
+
+describe('Profile page · own entries (private included)', () => {
+  const OWN_ENTRIES = [
+    {
+      id: 'e-private', mensaje: 'Mi susurro privado', fecha: '2026-10-20T21:00:00.000Z', franja: 'NOCHE',
+      is_private: true, mood: null, edited: false, objectives: [],
+    },
+    {
+      id: 'e-day', mensaje: 'Un día público', fecha: '2026-10-20T09:00:00.000Z', franja: 'DIA',
+      is_private: false, mood: null, edited: false,
+      objectives: [{ id: 'o1', entry_id: 'e-day', text: 'Leer', done: true }],
+    },
+  ];
+
+  function stubOwnFetch(ownOk = true): ReturnType<typeof vi.fn> {
+    const fetchMock = vi.fn((url: string) => {
+      if (url === '/api/blocks') return Promise.resolve(jsonResponse({ blocked: [], blockedBy: [] }));
+      if (url.startsWith('/api/user/entries')) {
+        return Promise.resolve(ownOk
+          ? jsonResponse({ entries: OWN_ENTRIES, windowStart: null })
+          : ({ ok: false, status: 500, json: async () => ({}) } as unknown as Response));
+      }
+      return Promise.resolve(jsonResponse({}));
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    return fetchMock;
+  }
+
+  beforeEach(() => {
+    resetBlockedUsersCache();
+    supabaseCalls.length = 0;
+    tableRows.entries = [];
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('loads the owner\'s whispers through the API so private ones count and show', async () => {
+    viewed.userId = ME;
+    const fetchMock = stubOwnFetch();
+    render(<Profile />);
+
+    expect(await screen.findByText('Mi susurro privado', undefined, { timeout: WAIT_MS })).toBeInTheDocument();
+    expect(screen.getByText(/2 whispers/)).toBeInTheDocument();
+    expect(screen.queryByText('No has publicado susurros aún.')).not.toBeInTheDocument();
+    expect(fetchMock.mock.calls.some(([url]) => String(url).startsWith('/api/user/entries?fields=list'))).toBe(true);
+    expect(supabaseCalls.some(call => call.table === 'entries')).toBe(false);
+  });
+
+  it('shows the load error instead of an empty profile when the API fails', async () => {
+    viewed.userId = ME;
+    stubOwnFetch(false);
+    render(<Profile />);
+
+    expect(await screen.findByText(/Error al cargar los susurros/, undefined, { timeout: WAIT_MS })).toBeInTheDocument();
+  });
+
+  it('keeps reading other users\' profiles with the anon key, public entries only', async () => {
+    viewed.userId = OTHER;
+    tableRows.entries = [
+      { id: 'p1', mensaje: 'Algo público', fecha: '2026-10-20T09:00:00.000Z', franja: 'NOCHE', is_private: false, mood: null },
+    ];
+    stubOwnFetch();
+    render(<Profile />);
+
+    expect(await screen.findByText('Algo público', undefined, { timeout: WAIT_MS })).toBeInTheDocument();
+    expect(supabaseCalls).toContainEqual({ table: 'entries', method: 'eq', args: ['is_private', false] });
+    // The owner's own whispers (incl. private) never leak into someone else's profile.
+    expect(screen.queryByText('Mi susurro privado')).not.toBeInTheDocument();
   });
 });

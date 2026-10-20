@@ -24,6 +24,7 @@ import { isMood, getMoodLabel } from '@/types/mood';
 import { Check, CircleAlert, Ellipsis } from 'lucide-react';
 import { SHOW_PUBLIC_COUNTS } from '@/lib/constants';
 import { useActivityData } from '@/hooks/useActivityData';
+import { fetchOwnEntries } from '@/lib/own-entries-client';
 import Link from 'next/link';
 import StatsSection from '@/components/StatsSection';
 import PlanStatusCard from '@/components/PlanStatusCard';
@@ -90,6 +91,92 @@ interface UserProfile {
   completed_objectives: number;
   profile_photo_url?: string | null;
   bio?: string | null;
+}
+
+type ProfileEntry = Omit<UserEntry, 'likes_count'>;
+
+interface ProfileEntriesResult {
+  readonly entries: ProfileEntry[];
+  readonly completedObjectives: number;
+}
+
+/**
+ * Perfil propio: por API, privados incluidos (la anon key solo ve los
+ * públicos y los objetivos de entries públicos).
+ */
+async function loadOwnProfileEntries(): Promise<ProfileEntriesResult> {
+  const { entries } = await fetchOwnEntries({ fields: 'list' });
+  const completedObjectives = entries.reduce(
+    (total, entry) => total + entry.objectives.filter(objective => objective.done).length,
+    0,
+  );
+  return {
+    completedObjectives,
+    entries: entries.map(entry => ({
+      id: entry.id,
+      mensaje: entry.mensaje,
+      fecha: entry.fecha,
+      // SEMANA se pinta como hasta ahora (la lectura anon tampoco lo tipaba).
+      franja: entry.franja as UserEntry['franja'],
+      is_private: entry.is_private === true,
+      mood: entry.mood,
+      objectives: entry.franja === 'DIA' && entry.objectives.length > 0
+        ? entry.objectives.map(({ id, text, done }) => ({ id, text, done }))
+        : undefined,
+    })),
+  };
+}
+
+/** Perfil ajeno: solo lo público, con la anon key (RLS). */
+async function loadPublicProfileEntries(userId: string): Promise<ProfileEntriesResult> {
+  const { data: entriesData, error: entriesError } = await supabase
+    .from('entries')
+    .select('id, mensaje, fecha, franja, is_private, mood')
+    .eq('user_id', userId)
+    .eq('guest', false)
+    .eq('is_private', false)
+    .order('fecha', { ascending: false });
+
+  if (entriesError) throw new Error(entriesError.message);
+
+  const { data: completedObjectives, error: completedError } = await supabase
+    .from('objectives')
+    .select('id')
+    .eq('user_id', userId)
+    .eq('done', true);
+  if (completedError) {
+    logger.error('Error fetching completed objectives', { error: String(completedError) });
+  }
+
+  const entries: ProfileEntry[] = (entriesData ?? []).map(entry => ({ ...entry }));
+  const dayEntryIds = entries.filter(entry => entry.franja === 'DIA').map(entry => entry.id);
+  if (dayEntryIds.length === 0) {
+    return { entries, completedObjectives: completedObjectives?.length || 0 };
+  }
+
+  const { data: objectivesData, error: objectivesError } = await supabase
+    .from('objectives')
+    .select('id, entry_id, text, done')
+    .in('entry_id', dayEntryIds);
+  if (objectivesError) {
+    logger.error('Error al cargar objetivos', { error: String(objectivesError) });
+  }
+
+  const objectivesByEntry = new Map<string, Array<{ id: string; text: string; done: boolean }>>();
+  for (const objective of objectivesData ?? []) {
+    const list = objectivesByEntry.get(objective.entry_id) ?? [];
+    list.push({ id: objective.id, text: objective.text, done: objective.done });
+    objectivesByEntry.set(objective.entry_id, list);
+  }
+
+  return {
+    completedObjectives: completedObjectives?.length || 0,
+    entries: entries.map(entry => (
+      entry.franja === 'DIA' && objectivesByEntry.has(entry.id)
+        ? { ...entry, objectives: objectivesByEntry.get(entry.id) }
+        : entry
+    )),
+  };
 }
 
 export default function Profile() {
@@ -437,62 +524,29 @@ export default function Profile() {
           return;
         }
         
-        // Get entries from the specified user that are not guest posts
-        let query = supabase
-          .from('entries')
-          .select('id, mensaje, fecha, franja, is_private, mood')
-          .eq('user_id', userId)
-          .eq('guest', false);
-
-        // Si el usuario que está viendo el perfil es diferente al dueño, excluir posts privados
-        if (session?.user?.id !== userId) {
-          query = query.eq('is_private', false);
-        }
-
-        // Ordenar por fecha descendente
-        const { data: entriesData, error: entriesError } = await query.order('fecha', { ascending: false });
-
-        if (entriesError) {
-          logger.error('Error fetching user entries', { error: String(entriesError) });
+        const isOwn = session?.user?.id === userId;
+        let loaded: ProfileEntriesResult;
+        try {
+          loaded = isOwn ? await loadOwnProfileEntries() : await loadPublicProfileEntries(userId);
+        } catch (entriesError) {
+          logger.error('Error fetching user entries', { error: String(entriesError), own: isOwn });
           setError('Error al cargar los susurros. Por favor, intenta de nuevo más tarde.');
           setLoading(false);
           return;
         }
-        
-        // Obtener el recuento de objetivos completados
-        const { data: completedObjectives, error: objectivesError } = await supabase
-          .from('objectives')
-          .select('id')
-          .eq('user_id', userId)
-          .eq('done', true);
-          
-        if (objectivesError) {
-          logger.error('Error fetching completed objectives', { error: String(objectivesError) });
-          // No interrumpimos el flujo si falla la consulta de objetivos
-        }
-        
-        const completedObjectivesCount = completedObjectives?.length || 0;
-        
-        // Initialize entries with zero likes
-        const entriesWithLikes = (entriesData || []).map(entry => ({
-          ...entry,
-          likes_count: 0
-        }));
-        
-        // Get all entry IDs for likes counting
-        const entryIds = entriesWithLikes.map(entry => entry.id);
-        
-        // Fetch likes data for these entries
+        const completedObjectivesCount = loaded.completedObjectives;
+
+        const entryIds = loaded.entries.map(entry => entry.id);
+
         let totalLikes = 0;
         const likesCountMap = new Map<string, number>();
-        
+
         if (entryIds.length > 0) {
-          // Get all likes for these entries
           const { data: likesData, error: likesError } = await supabase
             .from('likes')
             .select('id, entry_id')
             .in('entry_id', entryIds);
-          
+
           if (likesError) {
             logger.error('Error fetching likes data', { error: String(likesError) });
           } else if (likesData && likesData.length > 0) {
@@ -507,57 +561,12 @@ export default function Profile() {
             });
           }
         }
-        
-        // Update entries with likes count
-        const entriesWithLikesAndCounts = entriesWithLikes.map(entry => ({
+
+        const entriesWithObjectives: UserEntry[] = loaded.entries.map(entry => ({
           ...entry,
           likes_count: likesCountMap.get(entry.id) || 0
         }));
-        
-        // Para las entradas de día, cargar los objetivos
-        const entriesWithObjectives: UserEntry[] = [...entriesWithLikesAndCounts];
-        
-        // Cargar objetivos solo para entradas de día
-        const dayEntries = entriesWithLikesAndCounts.filter(entry => entry.franja === 'DIA');
-        
-        if (dayEntries.length > 0) {
-          // Obtener los IDs de las entradas de día
-          const dayEntryIds = dayEntries.map(entry => entry.id);
-          
-          // Cargar todos los objetivos para estas entradas
-          const { data: objectivesData, error: objectivesError } = await supabase
-            .from('objectives')
-            .select('*')
-            .in('entry_id', dayEntryIds);
-          
-          if (objectivesError) {
-            logger.error('Error al cargar objetivos', { error: String(objectivesError) });
-          } else if (objectivesData) {
-            // Agrupar objetivos por entry_id
-            const objectivesByEntry = objectivesData.reduce((acc, obj) => {
-              if (!acc[obj.entry_id]) {
-                acc[obj.entry_id] = [];
-              }
-              acc[obj.entry_id].push({
-                id: obj.id,
-                text: obj.text,
-                done: obj.done
-              });
-              return acc;
-            }, {} as Record<string, Array<{ id: string; text: string; done: boolean; }>>);
-            
-            // Asignar objetivos a cada entrada
-            entriesWithObjectives.forEach((entry, index) => {
-              if (entry.franja === 'DIA' && objectivesByEntry[entry.id]) {
-                entriesWithObjectives[index] = {
-                  ...entry,
-                  objectives: objectivesByEntry[entry.id]
-                } as UserEntry;
-              }
-            });
-          }
-        }
-        
+
         // Set user profile with total likes
         setUserProfile({
           ...userData,
@@ -929,6 +938,7 @@ export default function Profile() {
                 <ObjectivesList
                   entryId={entry.id}
                   authorId={userId || null}
+                  isPrivate={entry.is_private}
                 />
               )}
 

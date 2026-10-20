@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { supabase } from '@/lib/supabase';
+import { fetchOwnEntries } from '@/lib/own-entries-client';
 import { logger } from '@/lib/logger';
 import { computeSilentStreak, toLocalDateKey, type StreakStatus } from '@/utils/streak-helpers';
 
@@ -21,6 +21,7 @@ interface ActivityData {
   streakStartDate: string | null;
 }
 
+/** Only for the session user's own activity: `userId` just enables the fetch. */
 export const useActivityData = (userId: string | null): ActivityData => {
   const [data, setData] = useState<ActivityData>({
     days: [],
@@ -39,23 +40,11 @@ export const useActivityData = (userId: string | null): ActivityData => {
       }
 
       try {
-        // Get posts from the last 365 days
         const oneYearAgo = new Date();
         oneYearAgo.setFullYear(oneYearAgo.getFullYear() - 1);
 
-        const { data: posts, error } = await supabase
-          .from('entries')
-          .select('fecha, franja')
-          .eq('user_id', userId)
-          .eq('guest', false)
-          .gte('fecha', oneYearAgo.toISOString())
-          .order('fecha', { ascending: true });
-
-        if (error) {
-          logger.error('Error fetching activity data', { error: String(error) });
-          setData(prev => ({ ...prev, loading: false }));
-          return;
-        }
+        // Own entries (private ones included) come from the API: the anon key only sees public ones.
+        const { entries: posts } = await fetchOwnEntries({ fields: 'dates', from: oneYearAgo });
 
         // Process posts into daily activity
         const activityMap = new Map<string, ActivityDay>();
@@ -76,7 +65,7 @@ export const useActivityData = (userId: string | null): ActivityData => {
 
 
         // Populate with actual post data
-        posts?.forEach(post => {
+        posts.forEach(post => {
           const dateStr = toLocalDateKey(new Date(post.fecha));
           const existing = activityMap.get(dateStr);
           
@@ -98,7 +87,7 @@ export const useActivityData = (userId: string | null): ActivityData => {
           days: Array.from(activityMap.values()),
           streak: streakResult.streak,
           streakStatus: streakResult.status,
-          totalPosts: posts?.length || 0,
+          totalPosts: posts.length,
           loading: false,
           streakStartDate: streakResult.startDate
         });

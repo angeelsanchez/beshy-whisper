@@ -41,7 +41,8 @@ export interface InitialHabitData {
 export interface HabitWizardProps {
   readonly mode: 'create' | 'edit';
   readonly initialData?: InitialHabitData;
-  readonly onSubmit: (data: HabitWizardData) => Promise<boolean>;
+  /** `'handled'`: the caller already told the user (e.g. plan limit sheet), so no generic error. */
+  readonly onSubmit: (data: HabitWizardData) => Promise<boolean | 'handled'>;
   readonly onDelete?: () => Promise<boolean>;
   readonly additionalContent?: React.ReactNode;
 }

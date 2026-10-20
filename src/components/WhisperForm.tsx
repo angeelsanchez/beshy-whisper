@@ -6,6 +6,7 @@ import PeakEndMemory from '@/components/PeakEndMemory';
 import { useSession } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
+import { fetchOwnEntries } from '@/lib/own-entries-client';
 import { usePostContext, EntryWithUser } from '@/context/PostContext';
 import MoodSelector from './MoodSelector';
 import ChallengeToggle from './ChallengeToggle';
@@ -369,17 +370,16 @@ export default function WhisperForm() {
     return { start, end };
   };
 
+  // Private whispers count too, and the anon key can't see them: ask the API.
+  // If the check fails we let the server decide (/api/posts/create answers 409).
   const hasPostedInRange = async (franja: Franja, start: Date, end: Date): Promise<boolean> => {
-    const { data: existingPosts } = await supabase
-      .from('entries')
-      .select('id')
-      .eq('user_id', session?.user.id)
-      .eq('guest', false)
-      .eq('franja', franja)
-      .gte('fecha', start.toISOString())
-      .lt('fecha', end.toISOString());
-
-    return Boolean(existingPosts && existingPosts.length > 0);
+    try {
+      const { entries } = await fetchOwnEntries({ fields: 'dates', franja, from: start, to: end, limit: 1 });
+      return entries.length > 0;
+    } catch (err) {
+      logger.warn('Error checking existing posts before publishing', { detail: err instanceof Error ? err.message : String(err) });
+      return false;
+    }
   };
 
   const canUserPost = async (franja: Franja): Promise<boolean> => {

@@ -1,3 +1,4 @@
+import { IS_STAGING } from '@/lib/constants';
 import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase-admin';
 import crypto from 'node:crypto';
@@ -27,7 +28,9 @@ export async function POST(req: NextRequest) {
 
     const { email, password, token, name } = parsed.data;
 
-    if (process.env.E2E_BYPASS_RECAPTCHA !== 'true') {
+    // El bypass de reCAPTCHA solo existe en staging: en producción se ignora aunque la variable esté puesta.
+    const bypassRecaptcha = IS_STAGING && process.env.E2E_BYPASS_RECAPTCHA === 'true';
+    if (!bypassRecaptcha) {
       const recaptchaVerification = await fetch(
         `https://www.google.com/recaptcha/api/siteverify?secret=${process.env.RECAPTCHA_SECRET_KEY}&response=${token}`,
         { method: 'POST' }

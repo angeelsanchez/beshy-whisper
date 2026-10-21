@@ -5,7 +5,7 @@ import { BASE_URL } from '@/lib/constants';
 export const metadata: Metadata = {
   title: 'Modo Invitado',
   description:
-    'Prueba BESHY Whisper sin registrarte. Escribe tu primer susurro como invitado y descubre el journaling diario.',
+    'Prueba BESHY Whisper sin registrarte. Escribe tu primer whisper como invitado y descubre el journaling diario.',
   alternates: {
     canonical: `${BASE_URL}/guest`,
   },

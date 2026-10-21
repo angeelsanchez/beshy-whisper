@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { BUILDING_IDS, MAX_BUILDING_LEVEL, TREE_SPOTS } from '@/data/town-buildings';
 import type { SceneBuilding, TownScene } from '@/lib/town';
 import TownMap from '@/components/town/TownMap';
-import { makeTown } from './fixtures';
+import { makeDistrictPieces, makeTown } from './fixtures';
 
 function scene(buildings: SceneBuilding[], extra: Partial<TownScene> = {}): TownScene {
   return { buildings, trees: [], details: [], ...extra };
@@ -101,6 +101,64 @@ describe('TownMap', () => {
     );
     expect(container.querySelector('[data-building="escuela"]')?.getAttribute('class')).toContain('motion-safe:animate-fade-in');
     expect(container.querySelector('[data-building="biblioteca"]')?.getAttribute('class')).not.toContain('animate');
-    expect(container.querySelector('svg')?.style.width).toBe('175%');
+    expect(container.querySelector('svg')?.getAttribute('class')).toContain('w-[175%]');
+  });
+
+  it('by default fills the mobile card width with the town, centred, and fits whole from sm', () => {
+    const scrollWidth = vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockReturnValue(420);
+    const clientWidth = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(343);
+    const { container, rerender } = render(<TownMap scene={scene([building('biblioteca', 1)])} label="Mapa" />);
+    const svgClass = container.querySelector('svg')?.getAttribute('class') ?? '';
+    expect(svgClass).toContain('w-[123%]');
+    expect(svgClass).toContain('sm:w-full');
+    const scroller = screen.getByTestId('town-map-scroller');
+    expect(scroller.className).toContain('-mx-3');
+    expect(scroller.className).toContain('overflow-x-auto');
+    expect(scroller.scrollLeft).toBe(38.5);
+    scroller.scrollLeft = 0;
+    rerender(<TownMap scene={scene([building('biblioteca', 1)])} label="Mapa" zoomed />);
+    expect(scroller.scrollLeft).toBe(38.5);
+    scrollWidth.mockRestore();
+    clientWidth.mockRestore();
+  });
+
+  it('draws one piece per session around its building, with a manzana for older ones and nothing for hidden districts', () => {
+    const town = makeTown('pro');
+    const { container } = render(<TownMap scene={town.scene} label="Mapa" pieces={makeDistrictPieces()} />);
+    const svg = container.querySelector('svg') as SVGSVGElement;
+    const groups = [...svg.querySelectorAll(':scope > g[aria-hidden="true"]')];
+    // 3 lectura + 24 estudio + 1 plaza piezas, 1 manzana de estudio; trabajo bloqueado no se dibuja.
+    expect(groups.length).toBeGreaterThanOrEqual(29);
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+
+  it('opens the plaque of a piece that has one, with click and keyboard', async () => {
+    const town = makeTown('pro');
+    const onPiece = vi.fn();
+    const { container } = render(<TownMap scene={town.scene} label="Mapa" pieces={makeDistrictPieces()} onPiece={onPiece} />);
+    const buttons = container.querySelectorAll('[data-piece]');
+    expect(buttons).toHaveLength(1);
+    const plaque = screen.getByRole('button', { name: 'Casa de lectura mediana, 4 de octubre: ver placa' });
+    await userEvent.click(plaque);
+    fireEvent.focus(plaque);
+    expect(plaque.querySelector('polygon')?.getAttribute('stroke')).toBe('currentColor');
+    fireEvent.keyDown(plaque, { key: 'Enter' });
+    fireEvent.blur(plaque);
+    expect(onPiece).toHaveBeenCalledTimes(2);
+    expect(onPiece.mock.calls[0][0]).toMatchObject({ id: 'piece-3', hasNote: true });
+  });
+
+  it('keeps pieces next to their building when the layout changes', () => {
+    const town = makeTown('pro');
+    const pieces = makeDistrictPieces().slice(0, 1);
+    const html = (layoutScene: TownScene): string => {
+      const { container, unmount } = render(<TownMap scene={layoutScene} label="Mapa" pieces={pieces} />);
+      const out = (container.querySelector('svg')?.innerHTML ?? '').replace(/hatch-[a-zA-Z0-9]+/g, 'hatch');
+      unmount();
+      return out;
+    };
+    const moved = { ...town.scene, buildings: town.scene.buildings.map((b) => (b.id === 'biblioteca' ? { ...b, slot: 8 } : b)) };
+    expect(html(town.scene)).toBe(html(town.scene));
+    expect(html(moved)).not.toBe(html(town.scene));
   });
 });

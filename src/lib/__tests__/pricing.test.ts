@@ -16,6 +16,9 @@ import {
   foundersStatusSchema,
   formatPriceShort,
   proAnnualPremium,
+  proPremium,
+  remainingSlotsLabel,
+  FIRST_WHISPER_PATH,
 } from '../pricing';
 
 describe('PLANS', () => {
@@ -222,5 +225,32 @@ describe('founders status', () => {
   it('validates the public payload shape', () => {
     expect(foundersStatusSchema.safeParse({ cap: 25, claimed: 1, enabled: true }).success).toBe(true);
     expect(foundersStatusSchema.safeParse({ cap: -1, claimed: 1, enabled: true }).success).toBe(false);
+  });
+});
+
+describe('proPremium', () => {
+  it('is the Pro minus Plus price for each billing interval', () => {
+    expect(proPremium('monthly')).toBe(1);
+    expect(proPremium('semiannual')).toBe(3);
+    expect(proPremium('annual')).toBe(5);
+  });
+
+  it('keeps the pricing rule: Plus→Pro costs at most 5 € more per year', () => {
+    expect(proAnnualPremium()).toBeLessThanOrEqual(5);
+  });
+
+  it('returns 0 when a paid plan or its price is missing', () => {
+    expect(proPremium('monthly', [PLANS[0], PLANS[2]])).toBe(0);
+  });
+});
+
+describe('founder offer copy', () => {
+  it('agrees in number with the remaining slots', () => {
+    expect(remainingSlotsLabel(1)).toBe('queda 1 plaza');
+    expect(remainingSlotsLabel(19)).toBe('quedan 19 plazas');
+  });
+
+  it('points to the page where the first whisper is written', () => {
+    expect(FIRST_WHISPER_PATH).toBe('/create');
   });
 });

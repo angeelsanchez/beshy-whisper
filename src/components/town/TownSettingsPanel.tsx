@@ -103,7 +103,7 @@ export default function TownSettingsPanel({ town, busy, onPatch, onArrange }: To
         />
         <SwitchRow
           label="Visitas"
-          hint="Tus amigos con follow mutuo pueden ver tu pueblo y dejarte una nota."
+          hint="Tus amigos con follow mutuo podrán ver tu pueblo y dejarte una nota."
           checked={settings.visitsEnabled}
           disabled={busy}
           onChange={(visitsEnabled) => onPatch({ visitsEnabled })}

@@ -8,6 +8,9 @@ vi.mock('@/lib/logger', () => ({ logger: { error: vi.fn(), warn: vi.fn(), info: 
 
 import PricingTable from '../PricingTable';
 
+/** getByRole over the whole pricing DOM is slow when other suites run in parallel. */
+const SLOW_ROLE_QUERY_TIMEOUT_MS = 20_000;
+
 beforeEach(() => {
   vi.clearAllMocks();
   window.history.replaceState(null, '', '/precios');
@@ -60,13 +63,68 @@ describe('PricingTable', () => {
     expect(within(habitsRow).getByText('3 activos')).toBeInTheDocument();
     expect(within(habitsRow).getByText('10 activos')).toBeInTheDocument();
     expect(within(habitsRow).getByText('ilimitados')).toBeInTheDocument();
+  }, SLOW_ROLE_QUERY_TIMEOUT_MS);
+
+  it('words the Plus→Pro difference for the selected interval', () => {
+    render(<PricingTable />);
+    fireEvent.click(screen.getByRole('button', { name: 'Mensual' }));
+    expect(screen.getByText('Por 1 € más al mes, Pro lo tiene todo.')).toBeInTheDocument();
+    expect(screen.queryByText(/más al año/)).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: '6 meses' }));
+    expect(screen.getByText('Por 3 € más cada 6 meses, Pro lo tiene todo.')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Anual' }));
+    expect(screen.getByText('Por 5 € más al año, Pro lo tiene todo.')).toBeInTheDocument();
   });
 
-  it('renders the stacked mobile comparison per group', () => {
+  it('starts the mobile comparison collapsed into its groups', () => {
     render(<PricingTable />);
-    const group = screen.getByRole('region', { name: 'Exportar' });
-    expect(within(group).getByText('Exportar sin marca de agua')).toBeInTheDocument();
-    expect(within(group).getAllByText('Base').length).toBeGreaterThan(0);
+    for (const group of ['Escribir', 'Foco', 'Hábitos', 'Comunidad', 'Exportar']) {
+      const region = screen.getByRole('region', { name: group });
+      const toggle = within(region).getByRole('button', { name: new RegExp(`^${group}`) });
+      expect(toggle).toHaveAttribute('aria-expanded', 'false');
+      expect(document.getElementById(toggle.getAttribute('aria-controls') ?? '')).not.toBeVisible();
+    }
+    expect(within(screen.getByRole('region', { name: 'Exportar' })).getByText('Exportar sin marca de agua')).not.toBeVisible();
+    expect(screen.getByRole('button', { name: 'Ver comparación completa' })).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('opens one mobile group at a time, showing the plan names once per group', () => {
+    render(<PricingTable />);
+    const region = screen.getByRole('region', { name: 'Exportar' });
+    const toggle = within(region).getByRole('button', { name: /^Exportar/ });
+    expect(toggle).toHaveTextContent('4 funciones');
+
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    const row = within(region).getByText('Exportar sin marca de agua').closest('li');
+    expect(row).toBeVisible();
+    expect(row).toHaveTextContent(/Base:\s*—No incluido/);
+    expect(row).toHaveTextContent(/Plus:\s*Incluido/);
+    expect(within(screen.getByRole('region', { name: 'Escribir' })).getByText('Objetivos diarios')).not.toBeVisible();
+
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(row).not.toBeVisible();
+  });
+
+  it('"Ver comparación completa" expands and collapses every mobile group', () => {
+    render(<PricingTable />);
+    fireEvent.click(within(screen.getByRole('region', { name: 'Foco' })).getByRole('button', { name: /^Foco/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Ver comparación completa' }));
+    for (const group of ['Escribir', 'Foco', 'Hábitos', 'Comunidad', 'Exportar']) {
+      const region = screen.getByRole('region', { name: group });
+      expect(within(region).getByRole('button', { name: new RegExp(`^${group}`) })).toHaveAttribute('aria-expanded', 'true');
+    }
+    const goals = within(screen.getByRole('region', { name: 'Escribir' })).getByText('Objetivos diarios');
+    expect(goals).toBeVisible();
+
+    const collapse = screen.getByRole('button', { name: 'Ocultar comparación completa' });
+    expect(collapse).toHaveAttribute('aria-expanded', 'true');
+    fireEvent.click(collapse);
+    expect(goals).not.toBeVisible();
+    expect(screen.getByRole('button', { name: 'Ver comparación completa' })).toBeInTheDocument();
   });
 
   it('renders the conditions and links to the contractual terms', () => {

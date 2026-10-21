@@ -6,7 +6,7 @@ interface Step {
 
 const steps: readonly Step[] = [
   {
-    title: 'Escribe tu susurro',
+    title: 'Escribe tu whisper',
     description:
       'Recibe prompts según la hora del día y reflexiona con preguntas que te invitan a explorar tus pensamientos.',
     duration: '5-10 min',

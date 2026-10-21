@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { clearWhisperDrafts } from '@/lib/whisper-draft';
 import { signOut } from 'next-auth/react';
 import { CircleAlert } from 'lucide-react';
 import { logger } from '@/lib/logger';
@@ -71,6 +72,7 @@ function DeleteAccountSheet({ onClose }: { readonly onClose: () => void }): Reac
         ),
       });
       if (response.status === STATUS_NO_CONTENT) {
+        clearWhisperDrafts();
         await signOut({ callbackUrl: '/' });
         return;
       }

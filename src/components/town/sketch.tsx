@@ -90,7 +90,11 @@ export class Sketch {
   private readonly items: ReactElement[] = [];
   private next = 0;
 
-  constructor(private readonly hatchId: string) {}
+  /** `stroke`: grosor de los contornos por defecto (las piezas pequeñas usan uno más fino). */
+  constructor(
+    private readonly hatchId: string,
+    private readonly stroke: number = STROKE,
+  ) {}
 
   private key(): string {
     this.next += 1;
@@ -109,7 +113,7 @@ export class Sketch {
         points={pts}
         fill={toneFill(tone)}
         stroke="currentColor"
-        strokeWidth={options.width ?? STROKE}
+        strokeWidth={options.width ?? this.stroke}
         strokeOpacity={options.faint ? FAINT_OPACITY : 1}
         strokeLinejoin="round"
       />,
@@ -144,7 +148,7 @@ export class Sketch {
         d={d}
         fill={toneFill(tone)}
         stroke="currentColor"
-        strokeWidth={options.width ?? STROKE}
+        strokeWidth={options.width ?? this.stroke}
         strokeOpacity={options.faint ? FAINT_OPACITY : 1}
         strokeLinejoin="round"
         strokeLinecap="round"
@@ -166,7 +170,7 @@ export class Sketch {
         ry={ry}
         fill={toneFill(tone)}
         stroke={tone === 'shadow' ? 'none' : 'currentColor'}
-        strokeWidth={options.width ?? STROKE}
+        strokeWidth={options.width ?? this.stroke}
         strokeOpacity={options.faint ? FAINT_OPACITY : 1}
       />,
     );

@@ -14,8 +14,11 @@ describe('TownSettingsPanel', () => {
     expect(screen.getByText('Poner nombre a tu pueblo está en Pro.')).toBeDefined();
     expect(screen.getByText('Colocar los edificios a tu gusto está en Pro.')).toBeDefined();
     expect(screen.queryByLabelText('Nombre del pueblo')).toBeNull();
-    await userEvent.click(screen.getByRole('switch', { name: 'Visitas' }));
-    expect(onPatch).toHaveBeenCalledWith({ visitsEnabled: false });
+    const visits = screen.getByRole('switch', { name: 'Visitas' });
+    expect(visits.getAttribute('aria-checked')).toBe('false');
+    expect(screen.getByText('Tus amigos con follow mutuo podrán ver tu pueblo y dejarte una nota.')).toBeDefined();
+    await userEvent.click(visits);
+    expect(onPatch).toHaveBeenCalledWith({ visitsEnabled: true });
     await userEvent.selectOptions(screen.getByLabelText('Día de descanso'), '0');
     expect(onPatch).toHaveBeenCalledWith({ restWeekday: 0 });
   });

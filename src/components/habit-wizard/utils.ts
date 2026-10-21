@@ -1,5 +1,6 @@
 import { ALL_DAYS, WEEKDAYS, WEEKEND_DAYS, DAY_LABELS, DEFAULT_HABIT_COLOR } from './constants';
 import type { FormState, InitialHabitData } from './types';
+import { sortWeekdays } from '@/utils/date-helpers';
 
 export function getInitialForm(initialData?: InitialHabitData): FormState {
   if (!initialData) {
@@ -56,5 +57,5 @@ export function formatDaysLabel(days: readonly number[]): string {
   if (arraysEqual(days, [...ALL_DAYS])) return 'Todos los días';
   if (arraysEqual(days, [...WEEKDAYS])) return 'Lunes a Viernes';
   if (arraysEqual(days, [...WEEKEND_DAYS])) return 'Fines de semana';
-  return days.map(d => DAY_LABELS[d]).join(', ');
+  return sortWeekdays(days).map(d => DAY_LABELS[d]).join(', ');
 }

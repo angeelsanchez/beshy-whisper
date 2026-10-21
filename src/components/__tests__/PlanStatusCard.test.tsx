@@ -62,6 +62,37 @@ describe('PlanStatusCard', () => {
     expect(screen.queryByRole('button', { name: 'Gestionar suscripción' })).not.toBeInTheDocument();
   });
 
+  it('tells a not-yet-activated user they can still be a founder and links to the first whisper', async () => {
+    routeFetch({
+      '/api/user/plan': () =>
+        jsonResponse({ ...SUMMARY, planCode: 'free', status: 'none', hasStripeCustomer: false, founderOffer: { remaining: 7 } }),
+    });
+    render(<PlanStatusCard />);
+    const link = await screen.findByRole('link', { name: 'Escribir mi primer whisper' });
+    expect(link).toHaveAttribute('href', '/create');
+    expect(link.closest('p')).toHaveTextContent(
+      'Todavía puedes ser miembro fundador: publica tu primer whisper y tendrás Pro gratis de por vida (quedan 7 plazas).',
+    );
+    expect(screen.getByRole('link', { name: 'Ver planes' })).toBeInTheDocument();
+  });
+
+  it('shows no founder line when the offer does not apply', async () => {
+    routeFetch({ '/api/user/plan': () => jsonResponse({ ...SUMMARY, founderOffer: null }) });
+    render(<PlanStatusCard />);
+    expect(await screen.findByRole('heading', { name: 'Plus' })).toBeInTheDocument();
+    expect(screen.queryByText(/Todavía puedes ser miembro fundador/)).not.toBeInTheDocument();
+  });
+
+  it('does not send founders to the pricing page and words their status neutrally', async () => {
+    routeFetch({
+      '/api/user/plan': () =>
+        jsonResponse({ ...SUMMARY, planCode: 'pro', isFounder: true, hasStripeCustomer: false, founderOffer: null }),
+    });
+    render(<PlanStatusCard />);
+    expect(await screen.findByText('Miembro fundador: Pro de por vida')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Ver planes' })).not.toBeInTheDocument();
+  });
+
   it('degrades when the plan cannot load', async () => {
     routeFetch({ '/api/user/plan': () => jsonResponse({ error: 'x' }, 500) });
     render(<PlanStatusCard />);

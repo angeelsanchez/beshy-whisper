@@ -22,3 +22,6 @@ export const APP_VISIT_COUNT_KEY = 'appVisitCount';
 export const APP_VISIT_COUNTED_KEY = 'appVisitCounted';
 
 export const MAX_WHISPER_LENGTH = 300;
+
+/** Las semanas empiezan en lunes (es-ES). Índice de `Date.getDay()`: 0 = domingo, 1 = lunes. */
+export const WEEK_STARTS_ON = 1;

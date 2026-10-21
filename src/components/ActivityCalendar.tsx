@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useActivityData } from '@/hooks/useActivityData';
 import { getStreakGuidance } from '@/utils/streak-helpers';
+import { daysSinceWeekStart } from '@/utils/date-helpers';
 
 interface ActivityDay {
   date: string;
@@ -76,9 +77,9 @@ export default function ActivityCalendar({ userId, showStreakGuidance = false }:
     }
     
     // Start from the beginning of the week that contains the start date
+    // Keeps the time of day: the cells below are keyed with toISOString(), so local midnight would shift them a day.
     const startOfWeek = new Date(startDate);
-    const dayOfWeek = startOfWeek.getDay();
-    startOfWeek.setDate(startOfWeek.getDate() - dayOfWeek);
+    startOfWeek.setDate(startOfWeek.getDate() - daysSinceWeekStart(startOfWeek));
     
     const weeks: ActivityDay[][] = [];
     const monthLabels: { month: string; weekIndex: number }[] = [];

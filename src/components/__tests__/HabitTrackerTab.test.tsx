@@ -10,6 +10,11 @@ vi.mock('@/utils/habit-helpers', () => ({
   getWeekCompletionCount: vi.fn(() => 3),
 }));
 
+const limitState = vi.hoisted(() => ({ status: null as { active: number; max: number | null } | null }));
+vi.mock('@/hooks/useHabitLimit', () => ({
+  useHabitLimit: () => ({ status: limitState.status, loading: false, refresh: vi.fn() }),
+}));
+
 import HabitTrackerTab from '../HabitTrackerTab';
 import type { Habit } from '@/hooks/useHabits';
 
@@ -142,5 +147,49 @@ describe('HabitTrackerTab', () => {
     expect(container.innerHTML).not.toMatch(/#[0-9a-fA-F]{6}|rgb\(\s*\d/);
     expect(container.innerHTML).not.toContain('dashed');
     expect(container.querySelector('[style*="background"]')).toBeNull();
+  });
+
+  describe('plan quota on "Nuevo hábito"', () => {
+    beforeEach(() => {
+      limitState.status = null;
+    });
+
+    it('opens the wizard while there is room', async () => {
+      limitState.status = { active: 2, max: 3 };
+      const onAdd = vi.fn();
+      render(<HabitTrackerTab {...defaultProps} onAdd={onAdd} />);
+      await userEvent.setup().click(screen.getByRole('button', { name: 'Nuevo hábito' }));
+      expect(onAdd).toHaveBeenCalledTimes(1);
+      expect(screen.queryByRole('dialog')).toBeNull();
+    });
+
+    it('says the quota is full before the wizard, with the real number', async () => {
+      limitState.status = { active: 2, max: 3 };
+      const onAdd = vi.fn();
+      const user = userEvent.setup();
+      // The live list (3 habits) wins over a stale server count (2).
+      render(<HabitTrackerTab {...defaultProps} habits={[dailyHabit, weeklyHabit, { ...dailyHabit, id: 'h-3' }]} onAdd={onAdd} />);
+      await user.click(screen.getByRole('button', { name: 'Nuevo hábito' }));
+
+      expect(onAdd).not.toHaveBeenCalled();
+      expect(screen.getByRole('dialog', { name: 'Has llegado a 3 hábitos activos' })).toBeDefined();
+      expect(screen.getByText('Tu plan permite 3 hábitos activos. Archiva uno o mejora tu plan para crear otro.')).toBeDefined();
+
+      await user.click(screen.getByRole('button', { name: 'Ahora no' }));
+      expect(screen.queryByRole('dialog')).toBeNull();
+    });
+
+    it('lets the server decide when the quota could not be checked or is unlimited', async () => {
+      const onAdd = vi.fn();
+      const user = userEvent.setup();
+      const { unmount } = render(<HabitTrackerTab {...defaultProps} onAdd={onAdd} />);
+      await user.click(screen.getByRole('button', { name: 'Nuevo hábito' }));
+      unmount();
+
+      limitState.status = { active: 40, max: null };
+      render(<HabitTrackerTab {...defaultProps} onAdd={onAdd} />);
+      await user.click(screen.getByRole('button', { name: 'Nuevo hábito' }));
+      expect(onAdd).toHaveBeenCalledTimes(2);
+    });
   });
 });

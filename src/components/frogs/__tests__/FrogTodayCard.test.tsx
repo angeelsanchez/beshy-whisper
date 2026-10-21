@@ -79,4 +79,15 @@ describe('FrogTodayCard', () => {
     expect(await screen.findByRole('button', { name: 'Desmarcar primer paso' })).toBeDisabled();
     expect(screen.getByText('Sapo comido.')).toBeInTheDocument();
   });
+
+  it('offers the 2 minute timer only while the first step is pending', async () => {
+    api.overview.mockResolvedValue({ today: frog, tomorrow: null, features });
+    const { unmount } = render(<FrogTodayCard />);
+    expect(await screen.findByRole('button', { name: 'Empezar 2 min' })).toBeInTheDocument();
+    unmount();
+    api.overview.mockResolvedValue({ today: { ...frog, status: 'first_step' }, tomorrow: null, features });
+    render(<FrogTodayCard />);
+    await screen.findByRole('button', { name: 'Desmarcar primer paso' });
+    expect(screen.queryByRole('button', { name: 'Empezar 2 min' })).not.toBeInTheDocument();
+  });
 });

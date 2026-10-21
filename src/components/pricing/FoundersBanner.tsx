@@ -38,10 +38,11 @@ export default function FoundersBanner() {
   return (
     <div className="mx-auto mb-12 max-w-2xl border-y border-ink/10 py-5 text-center">
       <p className="font-semibold">
-        Fundadores: quedan <span className="tabular-nums">{remaining} de {status.cap}</span> plazas
+        Plazas de miembro fundador: quedan <span className="tabular-nums">{remaining} de {status.cap}</span>
       </p>
       <p className="mt-1 text-meta text-ink/70">
         Las primeras {status.cap} personas en activar su cuenta (publicar su primer whisper) consiguen Pro gratis de por vida.
+        Si pagas un plan antes de publicarlo, ya no podrás optar a una plaza.
       </p>
     </div>
   );

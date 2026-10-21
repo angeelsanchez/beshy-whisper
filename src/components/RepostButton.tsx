@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { CircleAlert, Repeat2 } from 'lucide-react';
 import { formatLikeCount } from '@/utils/format-utils';
 import { useAuthSession } from '@/hooks/useAuthSession';
+import { isTemporaryEntryId } from '@/utils/entry-ids';
 
 interface RepostButtonProps {
   readonly entryId: string;
@@ -27,7 +28,8 @@ export default function RepostButton({
   const [hasInitialized, setHasInitialized] = useState(false);
 
   useEffect(() => {
-    if (!isAuthenticated || !entryId || hasInitialized) return;
+    // An optimistic entry has no row yet: its status is fetched once the real id arrives.
+    if (!isAuthenticated || !entryId || hasInitialized || isTemporaryEntryId(entryId)) return;
 
     const fetchRepostStatus = async () => {
       try {
@@ -68,7 +70,7 @@ export default function RepostButton({
       return;
     }
 
-    if (entryId.startsWith('temp-')) {
+    if (isTemporaryEntryId(entryId)) {
       setError('Este post aún se está guardando, espera un momento');
       setTimeout(() => setError(null), 3000);
       return;

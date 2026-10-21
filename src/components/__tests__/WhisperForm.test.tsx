@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, waitFor, fireEvent, within, act } from '@testing-library/react';
 import { getPromptOfTheDay } from '@/data/writing-prompts';
 import { GUIDED_MODE_STORAGE_KEY } from '@/lib/guided-entry';
+import { WHISPER_DRAFT_MAX_AGE_MS, WHISPER_DRAFT_SAVE_DELAY_MS, whisperDraftKey } from '@/lib/whisper-draft';
 
 const mockUseSession = vi.hoisted(() => vi.fn());
 const mockUseRouter = vi.hoisted(() => vi.fn());
@@ -147,6 +148,8 @@ describe('WhisperForm', () => {
     vi.setSystemTime(DAY_TIMESTAMP);
     vi.clearAllMocks();
     setupDefaultMocks();
+    // The draft autosave flushes on unmount, which RTL runs after this file's afterEach.
+    window.localStorage.clear();
 
     Object.defineProperty(window, 'sessionStorage', {
       value: {
@@ -171,7 +174,7 @@ describe('WhisperForm', () => {
 
     it('renders the submit button', () => {
       render(<WhisperForm />);
-      expect(screen.getByRole('button', { name: /guardar susurro/i })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /guardar whisper/i })).toBeInTheDocument();
     });
 
     it('renders the textarea label', () => {
@@ -196,13 +199,13 @@ describe('WhisperForm', () => {
 
     it('renders the private checkbox for authenticated users', () => {
       render(<WhisperForm />);
-      expect(screen.getByRole('checkbox', { name: /susurro es solo para mí/i })).toBeInTheDocument();
+      expect(screen.getByRole('checkbox', { name: /whisper es solo para mí/i })).toBeInTheDocument();
     });
 
     it('does not render private checkbox for unauthenticated users', () => {
       mockUseSession.mockReturnValue({ data: null });
       render(<WhisperForm />);
-      expect(screen.queryByRole('checkbox', { name: /susurro es solo para mí/i })).not.toBeInTheDocument();
+      expect(screen.queryByRole('checkbox', { name: /whisper es solo para mí/i })).not.toBeInTheDocument();
     });
 
     it('shows daytime heading when it is 10am', () => {
@@ -258,19 +261,19 @@ describe('WhisperForm', () => {
 
     it('disables submit button when textarea is empty', () => {
       render(<WhisperForm />);
-      expect(screen.getByRole('button', { name: /guardar susurro/i })).toBeDisabled();
+      expect(screen.getByRole('button', { name: /guardar whisper/i })).toBeDisabled();
     });
 
     it('enables submit button when textarea has content', () => {
       render(<WhisperForm />);
       typeInTextarea(screen.getByRole('textbox'), 'Some text');
-      expect(screen.getByRole('button', { name: /guardar susurro/i })).not.toBeDisabled();
+      expect(screen.getByRole('button', { name: /guardar whisper/i })).not.toBeDisabled();
     });
 
     it('disables submit button when message exceeds 300 characters', () => {
       render(<WhisperForm />);
       typeInTextarea(screen.getByRole('textbox'), 'a'.repeat(301));
-      expect(screen.getByRole('button', { name: /guardar susurro/i })).toBeDisabled();
+      expect(screen.getByRole('button', { name: /guardar whisper/i })).toBeDisabled();
     });
   });
 
@@ -341,7 +344,7 @@ describe('WhisperForm', () => {
   describe('form validation on submit', () => {
     it('submit button is disabled when message is empty', () => {
       render(<WhisperForm />);
-      expect(screen.getByRole('button', { name: /guardar susurro/i })).toBeDisabled();
+      expect(screen.getByRole('button', { name: /guardar whisper/i })).toBeDisabled();
     });
 
     it('shows error when submitting empty message via form submit', () => {
@@ -367,7 +370,7 @@ describe('WhisperForm', () => {
   describe('private post toggle', () => {
     it('toggles private checkbox when clicked', () => {
       render(<WhisperForm />);
-      const checkbox = screen.getByRole('checkbox', { name: /susurro es solo para mí/i });
+      const checkbox = screen.getByRole('checkbox', { name: /whisper es solo para mí/i });
       expect(checkbox).not.toBeChecked();
       fireEvent.click(checkbox);
       expect(checkbox).toBeChecked();
@@ -416,18 +419,16 @@ describe('WhisperForm', () => {
       await waitFor(() => expect(screen.queryByTestId('peak-end-memory')).toBeNull());
     });
 
-    it('clears textarea after successful submission', async () => {
-      vi.useRealTimers();
-      setupDefaultMocks();
+    it('closes the slot after publishing: the calm done state replaces the form, with the confirmation', async () => {
+      useAsyncTimersAtDaytime();
 
       render(<WhisperForm />);
-      const textarea = screen.getByRole('textbox');
-      typeInTextarea(textarea, 'My whisper message');
+      typeInTextarea(screen.getByRole('textbox'), 'My whisper message');
       fireEvent.submit(document.querySelector('form')!);
 
-      await waitFor(() => {
-        expect(textarea).toHaveValue('');
-      }, { timeout: 5000 });
+      expect(await screen.findByText('Ya escribiste tu whisper de la mañana.', {}, { timeout: 5000 })).toBeInTheDocument();
+      expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+      expect(screen.getByRole('status')).toHaveTextContent('Guardado.');
     });
 
     it('calls addLocalPost before API call', async () => {
@@ -511,15 +512,24 @@ describe('WhisperForm', () => {
     it('blocks a second whisper in the same slot when the earlier one is private (read through the API, not the anon key)', async () => {
       vi.useRealTimers();
       setupDefaultMocks();
-      withOwnEntries({ ok: true, entries: [{ id: 'private-entry', fecha: new Date().toISOString(), franja: 'DIA' }] });
+      // Only the submit-time check (franja + limit=1) sees it: a whisper published elsewhere after the page opened.
+      const defaultImpl = mockFetch.getMockImplementation();
+      mockFetch.mockImplementation((url: string) => {
+        if (typeof url === 'string' && url.startsWith('/api/user/entries')) {
+          const lateEntry = /franja=(DIA|NOCHE)/.test(url) && url.includes('limit=1');
+          const entries = lateEntry ? [{ id: 'private-entry', fecha: new Date().toISOString(), franja: 'DIA' }] : [];
+          return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({ entries, windowStart: null }) });
+        }
+        return defaultImpl?.(url);
+      });
 
       render(<WhisperForm />);
       typeInTextarea(screen.getByRole('textbox'), 'My whisper');
       fireEvent.submit(document.querySelector('form')!);
 
       // Real timers: the slot (day/night) depends on the wall clock when the suite runs.
-      expect(await screen.findByText(/Ya has publicado un susurro (diurno|nocturno) hoy\./, {}, { timeout: 4000 })).toBeInTheDocument();
-      const ownEntriesCall = mockFetch.mock.calls.find(([url]) => String(url).startsWith('/api/user/entries'));
+      expect(await screen.findByText(/Ya has publicado tu whisper de (la mañana|la noche) hoy\./, {}, { timeout: 4000 })).toBeInTheDocument();
+      const ownEntriesCall = mockFetch.mock.calls.find(([url]) => /^\/api\/user\/entries.*franja=(DIA|NOCHE)/.test(String(url)));
       expect(String(ownEntriesCall?.[0])).toContain('fields=dates');
       expect(String(ownEntriesCall?.[0])).toMatch(/franja=(DIA|NOCHE)/);
       expect(String(ownEntriesCall?.[0])).toContain('limit=1');
@@ -539,6 +549,108 @@ describe('WhisperForm', () => {
       await waitFor(() => {
         expect(mockFetch.mock.calls.some(([url]) => url === '/api/posts/create')).toBe(true);
       }, { timeout: 5000 });
+    });
+  });
+
+  describe('slot already used when Crear opens', () => {
+    function withUsedSlots({ today = [], week = [], ok = true }: {
+      readonly today?: readonly { franja: string }[];
+      readonly week?: readonly { franja: string }[];
+      readonly ok?: boolean;
+    }): void {
+      const defaultImpl = mockFetch.getMockImplementation();
+      mockFetch.mockImplementation((url: string) => {
+        if (typeof url === 'string' && url.startsWith('/api/user/entries')) {
+          const entries = url.includes('franja=SEMANA') ? week : url.includes('franja=') ? [] : today;
+          return Promise.resolve({
+            ok,
+            status: ok ? 200 : 500,
+            json: () => Promise.resolve({ entries: entries.map((e, i) => ({ id: `e-${i}`, fecha: new Date().toISOString(), ...e })), windowStart: null }),
+          });
+        }
+        return defaultImpl?.(url);
+      });
+    }
+
+    it('shows the calm done state instead of a form the server would refuse', async () => {
+      useAsyncTimersAtDaytime();
+      withUsedSlots({ today: [{ franja: 'DIA' }] });
+
+      render(<WhisperForm />);
+
+      expect(await screen.findByText('Ya escribiste tu whisper de la mañana.')).toBeInTheDocument();
+      expect(screen.getByText('Vuelve por la noche (desde las 18:00).')).toBeInTheDocument();
+      expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Modo guiado' })).not.toBeInTheDocument();
+      expect(screen.getByRole('link', { name: 'Ir a Hoy' })).toHaveAttribute('href', '/habits');
+      const weekCall = mockFetch.mock.calls.find(([url]) => String(url).includes('franja=SEMANA'));
+      expect(String(weekCall?.[0])).toContain('limit=1');
+    });
+
+    it('offers the weekly reflection when it is still free this week', async () => {
+      useAsyncTimersAtDaytime();
+      withUsedSlots({ today: [{ franja: 'DIA' }] });
+
+      render(<WhisperForm />);
+      fireEvent.click(await screen.findByRole('button', { name: 'Reflexión semanal' }));
+
+      expect(screen.getByRole('heading', { name: 'Reflexión semanal' })).toBeInTheDocument();
+      expect(screen.getByRole('textbox')).toBeInTheDocument();
+    });
+
+    it('does not offer the weekly reflection once it is written, and closes that tab too', async () => {
+      useAsyncTimersAtDaytime();
+      withUsedSlots({ today: [{ franja: 'DIA' }], week: [{ franja: 'SEMANA' }] });
+
+      render(<WhisperForm />);
+      await screen.findByText('Ya escribiste tu whisper de la mañana.');
+      expect(screen.queryByRole('button', { name: 'Reflexión semanal' })).not.toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Semanal' }));
+      expect(screen.getByText('Ya escribiste tu reflexión semanal.')).toBeInTheDocument();
+      expect(screen.getByText('La próxima se abre el lunes.')).toBeInTheDocument();
+      expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+    });
+
+    it('tells the night writer when the morning slot opens', async () => {
+      vi.useRealTimers();
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(NIGHT_TIMESTAMP);
+      setupDefaultMocks();
+      withUsedSlots({ today: [{ franja: 'NOCHE' }] });
+
+      render(<WhisperForm />);
+
+      expect(await screen.findByText('Ya escribiste tu whisper de la noche.')).toBeInTheDocument();
+      expect(screen.getByText('Vuelve mañana por la mañana (desde las 6:00).')).toBeInTheDocument();
+    });
+
+    it('keeps the form read-only while checking, then lets the user write in a free slot', async () => {
+      useAsyncTimersAtDaytime();
+      withUsedSlots({ today: [{ franja: 'NOCHE' }] });
+
+      render(<WhisperForm />);
+      expect(screen.getByRole('textbox')).toHaveAttribute('readonly');
+
+      await waitFor(() => expect(screen.getByRole('textbox')).not.toHaveAttribute('readonly'));
+      expect(screen.queryByText(/Ya escribiste/)).not.toBeInTheDocument();
+    });
+
+    it('leaves the decision to the server when the check fails', async () => {
+      useAsyncTimersAtDaytime();
+      withUsedSlots({ ok: false });
+
+      render(<WhisperForm />);
+
+      await waitFor(() => expect(screen.getByRole('textbox')).not.toHaveAttribute('readonly'));
+      expect(screen.queryByText(/Ya escribiste/)).not.toBeInTheDocument();
+    });
+
+    it('does not check own slots for guests', () => {
+      mockUseSession.mockReturnValue({ data: null });
+      render(<WhisperForm />);
+      expect(mockFetch.mock.calls.some(([url]) => String(url).startsWith('/api/user/entries'))).toBe(false);
+      expect(screen.getByRole('textbox')).not.toHaveAttribute('readonly');
     });
   });
 
@@ -620,7 +732,7 @@ describe('WhisperForm', () => {
 
     it('has accessible label for submit button', () => {
       render(<WhisperForm />);
-      expect(screen.getByRole('button', { name: /guardar susurro/i })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /guardar whisper/i })).toBeInTheDocument();
     });
 
     it('error message has role="alert"', () => {
@@ -771,10 +883,10 @@ describe('WhisperForm', () => {
     it('enables submit only once some answer is filled and counts the composed text', () => {
       render(<WhisperForm />);
       fireEvent.click(screen.getByRole('button', { name: 'Modo guiado' }));
-      expect(screen.getByRole('button', { name: /guardar susurro/i })).toBeDisabled();
+      expect(screen.getByRole('button', { name: /guardar whisper/i })).toBeDisabled();
 
       fireEvent.change(screen.getByLabelText('Mi afirmación de hoy'), { target: { value: 'Puedo' } });
-      expect(screen.getByRole('button', { name: /guardar susurro/i })).not.toBeDisabled();
+      expect(screen.getByRole('button', { name: /guardar whisper/i })).not.toBeDisabled();
       expect(screen.getByText('28/300')).toBeInTheDocument();
     });
 
@@ -784,7 +896,7 @@ describe('WhisperForm', () => {
       fireEvent.change(screen.getByLabelText('Tres cosas por las que doy gracias 1'), {
         target: { value: 'a'.repeat(300) },
       });
-      expect(screen.getByRole('button', { name: /guardar susurro/i })).toBeDisabled();
+      expect(screen.getByRole('button', { name: /guardar whisper/i })).toBeDisabled();
     });
 
     it('posts the composed plain text through the normal create endpoint', async () => {
@@ -804,7 +916,7 @@ describe('WhisperForm', () => {
           ['franja', 'habitSnapshots', 'is_private', 'mensaje', 'mood', 'objectives'],
         );
       }, { timeout: 5000 });
-      await waitFor(() => expect(screen.getByLabelText('Mi afirmación de hoy')).toHaveValue(''));
+      expect(await screen.findByText('Ya escribiste tu whisper de la mañana.')).toBeInTheDocument();
     });
   });
 
@@ -935,6 +1047,120 @@ describe('WhisperForm', () => {
 
       expect(await screen.findByRole('status', {}, { timeout: 5000 })).toHaveTextContent(
         'Guardado. Los objetivos aparecerán en breve.',
+      );
+    });
+  });
+
+  describe('draft autosave', () => {
+    const DRAFT_DAY = '2026-02-21';
+    const USER_DIA_KEY = whisperDraftKey({ owner: 'user-123', franja: 'DIA', day: DRAFT_DAY });
+
+    function storeDraft(key: string, draft: { text: string; answers: Record<string, string[]> }, savedAt = DAY_TIMESTAMP) {
+      window.localStorage.setItem(key, JSON.stringify({ ...draft, savedAt }));
+    }
+
+    it('saves what is typed about half a second later', () => {
+      render(<WhisperForm />);
+      typeInTextarea(screen.getByRole('textbox'), 'Empiezo el día');
+      expect(window.localStorage.getItem(USER_DIA_KEY)).toBeNull();
+      act(() => {
+        vi.advanceTimersByTime(WHISPER_DRAFT_SAVE_DELAY_MS);
+      });
+      expect(JSON.parse(window.localStorage.getItem(USER_DIA_KEY)!)).toEqual(
+        expect.objectContaining({ text: 'Empiezo el día' }),
+      );
+    });
+
+    it('restores the draft with a quiet notice', () => {
+      storeDraft(USER_DIA_KEY, { text: 'Lo que escribí antes', answers: {} });
+      render(<WhisperForm />);
+      expect(screen.getByText('Borrador recuperado')).toBeInTheDocument();
+      expect(screen.getByRole('textbox')).toHaveValue('Lo que escribí antes');
+    });
+
+    it('discarding empties the form and forgets the draft', () => {
+      storeDraft(USER_DIA_KEY, { text: 'Lo que escribí antes', answers: {} });
+      render(<WhisperForm />);
+      fireEvent.click(screen.getByRole('button', { name: 'Descartar' }));
+      expect(screen.getByRole('textbox')).toHaveValue('');
+      expect(screen.queryByText('Borrador recuperado')).not.toBeInTheDocument();
+      act(() => {
+        vi.advanceTimersByTime(WHISPER_DRAFT_SAVE_DELAY_MS);
+      });
+      expect(window.localStorage.getItem(USER_DIA_KEY)).toBeNull();
+    });
+
+    it('restores guided answers', () => {
+      window.localStorage.setItem(GUIDED_MODE_STORAGE_KEY, 'on');
+      storeDraft(USER_DIA_KEY, { text: '', answers: { affirmation: ['Puedo con esto'] } });
+      render(<WhisperForm />);
+      expect(screen.getByText('Borrador recuperado')).toBeInTheDocument();
+      expect(screen.getByLabelText('Mi afirmación de hoy')).toHaveValue('Puedo con esto');
+    });
+
+    it('does not bring back drafts older than 48 hours', () => {
+      storeDraft(USER_DIA_KEY, { text: 'Viejo', answers: {} }, DAY_TIMESTAMP - WHISPER_DRAFT_MAX_AGE_MS - 1);
+      render(<WhisperForm />);
+      expect(screen.queryByText('Borrador recuperado')).not.toBeInTheDocument();
+      expect(screen.getByRole('textbox')).toHaveValue('');
+    });
+
+    it('keeps the night draft apart from the morning one', () => {
+      vi.setSystemTime(NIGHT_TIMESTAMP);
+      storeDraft(USER_DIA_KEY, { text: 'Mañana', answers: {} });
+      storeDraft(whisperDraftKey({ owner: 'user-123', franja: 'NOCHE', day: DRAFT_DAY }), { text: 'Noche', answers: {} }, NIGHT_TIMESTAMP);
+      render(<WhisperForm />);
+      screen.getByText('Borrador recuperado');
+      expect(screen.getByRole('textbox')).toHaveValue('Noche');
+      expect(window.localStorage.getItem(USER_DIA_KEY)).not.toBeNull();
+    });
+
+    it('stores guest drafts under the guest owner', () => {
+      mockUseSession.mockReturnValue({ data: null, status: 'unauthenticated' });
+      render(<WhisperForm />);
+      typeInTextarea(screen.getByRole('textbox'), 'Invitado');
+      act(() => {
+        vi.advanceTimersByTime(WHISPER_DRAFT_SAVE_DELAY_MS);
+      });
+      expect(window.localStorage.getItem(whisperDraftKey({ owner: 'guest', franja: 'DIA', day: DRAFT_DAY }))).not.toBeNull();
+    });
+
+    it('does not touch drafts while the session is loading', () => {
+      storeDraft(USER_DIA_KEY, { text: 'Antes', answers: {} });
+      mockUseSession.mockReturnValue({ data: null, status: 'loading' });
+      render(<WhisperForm />);
+      expect(screen.getByRole('textbox')).toHaveValue('');
+    });
+
+    it('clears the draft after publishing', async () => {
+      useAsyncTimersAtDaytime();
+      storeDraft(USER_DIA_KEY, { text: 'Lo publico ya', answers: {} });
+      render(<WhisperForm />);
+      await screen.findByText('Borrador recuperado');
+      fireEvent.submit(document.querySelector('form')!);
+
+      expect(await screen.findByRole('status', {}, { timeout: 5000 })).toHaveTextContent('Guardado.');
+      expect(screen.queryByText('Borrador recuperado')).not.toBeInTheDocument();
+      expect(window.localStorage.getItem(USER_DIA_KEY)).toBeNull();
+    });
+
+    it('keeps the draft when publishing fails', async () => {
+      useAsyncTimersAtDaytime();
+      const defaultImpl = mockFetch.getMockImplementation();
+      mockFetch.mockImplementation((url: string) => {
+        if (url === '/api/posts/create') {
+          return Promise.resolve({ ok: false, json: () => Promise.resolve({ error: 'Sin conexión' }) });
+        }
+        return defaultImpl?.(url);
+      });
+      storeDraft(USER_DIA_KEY, { text: 'No lo pierdas', answers: {} });
+      render(<WhisperForm />);
+      await screen.findByText('Borrador recuperado');
+      fireEvent.submit(document.querySelector('form')!);
+
+      expect(await screen.findByRole('alert', {}, { timeout: 5000 })).toHaveTextContent('Sin conexión');
+      expect(JSON.parse(window.localStorage.getItem(USER_DIA_KEY)!)).toEqual(
+        expect.objectContaining({ text: 'No lo pierdas' }),
       );
     });
   });

@@ -56,9 +56,9 @@ function GuestForm() {
 
       <div className="py-8">
         <p className="mb-6 text-center text-ink/70">
-          Puedes publicar un susurro sin crear una cuenta.
+          Puedes publicar un whisper sin crear una cuenta.
           <br />
-          <span className="text-meta text-ink/70">Límite: 1 susurro por sesión</span>
+          <span className="text-meta text-ink/70">Límite: 1 whisper por sesión</span>
         </p>
 
         {error && (

@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
   replace: vi.fn(),
 }));
 
+vi.mock('@/components/onboarding/OnboardingHint', () => ({ default: () => null }));
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), replace: mocks.replace }) }));
 vi.mock('@/hooks/useAuthSession', () => ({ useAuthSession: mocks.useAuthSession }));
 vi.mock('@/context/ThemeContext', () => ({ useTheme: () => ({ isDay: true }) }));

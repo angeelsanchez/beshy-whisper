@@ -169,6 +169,16 @@ describe('FrogWeeklyReview', () => {
     expect(screen.getByText('Borrador feo')).toBeInTheDocument();
   });
 
+  it('fetches the review again when the refresh key changes', async () => {
+    api.review.mockResolvedValueOnce({ isSunday: false, review: { ...review, named: 0 } });
+    const { rerender } = render(<FrogWeeklyReview allowed refreshKey={0} />);
+    expect(await screen.findByText('Esta semana aún no has nombrado ningún sapo.')).toBeInTheDocument();
+    api.review.mockResolvedValueOnce({ isSunday: false, review });
+    rerender(<FrogWeeklyReview allowed refreshKey={1} />);
+    expect(await screen.findByText(/2 de 3/)).toBeInTheDocument();
+    expect(api.review).toHaveBeenCalledTimes(2);
+  });
+
   it('shows an empty week mid-week and logs errors', async () => {
     api.review.mockResolvedValueOnce({ isSunday: false, review: { ...review, named: 0 } });
     const { unmount } = render(<FrogWeeklyReview allowed />);

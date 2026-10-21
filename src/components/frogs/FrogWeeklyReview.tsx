@@ -34,7 +34,13 @@ function ReviewBody({ review }: { readonly review: WeeklyReview }): React.ReactE
   );
 }
 
-export default function FrogWeeklyReview({ allowed }: { readonly allowed: boolean }): React.ReactElement {
+interface FrogWeeklyReviewProps {
+  readonly allowed: boolean;
+  /** Cambia cuando el sapo de hoy cambia, para volver a pedir la revisión. */
+  readonly refreshKey?: number;
+}
+
+export default function FrogWeeklyReview({ allowed, refreshKey = 0 }: FrogWeeklyReviewProps): React.ReactElement {
   const [data, setData] = useState<{ readonly review: WeeklyReview; readonly isSunday: boolean } | null>(null);
 
   useEffect(() => {
@@ -43,7 +49,7 @@ export default function FrogWeeklyReview({ allowed }: { readonly allowed: boolea
       .review()
       .then(setData)
       .catch((error: unknown) => logger.warn('Could not load frog review', { detail: errorMessage(error) }));
-  }, [allowed]);
+  }, [allowed, refreshKey]);
 
   return (
     <section aria-labelledby="frog-review-title" className={`${SHEET_CLASS} space-y-3`}>

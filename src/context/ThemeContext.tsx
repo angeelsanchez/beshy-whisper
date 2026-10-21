@@ -1,14 +1,24 @@
 'use client';
 
-import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useState, ReactNode } from 'react';
 import { logger } from '@/lib/logger';
-import { THEME_STORAGE_KEY, themeForHour } from '@/lib/theme';
+import {
+  applyThemeClass,
+  parseThemePreference,
+  resolveTheme,
+  THEME_CHANGED_KEY,
+  THEME_STORAGE_KEY,
+  type ThemeName,
+  type ThemePreference,
+} from '@/lib/theme';
 
-type Theme = 'day' | 'night' | 'auto';
+const AUTO_THEME_CHECK_MS = 60_000;
+
+type Theme = ThemePreference;
 
 interface ThemeContextType {
   theme: Theme;
-  actualTheme: 'day' | 'night';
+  actualTheme: ThemeName;
   isDay: boolean;
   setTheme: (theme: Theme) => void;
   colors: {
@@ -36,27 +46,21 @@ export function useTheme() {
   return context;
 }
 
-function getAutoTheme(): 'day' | 'night' {
-  return themeForHour(new Date().getHours());
-}
-
 function getStoredTheme(): Theme {
   if (typeof window === 'undefined') return 'auto';
   try {
-    const stored = localStorage.getItem(THEME_STORAGE_KEY);
-    if (stored && ['day', 'night', 'auto'].includes(stored)) {
-      return stored as Theme;
-    }
+    return parseThemePreference(localStorage.getItem(THEME_STORAGE_KEY));
   } catch (error) {
     logger.warn('Error reading theme from localStorage', { error: String(error) });
+    return 'auto';
   }
-  return 'auto';
 }
 
-function setStoredTheme(theme: Theme) {
+function setStoredTheme(theme: Theme): void {
   if (typeof window === 'undefined') return;
   try {
     localStorage.setItem(THEME_STORAGE_KEY, theme);
+    localStorage.setItem(THEME_CHANGED_KEY, Date.now().toString());
   } catch (error) {
     logger.warn('Error saving theme to localStorage', { error: String(error) });
   }
@@ -64,92 +68,40 @@ function setStoredTheme(theme: Theme) {
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [theme, setThemeState] = useState<Theme>('auto');
-  const [actualTheme, setActualTheme] = useState<'day' | 'night'>('day');
+  const [actualTheme, setActualTheme] = useState<ThemeName>('day');
   const [mounted, setMounted] = useState(false);
 
-  // Initialize theme on mount
-  useEffect(() => {
-    const storedTheme = getStoredTheme();
-    setThemeState(storedTheme);
-    
-    const resolvedTheme = storedTheme === 'auto' ? getAutoTheme() : storedTheme;
-    setActualTheme(resolvedTheme);
-    setMounted(true);
-
-    // Apply theme to document immediately
-    const htmlElement = document.documentElement;
-    htmlElement.className = htmlElement.className.replace(/\b(day-theme|night-theme)\b/g, '');
-    htmlElement.classList.add(`${resolvedTheme}-theme`);
+  const applyPreference = useCallback((preference: Theme): void => {
+    const resolved = resolveTheme(preference, new Date().getHours());
+    setThemeState(preference);
+    setActualTheme(resolved);
+    applyThemeClass(document.documentElement, resolved);
   }, []);
 
-  // Handle auto theme updates
+  useEffect(() => {
+    applyPreference(getStoredTheme());
+    setMounted(true);
+  }, [applyPreference]);
+
   useEffect(() => {
     if (!mounted || theme !== 'auto') return;
-
-    const updateAutoTheme = () => {
-      const newAutoTheme = getAutoTheme();
-      if (newAutoTheme !== actualTheme) {
-        setActualTheme(newAutoTheme);
-        
-        // Update document class
-        const htmlElement = document.documentElement;
-        htmlElement.className = htmlElement.className.replace(/\b(day-theme|night-theme)\b/g, '');
-        htmlElement.classList.add(`${newAutoTheme}-theme`);
-      }
-    };
-
-    // Check immediately
-    updateAutoTheme();
-
-    // Check every minute for auto theme
-    const interval = setInterval(updateAutoTheme, 60000);
+    const interval = setInterval(() => applyPreference('auto'), AUTO_THEME_CHECK_MS);
     return () => clearInterval(interval);
-  }, [theme, actualTheme, mounted]);
+  }, [theme, mounted, applyPreference]);
 
-  // Handle theme changes
-  const setTheme = (newTheme: Theme) => {
-    setThemeState(newTheme);
+  const setTheme = (newTheme: Theme): void => {
     setStoredTheme(newTheme);
-
-    const resolvedTheme = newTheme === 'auto' ? getAutoTheme() : newTheme;
-    setActualTheme(resolvedTheme);
-
-    // Update document class immediately
-    if (mounted) {
-      const htmlElement = document.documentElement;
-      htmlElement.className = htmlElement.className.replace(/\b(day-theme|night-theme)\b/g, '');
-      htmlElement.classList.add(`${resolvedTheme}-theme`);
-    }
-
-    // Broadcast theme change to other tabs
-    if (typeof window !== 'undefined') {
-      window.localStorage.setItem('beshy-theme-changed', Date.now().toString());
-    }
+    applyPreference(newTheme);
   };
 
-  // Listen for theme changes from other tabs
   useEffect(() => {
     if (!mounted) return;
-
-    const handleStorageChange = (e: StorageEvent) => {
-      if (e.key === 'beshy-theme-changed') {
-        const newStoredTheme = getStoredTheme();
-        if (newStoredTheme !== theme) {
-          setThemeState(newStoredTheme);
-          const resolvedTheme = newStoredTheme === 'auto' ? getAutoTheme() : newStoredTheme;
-          setActualTheme(resolvedTheme);
-          
-          // Update document class
-          const htmlElement = document.documentElement;
-          htmlElement.className = htmlElement.className.replace(/\b(day-theme|night-theme)\b/g, '');
-          htmlElement.classList.add(`${resolvedTheme}-theme`);
-        }
-      }
+    const handleStorageChange = (e: StorageEvent): void => {
+      if (e.key === THEME_CHANGED_KEY) applyPreference(getStoredTheme());
     };
-
     window.addEventListener('storage', handleStorageChange);
     return () => window.removeEventListener('storage', handleStorageChange);
-  }, [theme, mounted]);
+  }, [mounted, applyPreference]);
 
   // Generate colors based on actual theme
   const isDay = actualTheme === 'day';

@@ -15,13 +15,22 @@ const tableResponses = vi.hoisted(() => ({
   subscriptions: { maybeSingle: { data: null as unknown, error: null as unknown } },
   app_config: { maybeSingle: { data: null as unknown, error: null as unknown } },
   insert: { error: null as unknown },
+  product_events: { data: [] as unknown[], error: null as unknown },
 }));
 
 vi.mock('@/lib/logger', () => ({ logger: mockLogger }));
 
 vi.mock('@/lib/supabase-admin', () => ({
   supabaseAdmin: {
-    from: vi.fn((table: 'founders' | 'subscriptions' | 'app_config') => ({
+    from: vi.fn((table: 'founders' | 'subscriptions' | 'app_config' | 'product_events') => table === 'product_events'
+      ? (() => {
+          const chain: Record<string, unknown> = {};
+          chain.select = vi.fn(() => chain);
+          chain.eq = vi.fn(() => chain);
+          chain.limit = vi.fn().mockResolvedValue(tableResponses.product_events);
+          return chain;
+        })()
+      : ({
       select: vi.fn(() => ({
         eq: vi.fn(() => ({
           maybeSingle: vi.fn().mockResolvedValue(tableResponses[table].maybeSingle),
@@ -436,6 +445,23 @@ describe('activateUserIfNeeded', () => {
     expect(mockRpc).toHaveBeenCalledWith('grant_founder_if_available', { p_user_id: USER_ID });
     expect(mockLogger.info).toHaveBeenCalledWith('Founder slot granted', { userId: USER_ID, position: 3 });
     expect(mockTrack).toHaveBeenCalledWith(USER_ID, 'founder_granted', { position: 3 });
+  });
+
+  it('never grants a founder slot to someone who chose to pay anyway', async () => {
+    tableResponses.product_events = { data: [{ id: 'e1' }], error: null };
+    expect(await activateUserIfNeeded(USER_ID, 14)).toBe(true);
+    expect(mockRpc).not.toHaveBeenCalled();
+    expect(mockTrack).toHaveBeenCalledWith(USER_ID, 'trial_started', expect.any(Object));
+    tableResponses.product_events = { data: [], error: null };
+  });
+
+  it('still offers the founder slot if the acknowledgement lookup fails', async () => {
+    tableResponses.product_events = { data: null as unknown as unknown[], error: { message: 'down' } };
+    mockRpc.mockResolvedValueOnce({ data: [{ granted: true, position: 4 }], error: null });
+    expect(await activateUserIfNeeded(USER_ID, 14)).toBe(true);
+    expect(mockRpc).toHaveBeenCalled();
+    expect(mockLogger.warn).toHaveBeenCalledWith('Could not check founder offer acknowledgement', expect.any(Object));
+    tableResponses.product_events = { data: [], error: null };
   });
 
   it('starts a trial when no founder slot is available', async () => {

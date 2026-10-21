@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { CircleAlert, Heart } from 'lucide-react';
 import { formatLikeCount } from '@/utils/format-utils';
 import { useAuthSession } from '@/hooks/useAuthSession';
+import { isTemporaryEntryId } from '@/utils/entry-ids';
 import { logger } from '@/lib/logger';
 
 interface LikeButtonProps {
@@ -29,7 +30,8 @@ export default function LikeButton({
 
   // Fetch initial like status - solo una vez al montar el componente
   useEffect(() => {
-    if (!isAuthenticated || !entryId || hasInitialized) return;
+    // An optimistic entry has no row yet: its status is fetched once the real id arrives.
+    if (!isAuthenticated || !entryId || hasInitialized || isTemporaryEntryId(entryId)) return;
 
     const fetchLikeStatus = async () => {
       try {
@@ -73,7 +75,7 @@ export default function LikeButton({
     }
     
     // Si el ID comienza con 'temp-', es un post temporal y no se puede dar like aún
-    if (entryId.startsWith('temp-')) {
+    if (isTemporaryEntryId(entryId)) {
       setError('Este post aún se está guardando, espera un momento');
       
       // Limpiar el error después de 3 segundos

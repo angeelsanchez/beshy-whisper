@@ -92,4 +92,14 @@ describe('RepostButton', () => {
     rerender(<RepostButton entryId="550e8400-e29b-41d4-a716-446655440000" initialReposted={true} />);
     expect(screen.getByRole('button').getAttribute('aria-pressed')).toBe('true');
   });
+
+  it('does not ask the status of a temp- id, and does once the real id arrives', async () => {
+    const fetchMock = global.fetch as ReturnType<typeof vi.fn>;
+    const { rerender } = render(<RepostButton entryId="temp-123" />);
+    await Promise.resolve();
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    rerender(<RepostButton entryId="550e8400-e29b-41d4-a716-446655440000" />);
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledWith('/api/reposts/status?entryId=550e8400-e29b-41d4-a716-446655440000'));
+  });
 });

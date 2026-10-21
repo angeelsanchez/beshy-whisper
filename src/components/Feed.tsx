@@ -21,6 +21,8 @@ import { useActiveChallenge } from '@/hooks/useActiveChallenge';
 import { logger } from '@/lib/logger';
 import UserSafetyActions from '@/components/UserSafetyActions';
 import { useBlockedUsers } from '@/hooks/useBlockedUsers';
+import { isTemporaryEntryId } from '@/utils/entry-ids';
+import { isNetworkFailure } from '@/lib/connectivity';
 
 const SocialShareModal = dynamic(() => import('./SocialShareModal'), {
   ssr: false,
@@ -247,23 +249,31 @@ export default function Feed() {
 
     const checkDbConnection = async () => {
       try {
-        // Simple query to check connection
-        const { error } = await supabase.from('entries').select('count', { count: 'exact', head: true });
-        
+        // `id` is a column anon can read; the old `select('count')` was refused by RLS (42501) on every visit.
+        const { error } = await supabase
+          .from('entries')
+          .select('id', { count: 'exact', head: true })
+          .abortSignal(abortController.signal);
+
         if (abortController.signal.aborted) return;
-        
-        if (error) {
-          logger.error('Database connection error', { error: String(error) });
+
+        // Only an unreachable network is worth a Sentry event: a refused query still means the backend answered.
+        if (error && isNetworkFailure(error)) {
+          logger.error('Feed connectivity check failed', { detail: error.message });
           setDbStatus('error');
           return;
         }
-        
+
         setDbStatus('connected');
         clearTimeout(timeoutId);
       } catch (err) {
         if (abortController.signal.aborted) return;
-        logger.error('Failed to check database connection', { error: String(err) });
-        setDbStatus('error');
+        if (isNetworkFailure(err)) {
+          logger.error('Feed connectivity check failed', { detail: err instanceof Error ? err.message : String(err) });
+          setDbStatus('error');
+          return;
+        }
+        setDbStatus('connected');
       }
     };
     
@@ -569,7 +579,7 @@ export default function Feed() {
       ) : (
         <div className={`transition-opacity duration-200 ${dbStatus === 'connecting' ? 'opacity-60' : 'opacity-100'}`}>
           {visibleEntries
-            .filter(entry => !entry.id.startsWith('temp-'))
+            .filter(entry => !isTemporaryEntryId(entry.id))
             .map((entry) => {
               const isOwn = isAuthenticated && !entry.guest && currentUserId === entry.user_id;
               const showCount = isOwn || SHOW_PUBLIC_COUNTS;

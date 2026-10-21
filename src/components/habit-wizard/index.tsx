@@ -16,7 +16,8 @@ export type { HabitWizardData, FrequencyMode, HabitWizardProps, FormState, Initi
 export default function HabitWizard({ mode, initialData, onSubmit, onDelete, additionalContent }: HabitWizardProps): React.ReactElement {
   const router = useRouter();
 
-  const [step, setStep] = useState(mode === 'edit' ? 2 : 1);
+  // A create with initial data is a restored draft: skip the template step.
+  const [step, setStep] = useState(mode === 'edit' || initialData ? 2 : 1);
   const [form, setForm] = useState<FormState>(() => getInitialForm(initialData));
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);

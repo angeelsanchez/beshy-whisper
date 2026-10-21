@@ -12,6 +12,7 @@ import {
   TIMER_PRESETS,
 } from './constants';
 import { arraysEqual } from './utils';
+import { WEEKDAY_ORDER } from '@/utils/date-helpers';
 import type { FormState, FieldUpdater, FrequencyMode } from './types';
 
 function TrackingTypeToggle({
@@ -181,7 +182,7 @@ function DaySelector({
         Días
       </span>
       <div className="flex gap-1.5 mb-2">
-        {DAY_LABELS.map((label, dayIndex) => {
+        {WEEKDAY_ORDER.map((dayIndex) => {
           const isSelected = targetDays.includes(dayIndex);
           return (
             <ChoiceChip
@@ -190,7 +191,7 @@ function DaySelector({
               onClick={() => onToggle(dayIndex)}
               className="flex-1 py-2"
             >
-              {label}
+              {DAY_LABELS[dayIndex]}
             </ChoiceChip>
           );
         })}

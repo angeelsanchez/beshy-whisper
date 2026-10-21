@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo } from 'react';
+import { WEEKDAY_INITIALS, WEEKDAY_ORDER, daysSinceWeekStart } from '@/utils/date-helpers';
 
 interface HabitCalendarProps {
   completionsByDate: Record<string, number>;
@@ -12,8 +13,7 @@ function getDaysInMonth(year: number, month: number): number {
 }
 
 function getFirstDayOfWeek(year: number, month: number): number {
-  const day = new Date(year, month, 1).getDay();
-  return day === 0 ? 6 : day - 1;
+  return daysSinceWeekStart(new Date(year, month, 1));
 }
 
 export default function HabitCalendar({ completionsByDate, totalHabits }: HabitCalendarProps) {
@@ -55,7 +55,7 @@ export default function HabitCalendar({ completionsByDate, totalHabits }: HabitC
     return 'bg-ink/80';
   };
 
-  const weekDays = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
+  const weekDays = WEEKDAY_ORDER.map((dayIndex) => WEEKDAY_INITIALS[dayIndex]);
 
   return (
     <div>

@@ -44,7 +44,7 @@ vi.mock('@/components/ObjectivesList', () => ({ default: () => null }));
 vi.mock('@/components/OnThisDaySection', () => ({ default: () => null }));
 vi.mock('@/components/FollowButton', () => ({ default: () => null }));
 vi.mock('@/components/FollowCounts', () => ({ default: () => null }));
-vi.mock('@/components/StartDmButton', () => ({ default: () => null }));
+vi.mock('@/components/StartDmButton', () => ({ default: () => <button type="button">Enviar mensaje</button> }));
 vi.mock('@/components/FollowListModal', () => ({ default: () => null }));
 vi.mock('@/components/Avatar', () => ({ default: () => null }));
 vi.mock('@/components/StatsSection', () => ({ default: () => null }));
@@ -159,7 +159,7 @@ describe('Profile page · blocked users', () => {
     viewed.userId = ME;
     stubFetch({ blocked: [ME], blockedBy: [ME] });
     render(<Profile />);
-    await waitFor(() => expect(screen.queryByText('Cargando susurros...')).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.queryByText('Cargando whispers…')).not.toBeInTheDocument());
     expect(screen.queryByText('No puedes ver este perfil.')).not.toBeInTheDocument();
   });
 });
@@ -208,7 +208,7 @@ describe('Profile page · own entries (private included)', () => {
 
     expect(await screen.findByText('Mi susurro privado', undefined, { timeout: WAIT_MS })).toBeInTheDocument();
     expect(screen.getByText(/2 whispers/)).toBeInTheDocument();
-    expect(screen.queryByText('No has publicado susurros aún.')).not.toBeInTheDocument();
+    expect(screen.queryByText('Aún no has publicado whispers.')).not.toBeInTheDocument();
     expect(fetchMock.mock.calls.some(([url]) => String(url).startsWith('/api/user/entries?fields=list'))).toBe(true);
     expect(supabaseCalls.some(call => call.table === 'entries')).toBe(false);
   });
@@ -218,7 +218,7 @@ describe('Profile page · own entries (private included)', () => {
     stubOwnFetch(false);
     render(<Profile />);
 
-    expect(await screen.findByText(/Error al cargar los susurros/, undefined, { timeout: WAIT_MS })).toBeInTheDocument();
+    expect(await screen.findByText(/Error al cargar los whispers/, undefined, { timeout: WAIT_MS })).toBeInTheDocument();
   });
 
   it('keeps reading other users\' profiles with the anon key, public entries only', async () => {
@@ -233,5 +233,76 @@ describe('Profile page · own entries (private included)', () => {
     expect(supabaseCalls).toContainEqual({ table: 'entries', method: 'eq', args: ['is_private', false] });
     // The owner's own whispers (incl. private) never leak into someone else's profile.
     expect(screen.queryByText('Mi susurro privado')).not.toBeInTheDocument();
+  });
+});
+
+describe('Profile page · actions that depend on mutual follow', () => {
+  function stubRelation(relation: unknown, ok = true): ReturnType<typeof vi.fn> {
+    const fetchMock = vi.fn((url: string) => {
+      if (url === '/api/blocks') return Promise.resolve(jsonResponse({ blocked: [], blockedBy: [] }));
+      if (url.startsWith('/api/follows/relation')) return Promise.resolve(jsonResponse(relation, ok));
+      return Promise.resolve(jsonResponse({}));
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    return fetchMock;
+  }
+
+  async function renderOther(): Promise<void> {
+    render(<Profile />);
+    await waitFor(() => expect(screen.getByText(/Visitando/)).toBeInTheDocument(), { timeout: WAIT_MS });
+  }
+
+  beforeEach(() => {
+    resetBlockedUsersCache();
+    viewed.userId = OTHER;
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('without mutual follow: no DM button, no town link, and a calm explanation', async () => {
+    const fetchMock = stubRelation({ mutual: false, canMessage: false, canVisitTown: false });
+    await renderOther();
+
+    expect(await screen.findByText('Para escribiros, tenéis que seguiros mutuamente.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Enviar mensaje' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Su pueblo' })).not.toBeInTheDocument();
+    expect(fetchMock.mock.calls.some(([url]) => String(url) === `/api/follows/relation?targetUserId=${OTHER}`)).toBe(true);
+  });
+
+  it('mutual follow with visits open: DM and town link', async () => {
+    stubRelation({ mutual: true, canMessage: true, canVisitTown: true });
+    await renderOther();
+
+    expect(await screen.findByRole('link', { name: 'Su pueblo' })).toHaveAttribute('href', `/pueblo?visitar=${OTHER}`);
+    expect(screen.getByRole('button', { name: 'Enviar mensaje' })).toBeInTheDocument();
+    expect(screen.queryByText('Para escribiros, tenéis que seguiros mutuamente.')).not.toBeInTheDocument();
+  });
+
+  it('mutual follow with visits closed: DM yes, town link hidden', async () => {
+    stubRelation({ mutual: true, canMessage: true, canVisitTown: false });
+    await renderOther();
+
+    expect(await screen.findByRole('button', { name: 'Enviar mensaje' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Su pueblo' })).not.toBeInTheDocument();
+  });
+
+  it('if the relation cannot be checked, keeps the DM button (the server decides) and hides the town link', async () => {
+    stubRelation({ error: 'x' }, false);
+    await renderOther();
+
+    expect(await screen.findByRole('button', { name: 'Enviar mensaje' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Su pueblo' })).not.toBeInTheDocument();
+    expect(screen.queryByText('Para escribiros, tenéis que seguiros mutuamente.')).not.toBeInTheDocument();
+  });
+
+  it('the own profile links to Ayuda and never asks for a relation', async () => {
+    viewed.userId = ME;
+    const fetchMock = stubRelation({ mutual: true, canMessage: true, canVisitTown: true });
+    render(<Profile />);
+
+    expect(await screen.findByRole('link', { name: 'Ayuda' }, { timeout: WAIT_MS })).toHaveAttribute('href', '/ayuda');
+    expect(fetchMock.mock.calls.some(([url]) => String(url).startsWith('/api/follows/relation'))).toBe(false);
   });
 });

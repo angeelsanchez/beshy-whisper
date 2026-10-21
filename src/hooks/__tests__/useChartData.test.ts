@@ -56,6 +56,26 @@ describe('useChartData (own stats through the API)', () => {
     expect(result.current.windowStart).toBe(WINDOW);
   });
 
+  it('weeks run Monday to Sunday: last Sunday belongs to the previous week', async () => {
+    // NOW is Wednesday 21 Oct 2026: Monday 19 opens the current week, Sunday 18 closes the previous one.
+    mockFetchOwnEntries.mockResolvedValue({
+      entries: [
+        { id: 'mon', fecha: daysAgo(2), franja: 'DIA', mood: null, objectives: [] },
+        { id: 'sun', fecha: daysAgo(3), franja: 'DIA', mood: null, objectives: [] },
+      ],
+      windowStart: WINDOW,
+    });
+    const { result } = renderHook(() => usePostingFrequency('user-1'));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    expect(result.current.data[11]).toMatchObject({ count: 1 });
+    expect(result.current.data[11].week).toMatch(/^19 /);
+    expect(result.current.data[10]).toMatchObject({ count: 1 });
+    expect(result.current.data[10].week).toMatch(/^12 /);
+    const [request] = mockFetchOwnEntries.mock.calls[0] as [{ from: Date }];
+    expect(request.from.getDay()).toBe(1);
+  });
+
   it('distributes moods without a client-side start date (the server clips it)', async () => {
     const { MOOD_VALUES } = await import('@/types/mood');
     const valid = MOOD_VALUES[0];

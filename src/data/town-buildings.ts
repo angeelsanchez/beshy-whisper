@@ -244,3 +244,81 @@ export const HABIT_DETAILS: readonly HabitDetailDefinition[] = [
 
 /** Buzón de visitas: siempre está, junto al cruce. */
 export const MAILBOX_SPOT: GridPoint = { r: 4.15, c: 1.9 };
+
+// ---------------------------------------------------------------------------
+// Piezas (una por sesión, como un árbol de Forest)
+// ---------------------------------------------------------------------------
+
+export const PIECE_SIZES = ['XS', 'S', 'M', 'L', 'XL'] as const;
+export type PieceSize = (typeof PIECE_SIZES)[number];
+
+/** Minutos de la sesión desde los que la pieza tiene cada tamaño (XS < 15, S 15–24, M 25–49, L 50–89, XL 90+). */
+export const PIECE_SIZE_MIN_MINUTES: Readonly<Record<PieceSize, number>> = { XS: 0, S: 15, M: 25, L: 50, XL: 90 };
+
+/** Por debajo de un minuto la sesión no deja pieza (tampoco suma al edificio). */
+export const PIECE_MIN_MINUTES = 1;
+
+export const PIECE_PHASE_IDS = ['cimientos', 'muros', 'tejado', 'ventanas', 'detalles'] as const;
+export type PiecePhaseId = (typeof PIECE_PHASE_IDS)[number];
+
+export interface PiecePhaseDefinition {
+  readonly id: PiecePhaseId;
+  readonly name: string;
+  readonly fromMinutes: number;
+}
+
+/**
+ * Fases de obra mientras dura la sesión. Ventanas llegan con la talla S y los
+ * detalles con la M: a los 25 min la pieza mediana está terminada; si la
+ * sesión sigue (libre o más larga), la pieza crece a L y XL ya completa.
+ */
+export const PIECE_PHASES: readonly PiecePhaseDefinition[] = [
+  { id: 'cimientos', name: 'Cimientos', fromMinutes: 0 },
+  { id: 'muros', name: 'Muros', fromMinutes: 5 },
+  { id: 'tejado', name: 'Tejado', fromMinutes: 10 },
+  { id: 'ventanas', name: 'Ventanas y puerta', fromMinutes: PIECE_SIZE_MIN_MINUTES.S },
+  { id: 'detalles', name: 'Detalles', fromMinutes: PIECE_SIZE_MIN_MINUTES.M },
+];
+
+export type Gender = 'm' | 'f';
+
+export interface PieceTypeDefinition {
+  /** En minúscula, para componer frases («una casa de lectura mediana»). */
+  readonly name: string;
+  readonly article: 'un' | 'una';
+  readonly gender: Gender;
+}
+
+/** Un único tipo de pieza por barrio: siempre la misma silueta, de distinto tamaño. */
+export const PIECE_TYPES: Readonly<Record<DistrictBuildingId, PieceTypeDefinition>> = {
+  biblioteca: { name: 'casa de lectura', article: 'una', gender: 'f' },
+  escuela: { name: 'aula', article: 'un', gender: 'f' },
+  taller: { name: 'caseta de herramientas', article: 'una', gender: 'f' },
+  estudio_artista: { name: 'atelier', article: 'un', gender: 'm' },
+  plaza: { name: 'quiosco', article: 'un', gender: 'm' },
+};
+
+export const PIECE_SIZE_ADJECTIVES: Readonly<Record<PieceSize, Readonly<Record<Gender, string>>>> = {
+  XS: { m: 'diminuto', f: 'diminuta' },
+  S: { m: 'pequeño', f: 'pequeña' },
+  M: { m: 'mediano', f: 'mediana' },
+  L: { m: 'grande', f: 'grande' },
+  XL: { m: 'enorme', f: 'enorme' },
+};
+
+/** Piezas que se dibujan una a una por barrio; las anteriores se agrupan en una manzana. */
+export const PIECES_SHOWN_PER_DISTRICT = 24;
+
+/** Cada casilla libre del mapa se divide en N×N parcelas de pieza. */
+export const PIECE_SUBDIVISIONS = 3;
+
+/** Distancia mínima (en casillas) entre una parcela de pieza y un árbol, detalle o el buzón. */
+export const PIECE_DECOR_CLEARANCE = 0.3;
+
+/** Casas de la manzana según cuántas piezas antiguas guarda (desde N piezas, tantas casas). */
+export const MANZANA_TIERS: readonly { readonly fromPieces: number; readonly houses: number }[] = [
+  { fromPieces: 1, houses: 2 },
+  { fromPieces: 10, houses: 3 },
+  { fromPieces: 40, houses: 4 },
+  { fromPieces: 100, houses: 5 },
+];

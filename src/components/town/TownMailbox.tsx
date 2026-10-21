@@ -60,7 +60,7 @@ export default function TownMailbox({ onClose }: TownMailboxProps): ReactElement
                 <p className="font-reading text-reading text-ink">{note.body}</p>
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="text-meta text-ink/60">
-                    {note.author.alias} · {formatTownDate(note.date)}
+                    {note.author.name} · {formatTownDate(note.date)}
                   </p>
                   {confirming === note.id ? (
                     <span className="flex items-center gap-4">
@@ -76,7 +76,7 @@ export default function TownMailbox({ onClose }: TownMailboxProps): ReactElement
                     <button
                       type="button"
                       onClick={() => setConfirming(note.id)}
-                      aria-label={`Borrar nota de ${note.author.alias}`}
+                      aria-label={`Borrar nota de ${note.author.name}`}
                       className={SMALL_BUTTON}
                     >
                       Borrar

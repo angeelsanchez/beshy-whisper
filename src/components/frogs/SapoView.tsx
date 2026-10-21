@@ -58,7 +58,11 @@ export default function SapoView({ embedded = false }: SapoViewProps = {}): Reac
     void load();
   }, [load]);
 
-  const setToday = (today: Frog | null): void => setOverview((prev) => (prev ? { ...prev, today } : prev));
+  const [reviewVersion, setReviewVersion] = useState(0);
+  const setToday = (today: Frog | null): void => {
+    setOverview((prev) => (prev ? { ...prev, today } : prev));
+    setReviewVersion((version) => version + 1);
+  };
   const setTomorrow = (tomorrow: Frog): void => setOverview((prev) => (prev ? { ...prev, tomorrow } : prev));
 
   return (
@@ -94,7 +98,7 @@ export default function SapoView({ embedded = false }: SapoViewProps = {}): Reac
           <TomorrowFrog frog={overview.tomorrow} onCreated={setTomorrow} />
           <FrogReminderSettings allowed={overview.features.reminder} />
           <FrogShareSection />
-          <FrogWeeklyReview allowed={overview.features.review} />
+          <FrogWeeklyReview allowed={overview.features.review} refreshKey={reviewVersion} />
           <FrogHistory allowed={overview.features.history} />
         </>
       )}

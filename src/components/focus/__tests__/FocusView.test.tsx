@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, waitFor, act } from '@testing-library/react';
+import { render, screen, waitFor, act, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { FocusHistory, FocusSessionView } from '@/lib/focus-sessions';
 
@@ -65,6 +65,15 @@ afterEach(() => {
 });
 
 const ZERO = { lectura: 0, estudio: 0, trabajo: 0, creacion: 0, otro: 0 };
+
+type User = ReturnType<typeof userEvent.setup>;
+
+/** «Terminar» antes de tiempo pide confirmación: se confirma en la hoja. */
+async function finishNow(user: User): Promise<void> {
+  await user.click(await screen.findByRole('button', { name: 'Terminar' }));
+  const confirm = await screen.findByRole('dialog', { name: '¿Terminar ahora?' });
+  await user.click(within(confirm).getByRole('button', { name: 'Terminar' }));
+}
 
 describe('FocusView', () => {
   it('shows setup, timer habits only, and the 7-day history', async () => {
@@ -135,13 +144,21 @@ describe('FocusView', () => {
     const user = userEvent.setup();
     on('GET /api/focus/sessions', () => ({ status: 200, body: history({ open: session() }) }));
     on('GET /api/focus/sessions', () => ({ status: 200, body: history() }));
-    on('PATCH /api/focus/sessions/s1', () => ({ status: 200, body: { session: session({ status: 'abandoned' }), serverNow: new Date().toISOString() } }));
+    on('PATCH /api/focus/sessions/s1', () => ({
+      status: 200,
+      body: { session: session({ status: 'abandoned', endedAt: new Date().toISOString() }), serverNow: new Date().toISOString() },
+    }));
     render(<FocusView />);
     await user.click(await screen.findByRole('button', { name: 'Abandonar sesión' }));
     await user.click(screen.getByRole('button', { name: 'Seguir' }));
     await user.click(screen.getByRole('button', { name: 'Abandonar sesión' }));
+    expect(screen.getByText('¿Abandonar? No sumará; quedará en andamio.')).toBeDefined();
     await user.click(screen.getByRole('button', { name: 'Sí, abandonar' }));
     expect(await screen.findByRole('button', { name: 'Empezar a construir' })).toBeDefined();
+    const dialog = await screen.findByRole('dialog', { name: 'Obra en andamio' });
+    expect(dialog.textContent).toContain('Queda un andamio de 5 min; nada se pierde.');
+    expect(screen.getByRole('img', { name: 'Andamio de aula diminuta' })).toBeDefined();
+    await user.click(screen.getByRole('button', { name: 'Vale' }));
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
@@ -156,7 +173,7 @@ describe('FocusView', () => {
     on('POST /api/posts/create', () => ({ status: 200, body: {} }));
     render(<FocusView />);
 
-    await user.click(await screen.findByRole('button', { name: 'Terminar' }));
+    await finishNow(user);
     const dialog = await screen.findByRole('dialog', { name: 'Sesión terminada' });
     expect(dialog.textContent).toContain('Tu escuela ha crecido: +25 min');
     expect(bodyOf('POST /api/habits/log')[0]).toMatchObject({ habitId: HABIT, value: 25 });
@@ -174,17 +191,16 @@ describe('FocusView', () => {
 
   it('keeps the sheet open with the server message when the whisper cannot be published', async () => {
     const user = userEvent.setup();
-    const finished = session({ status: 'finished', validMinutes: 0 });
+    const finished = session({ status: 'finished', validMinutes: 3 });
     on('GET /api/focus/sessions', () => ({ status: 200, body: history({ open: session() }) }));
     on('GET /api/focus/sessions', () => ({ status: 200, body: history({ todayMinutes: 240 }) }));
     on('PATCH /api/focus/sessions/s1', () => ({ status: 200, body: { session: finished, serverNow: new Date().toISOString() } }));
     on('POST /api/posts/create', () => ({ status: 409, body: { error: 'Ya has publicado tu whisper de día hoy' } }));
     render(<FocusView />);
 
-    await user.click(await screen.findByRole('button', { name: 'Terminar' }));
+    await finishNow(user);
     const dialog = await screen.findByRole('dialog');
     await waitFor(() => expect(dialog.textContent).toContain('Has llegado al tope de hoy'));
-    expect(dialog.textContent).toContain('esta vez no suma');
     expect(bodyOf('POST /api/habits/log')).toEqual([]);
     await user.type(screen.getByRole('textbox'), 'Algo');
     await user.click(screen.getByRole('checkbox'));
@@ -200,7 +216,7 @@ describe('FocusView', () => {
     on('PATCH /api/focus/sessions/s1', () => ({ status: 200, body: { session: session({ status: 'finished', validMinutes: 3 }), serverNow: new Date().toISOString() } }));
     on('PATCH /api/focus/sessions/s1', () => ({ status: 500, body: { error: 'Error interno' } }));
     const view = render(<FocusView />);
-    await user.click(await screen.findByRole('button', { name: 'Terminar' }));
+    await finishNow(user);
     await user.type(await screen.findByRole('textbox'), 'x');
     await user.click(screen.getByRole('button', { name: 'Guardar' }));
     expect(await screen.findByText('Error interno')).toBeDefined();
@@ -301,6 +317,22 @@ describe('FocusView · qué construir', () => {
     expect(screen.getByText('Escuela · 25 min')).toBeDefined();
   });
 
+  it('draws this session’s piece while running, capped by what is left today, and hides it in paper mode', async () => {
+    on('GET /api/focus/sessions', () => ({ status: 200, body: history({ open: session(), todayMinutes: 238 }) }));
+    on('GET /api/town', () => ({ status: 200, body: { town: makeTown('pro') } }));
+    const view = render(<FocusView />);
+    expect(await screen.findByRole('img', { name: 'aula diminuta en obra: cimientos' })).toBeDefined();
+    expect(screen.getByText('Has llegado al tope de hoy: la pieza ya no crece más hoy.')).toBeDefined();
+    view.unmount();
+
+    routes = {};
+    on('GET /api/focus/sessions', () => ({ status: 200, body: history({ open: session() }) }));
+    on('GET /api/town', () => ({ status: 200, body: { town: makeTown('pro', {}, { paperMode: true }) } }));
+    render(<FocusView />);
+    expect(await screen.findByRole('timer')).toBeDefined();
+    expect(screen.queryByRole('img')).toBeNull();
+  });
+
   it('hides the progress line for a running session in a locked building', async () => {
     on('GET /api/focus/sessions', () => ({ status: 200, body: history({ open: session({ kind: 'lectura' }) }) }));
     on('GET /api/town', () => ({ status: 200, body: { town: makeTown('free', {}, { baseDistrict: 'estudio' }) } }));
@@ -316,7 +348,7 @@ describe('FocusView · qué construir', () => {
     on('GET /api/town', () => ({ status: 200, body: { town: makeTown('pro') } }));
     on('PATCH /api/focus/sessions/s1', () => ({ status: 200, body: { session: session({ status: 'finished', validMinutes: 25 }), serverNow: new Date().toISOString() } }));
     render(<FocusView />);
-    await user.click(await screen.findByRole('button', { name: 'Terminar' }));
+    await finishNow(user);
     await screen.findByRole('dialog', { name: 'Sesión terminada' });
     await waitFor(() => expect(fetchMock.mock.calls.filter(([url]) => url === '/api/town')).toHaveLength(2));
   });

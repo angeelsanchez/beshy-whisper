@@ -25,6 +25,14 @@ describe('FoundersBanner', () => {
     expect(mockFetch).toHaveBeenCalledWith('/api/billing/founders');
   });
 
+  it('uses gender-neutral wording and warns that paying first gives up the slot', async () => {
+    respond({ cap: 25, claimed: 7, enabled: true });
+    render(<FoundersBanner />);
+    expect(await screen.findByText(/Plazas de miembro fundador: quedan/)).toBeInTheDocument();
+    expect(screen.getByText(/Si pagas un plan antes de publicarlo, ya no podrás optar a una plaza/)).toBeInTheDocument();
+    expect(screen.queryByText(/Fundadores:/)).not.toBeInTheDocument();
+  });
+
   it('renders nothing while loading', () => {
     mockFetch.mockReturnValue(new Promise(() => undefined));
     const { container } = render(<FoundersBanner />);

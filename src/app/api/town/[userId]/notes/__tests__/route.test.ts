@@ -22,7 +22,7 @@ const post = (userId: string, body: unknown) => POST(jsonRequest(`/api/town/${us
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.getServerSession.mockResolvedValue(session);
-  mocks.checkVisitAccess.mockResolvedValue({ ok: true, ownerAlias: 'ana', settings: DEFAULT_TOWN_SETTINGS });
+  mocks.checkVisitAccess.mockResolvedValue({ ok: true, ownerName: 'Ana', settings: DEFAULT_TOWN_SETTINGS });
   mocks.createVisitNote.mockResolvedValue({ id: 'n1' });
 });
 

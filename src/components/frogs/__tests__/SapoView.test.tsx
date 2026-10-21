@@ -11,7 +11,9 @@ vi.mock('@/components/frogs/frog-api', async () => {
 vi.mock('@/lib/logger', () => ({ logger: { error: vi.fn(), warn: vi.fn(), info: vi.fn() } }));
 vi.mock('@/components/frogs/FrogReminderSettings', () => ({ default: () => <div>reminder-section</div> }));
 vi.mock('@/components/frogs/FrogShareSection', () => ({ default: () => <div>share-section</div> }));
-vi.mock('@/components/frogs/FrogWeeklyReview', () => ({ default: () => <div>review-section</div> }));
+vi.mock('@/components/frogs/FrogWeeklyReview', () => ({
+  default: ({ refreshKey }: { refreshKey?: number }) => <div data-refresh-key={refreshKey}>review-section</div>,
+}));
 vi.mock('@/components/frogs/FrogHistory', () => ({ default: () => <div>history-section</div> }));
 
 import SapoView from '../SapoView';
@@ -68,5 +70,16 @@ describe('SapoView', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Quitar sapo' }));
     await userEvent.click(screen.getByRole('button', { name: 'Quitar' }));
     expect(await screen.findByLabelText('¿Cuál es tu sapo hoy?')).toBeInTheDocument();
+  });
+
+  it('refreshes the weekly review after the frog changes', async () => {
+    api.overview.mockResolvedValue({ today: frog, tomorrow: null, features });
+    api.update.mockResolvedValue({ ...frog, status: 'done' });
+    render(<SapoView />);
+    const review = await screen.findByText('review-section');
+    expect(review).toHaveAttribute('data-refresh-key', '0');
+    await userEvent.click(screen.getByRole('button', { name: 'Me lo he comido' }));
+    expect(await screen.findByText('Sapo comido.')).toBeInTheDocument();
+    expect(screen.getByText('review-section')).toHaveAttribute('data-refresh-key', '1');
   });
 });

@@ -1,4 +1,4 @@
-import { NextAuthOptions } from "next-auth";
+import type { NextAuthOptions, User } from "next-auth";
 import GoogleProvider from "next-auth/providers/google";
 import CredentialsProvider from "next-auth/providers/credentials";
 import { supabaseAdmin } from "@/lib/supabase-admin";
@@ -32,6 +32,82 @@ async function generateBeshyId() {
   return `BSY${(maxNumber + 1).toString().padStart(3, '0')}`;
 }
 
+const AUTHORIZE_USER_COLUMNS =
+  'id, email, alias, name, bsy_id, role, profile_photo_url, bio, password_hash';
+const BCRYPT_COST = 12;
+
+interface CredentialsUserRow {
+  readonly id: string;
+  readonly email: string;
+  readonly alias: string;
+  readonly name: string | null;
+  readonly bsy_id: string | null;
+  readonly role: string | null;
+  readonly profile_photo_url: string | null;
+  readonly bio: string | null;
+  readonly password_hash: string | null;
+}
+
+function isBcryptHash(hash: string): boolean {
+  return hash.startsWith('$2b$') || hash.startsWith('$2a$');
+}
+
+/** Checks the password and transparently upgrades legacy SHA-256 hashes to bcrypt. */
+async function verifyPassword(user: CredentialsUserRow, password: string): Promise<boolean> {
+  const storedHash = user.password_hash;
+  if (!storedHash) return false;
+
+  if (isBcryptHash(storedHash)) {
+    return bcrypt.compare(password, storedHash);
+  }
+
+  const sha256Hash = crypto.createHash('sha256').update(password).digest('hex');
+  if (!safeCompare(storedHash, sha256Hash)) return false;
+
+  const newHash = await bcrypt.hash(password, BCRYPT_COST);
+  await supabaseAdmin.from('users').update({ password_hash: newHash }).eq('id', user.id);
+  return true;
+}
+
+/**
+ * Successful attempts are only an audit trail (lockout counts failures), so
+ * the login response does not wait for the insert.
+ */
+function recordSuccessfulLoginInBackground(ip: string, email: string): void {
+  recordLoginAttempt(ip, email, true).catch((err: unknown) => {
+    logger.error('Error recording successful login attempt', { detail: String(err) });
+  });
+}
+
+/** Same shape and fallbacks the signIn callback used to rebuild with a second query. */
+function toSessionUser(user: CredentialsUserRow): User {
+  return {
+    id: user.id,
+    email: user.email,
+    alias: user.alias,
+    name: user.name || `Usuario ${user.alias}`,
+    bsy_id: user.bsy_id || user.alias,
+    role: user.role || 'user',
+    profile_photo_url: user.profile_photo_url ?? null,
+    bio: user.bio ?? null,
+  };
+}
+
+const ACCOUNT_RECHECK_MS = 5 * 60 * 1000;
+
+export function isAccountCheckDue(checkedAt: number | undefined, now: number): boolean {
+  return checkedAt === undefined || now - checkedAt >= ACCOUNT_RECHECK_MS;
+}
+
+async function accountStatus(userId: string): Promise<'active' | 'deleted' | 'unknown'> {
+  const { data, error } = await supabaseAdmin.from('users').select('id').eq('id', userId).maybeSingle();
+  if (error) {
+    logger.warn('Could not verify account on session refresh', { detail: error.message });
+    return 'unknown';
+  }
+  return data ? 'active' : 'deleted';
+}
+
 export const authOptions: NextAuthOptions = {
   providers: [
     GoogleProvider({
@@ -61,7 +137,18 @@ export const authOptions: NextAuthOptions = {
 
         const ip = getClientIp(req?.headers ?? {});
 
-        const lockout = await checkLockout(ip, credentials.email);
+        // Lockout and user lookup are independent reads: running them together
+        // saves a Supabase round-trip per login. The password is only checked
+        // after the lockout verdict, so a locked account never reaches bcrypt.
+        const [lockout, { data: user }] = await Promise.all([
+          checkLockout(ip, credentials.email),
+          supabaseAdmin
+            .from('users')
+            .select(AUTHORIZE_USER_COLUMNS)
+            .eq('email', credentials.email)
+            .single<CredentialsUserRow>(),
+        ]);
+
         if (lockout.locked) {
           logger.warn('Login blocked by lockout', {
             ip,
@@ -71,62 +158,25 @@ export const authOptions: NextAuthOptions = {
           return null;
         }
 
-        const { data: user } = await supabaseAdmin
-          .from('users')
-          .select('*')
-          .eq('email', credentials.email)
-          .single();
-
-        if (!user || !user.password_hash) {
+        if (!user?.password_hash || !(await verifyPassword(user, credentials.password))) {
           await recordLoginAttempt(ip, credentials.email, false);
           return null;
         }
 
-        const isBcryptHash = user.password_hash.startsWith('$2b$') || user.password_hash.startsWith('$2a$');
+        recordSuccessfulLoginInBackground(ip, credentials.email);
 
-        if (isBcryptHash) {
-          const isValid = await bcrypt.compare(credentials.password, user.password_hash);
-          if (!isValid) {
-            await recordLoginAttempt(ip, credentials.email, false);
-            return null;
-          }
-        } else {
-          const sha256Hash = crypto
-            .createHash('sha256')
-            .update(credentials.password)
-            .digest('hex');
-
-          if (!safeCompare(user.password_hash, sha256Hash)) {
-            await recordLoginAttempt(ip, credentials.email, false);
-            return null;
-          }
-
-          const newHash = await bcrypt.hash(credentials.password, 12);
-          await supabaseAdmin
-            .from('users')
-            .update({ password_hash: newHash })
-            .eq('id', user.id);
-        }
-
-        await recordLoginAttempt(ip, credentials.email, true);
-
-        return {
-          id: user.id,
-          email: user.email,
-          alias: user.alias,
-          name: user.name,
-          bsy_id: user.bsy_id,
-          role: user.role || 'user',
-          profile_photo_url: user.profile_photo_url ?? null,
-          bio: user.bio ?? null,
-        };
+        return toSessionUser(user);
       }
     })
   ],
   callbacks: {
     async signIn({ user, account, profile }) {
       if (!user.email) return false;
-      
+
+      // authorize() already loaded and verified this user; re-querying here only
+      // added a Supabase round-trip to every password login.
+      if (account?.provider === 'credentials') return Boolean(user.id);
+
       // Store the provider information
       const provider = account?.provider || 'credentials';
       const providerId = account?.providerAccountId || null;
@@ -202,6 +252,11 @@ export const authOptions: NextAuthOptions = {
       return true;
     },
     async session({ session, token }) {
+      if (token.revoked) {
+        // A deleted account keeps a signed cookie until it expires; expose no user so every
+        // route answers 401 and the client treats it as signed out.
+        return { ...session, user: undefined } as unknown as typeof session;
+      }
       if (session.user && token.sub) {
         session.user.id = token.sub;
         session.user.alias = token.alias as string;
@@ -246,6 +301,13 @@ export const authOptions: NextAuthOptions = {
           token.plan = entitlements.planCode;
           token.isFounder = entitlements.isFounder;
         }
+      }
+      if (user) {
+        token.accountCheckedAt = Date.now();
+      } else if (token.sub && !token.revoked && isAccountCheckDue(token.accountCheckedAt, Date.now())) {
+        const status = await accountStatus(token.sub);
+        if (status === 'deleted') token.revoked = true;
+        if (status !== 'unknown') token.accountCheckedAt = Date.now();
       }
       return token;
     }

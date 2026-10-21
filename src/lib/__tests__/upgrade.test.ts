@@ -74,7 +74,7 @@ describe('describePlanStatus', () => {
   const DATE = '2026-11-03T12:00:00Z';
 
   it('describes founders', () => {
-    expect(describePlanStatus({ ...base, planCode: 'pro', isFounder: true })).toBe('Fundador: Pro de por vida');
+    expect(describePlanStatus({ ...base, planCode: 'pro', isFounder: true })).toBe('Miembro fundador: Pro de por vida');
   });
 
   it('describes the free plan', () => {

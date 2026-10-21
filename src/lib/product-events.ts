@@ -30,7 +30,8 @@ export type ProductEventName =
   | 'frog_created'
   | 'frog_first_step'
   | 'frog_eaten'
-  | 'data_exported';
+  | 'data_exported'
+  | 'onboarding_choice';
 
 /**
  * Registra un evento de producto en `product_events` (tabla creada en la

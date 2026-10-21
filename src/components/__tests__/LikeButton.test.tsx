@@ -377,4 +377,19 @@ describe('LikeButton', () => {
       expect(screen.getByRole('button')).toBeInTheDocument();
     });
   });
+
+  describe('optimistic entries', () => {
+    it('does not ask the status of a temp- id, and does once the real id arrives', async () => {
+      mockUseAuthSession.mockReturnValue({ isAuthenticated: true });
+      const { rerender } = render(<LikeButton entryId="temp-123" />);
+      await act(async () => {
+        await Promise.resolve();
+      });
+      expect(mockFetch).not.toHaveBeenCalled();
+      expect(mockLoggerError).not.toHaveBeenCalled();
+
+      rerender(<LikeButton entryId="550e8400-e29b-41d4-a716-446655440000" />);
+      await waitFor(() => expect(mockFetch).toHaveBeenCalledWith('/api/likes/status?entryId=550e8400-e29b-41d4-a716-446655440000'));
+    });
+  });
 });

@@ -25,22 +25,22 @@ const FAQ_DATA: readonly FAQItem[] = [
   {
     question: '¿Puedo usar Beshy Whisper sin crear cuenta?',
     answer:
-      'Sí. Ofrecemos un modo invitado que te permite probar la aplicación sin registro. Podrás crear un susurro y ver cómo funciona.',
+      'Sí. Ofrecemos un modo invitado que te permite probar la aplicación sin registro. Podrás crear un whisper y ver cómo funciona.',
   },
   {
-    question: '¿Cuántos susurros puedo crear por día?',
+    question: '¿Cuántos whispers puedo crear por día?',
     answer:
-      'Puedes crear un susurro diurno (entre 6:00 AM y 6:00 PM) y un susurro nocturno (entre 6:00 PM y 6:00 AM). Esto te ayuda a mantener un ritmo saludable de reflexión.',
+      'Puedes crear un whisper de mañana (entre 6:00 AM y 6:00 PM) y un whisper de noche (entre 6:00 PM y 6:00 AM). Esto te ayuda a mantener un ritmo saludable de reflexión.',
   },
   {
-    question: '¿Puedo exportar mis susurros?',
+    question: '¿Puedo exportar mis whispers?',
     answer:
-      'Sí. Puedes exportar tus susurros como imágenes personalizables para compartir en redes sociales o guardar en tu dispositivo.',
+      'Sí. Puedes exportar tus whispers como imágenes personalizables para compartir en redes sociales o guardar en tu dispositivo.',
   },
   {
     question: '¿Es seguro compartir mis pensamientos?',
     answer:
-      'Tu privacidad es nuestra prioridad. Puedes elegir qué susurros hacer públicos y cuáles mantener privados.',
+      'Tu privacidad es nuestra prioridad. Puedes elegir qué whispers hacer públicos y cuáles mantener privados.',
   },
   {
     question: '¿Cómo funciona la comunidad?',
@@ -61,7 +61,7 @@ export default function StructuredData() {
     name: 'Beshy Whisper',
     url: BASE_URL,
     description:
-      'Aplicación de journaling diario anónimo para bienestar y reflexión personal. Escribe susurros, conecta con la comunidad y trackea hábitos.',
+      'Aplicación de journaling diario anónimo para bienestar y reflexión personal. Escribe whispers, conecta con la comunidad y trackea hábitos.',
     applicationCategory: 'LifestyleApplication',
     operatingSystem: 'Web',
     offers: PLANS.map((plan) => ({

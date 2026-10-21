@@ -149,6 +149,7 @@ describe('middleware', () => {
   it.each([
     ['/api/user/export', 2],
     ['/api/reports', 10],
+    ['/api/support', 5],
     ['/api/focus/sessions', 30],
     ['/api/frogs', 60],
     ['/api/town', 60],

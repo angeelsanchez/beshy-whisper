@@ -55,7 +55,7 @@ const CONDITIONS: readonly Condition[] = [
   },
   {
     title: 'Contacto',
-    body: 'Desde tu perfil → Notificaciones → Contacto.',
+    body: 'Escríbenos desde Ayuda (/ayuda).',
   },
 ];
 

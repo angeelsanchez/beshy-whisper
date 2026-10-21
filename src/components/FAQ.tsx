@@ -24,19 +24,19 @@ export default function FAQ() {
     },
     {
       question: "¿Puedo usar BESHY sin crear cuenta?",
-      answer: "Sí. Ofrecemos un modo invitado que te permite probar la aplicación sin registro. Podrás crear un susurro y ver cómo funciona, aunque algunas funciones como guardar historial o recibir notificaciones requieren una cuenta."
+      answer: "Sí. Ofrecemos un modo invitado que te permite probar la aplicación sin registro. Podrás crear un whisper y ver cómo funciona, aunque algunas funciones como guardar historial o recibir notificaciones requieren una cuenta."
     },
     {
-      question: "¿Cuántos susurros puedo crear por día?",
-      answer: "Puedes crear un susurro diurno (entre 6:00 AM y 6:00 PM) y un susurro nocturno (entre 6:00 PM y 6:00 AM). Esto te ayuda a mantener un ritmo saludable de reflexión."
+      question: "¿Cuántos whispers puedo crear por día?",
+      answer: "Puedes crear un whisper de mañana (entre 6:00 AM y 6:00 PM) y un whisper de noche (entre 6:00 PM y 6:00 AM). Esto te ayuda a mantener un ritmo saludable de reflexión."
     },
     {
-      question: "¿Puedo exportar mis susurros?",
-      answer: "Sí. Puedes exportar tus susurros como imágenes personalizables para compartir en redes sociales o guardar en tu dispositivo. También puedes mantener algunos pensamientos privados si lo prefieres."
+      question: "¿Puedo exportar mis whispers?",
+      answer: "Sí. Puedes exportar tus whispers como imágenes personalizables para compartir en redes sociales o guardar en tu dispositivo. También puedes mantener algunos pensamientos privados si lo prefieres."
     },
     {
       question: "¿Es seguro compartir mis pensamientos?",
-      answer: "Tu privacidad es nuestra prioridad. Puedes elegir qué susurros hacer públicos y cuáles mantener privados. Solo los usuarios registrados pueden interactuar con tus publicaciones públicas."
+      answer: "Tu privacidad es nuestra prioridad. Puedes elegir qué whispers hacer públicos y cuáles mantener privados. Solo los usuarios registrados pueden interactuar con tus publicaciones públicas."
     },
     {
       question: "¿Cómo funciona la comunidad?",

@@ -41,6 +41,12 @@ describe('FeedPage header', () => {
     expect(screen.getByRole('link', { name: 'Mensajes, 1 mensaje sin leer' })).toBeInTheDocument();
   });
 
+  it('sits its fixed header below the focus status bar when one is shown', () => {
+    mocks.useAuthSession.mockReturnValue({ session: { user: { id: 'u1' } }, status: 'authenticated' });
+    render(<FeedPage />);
+    expect(screen.getByRole('banner').className).toContain('top-[var(--focus-bar-h,0px)]');
+  });
+
   it('hides the envelope and shows login without a session', () => {
     mocks.useAuthSession.mockReturnValue({ session: null, status: 'unauthenticated' });
     render(<FeedPage />);

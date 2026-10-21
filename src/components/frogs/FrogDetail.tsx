@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { FrogBarrier } from '@/data/frog-templates';
 import { FIRST_STEP_MINUTES, type Frog, type FrogAction, type FrogFeatures } from '@/lib/frogs';
 import HabitCheck from '@/components/HabitCheck';
@@ -8,6 +8,8 @@ import BarrierPicker from '@/components/frogs/BarrierPicker';
 import FirstStepNote from '@/components/frogs/FirstStepNote';
 import FrogStepTree from '@/components/frogs/FrogStepTree';
 import FrogFeelingForm from '@/components/frogs/FrogFeelingForm';
+import FirstStepTimer from '@/components/frogs/FirstStepTimer';
+import { revealAndFocus } from '@/utils/scroll-helpers';
 import { errorMessage, frogApi, type UpdateFrogPayload } from '@/components/frogs/frog-api';
 import { META_CLASS, PRIMARY_BUTTON_CLASS, SECONDARY_BUTTON_CLASS, SHEET_CLASS } from '@/components/frogs/frog-styles';
 
@@ -22,6 +24,13 @@ export default function FrogDetail({ frog, features, onChange, onDeleted }: Frog
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const eatenRef = useRef<HTMLParagraphElement>(null);
+  const previousStatus = useRef(frog.status);
+
+  useEffect(() => {
+    if (previousStatus.current !== 'done' && frog.status === 'done') revealAndFocus(eatenRef.current);
+    previousStatus.current = frog.status;
+  }, [frog.status]);
 
   const update = async (payload: UpdateFrogPayload): Promise<void> => {
     setBusy(true);
@@ -48,8 +57,15 @@ export default function FrogDetail({ frog, features, onChange, onDeleted }: Frog
     }
   };
 
+  const isDone = frog.status === 'done';
+
   return (
     <article className={`${SHEET_CLASS} space-y-5`}>
+      {isDone && (
+        <p ref={eatenRef} tabIndex={-1} className="text-sm font-medium focus:outline-none">
+          Sapo comido.
+        </p>
+      )}
       <p className="font-reading text-reading">{frog.title}</p>
 
       <div className="space-y-1">
@@ -65,17 +81,28 @@ export default function FrogDetail({ frog, features, onChange, onDeleted }: Frog
             {frog.firstStep} <span className={META_CLASS}>· {FIRST_STEP_MINUTES} min</span>
           </p>
         </div>
-        <FirstStepNote status={frog.status} />
+        {!isDone && <FirstStepNote status={frog.status} />}
+        {frog.status === 'pending' && <FirstStepTimer disabled={busy} onStepDone={() => void act('first_step_done')} />}
       </div>
 
-      <BarrierPicker value={frog.barrier} onChange={(barrier: FrogBarrier | null) => void update({ barrier })} disabled={busy} />
+      {isDone ? (
+        frog.steps.length > 0 && (
+          <details className="space-y-2">
+            <summary className="min-h-[44px] cursor-pointer text-meta text-ink/70">Ver pasos</summary>
+            <FrogStepTree frog={frog} canBranch={features.branching} canUseTemplates={features.templates} onChange={onChange} />
+          </details>
+        )
+      ) : (
+        <>
+          <BarrierPicker value={frog.barrier} onChange={(barrier: FrogBarrier | null) => void update({ barrier })} disabled={busy} />
+          <section aria-label="Pasos" className="space-y-2">
+            <h3 className="text-sm font-medium">Trocéalo</h3>
+            <FrogStepTree frog={frog} canBranch={features.branching} canUseTemplates={features.templates} onChange={onChange} />
+          </section>
+        </>
+      )}
 
-      <section aria-label="Pasos" className="space-y-2">
-        <h3 className="text-sm font-medium">Trocéalo</h3>
-        <FrogStepTree frog={frog} canBranch={features.branching} canUseTemplates={features.templates} onChange={onChange} />
-      </section>
-
-      {frog.status === 'done' ? (
+      {isDone ? (
         <div className="space-y-3 border-t border-ink/10 pt-4">
           <FrogFeelingForm frog={frog} onChange={onChange} />
           <button type="button" onClick={() => void act('reopen')} disabled={busy} className={SECONDARY_BUTTON_CLASS}>

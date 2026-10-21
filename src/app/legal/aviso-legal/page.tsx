@@ -22,7 +22,7 @@ export default function AvisoLegalPage() {
         <li>Titular: Carlos Sánchez López</li>
         <li>NIF: [PENDIENTE — completar con el gestor]</li>
         <li>Domicilio: [PENDIENTE]</li>
-        <li>Email de contacto: [PENDIENTE]</li>
+        <li>Contacto: <a href="/ayuda" className="underline">formulario de Ayuda y contacto</a></li>
         <li>Actividad: prestación de un servicio de journaling y bienestar digital (BESHY Whisper)</li>
       </ul>
 

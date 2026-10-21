@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { deleteOwnNote, fetchGrowth, fetchPlaques, fetchTown, formatTownDate, patchTownSettings } from '@/components/town/town-api';
+import { deleteOwnNote, fetchGrowth, fetchPieces, fetchPlaques, fetchTown, fetchVisitPieces, formatTownDate, patchTownSettings } from '@/components/town/town-api';
 import { createFetchRouter } from './fetch-router';
 
 let router: ReturnType<typeof createFetchRouter>;
@@ -30,6 +30,13 @@ describe('town-api', () => {
     expect(await fetchPlaques('lectura')).toMatchObject({ ok: false, status: 502, error: 'No se pudo completar' });
     router.fetchMock.mockRejectedValueOnce(new Error('offline'));
     expect(await fetchGrowth('s')).toMatchObject({ ok: false, status: 0, error: 'Sin conexión' });
+  });
+
+  it('asks for own and visited pieces', async () => {
+    router.on('GET /api/town/pieces', () => ({ status: 200, body: { districts: [] } }));
+    router.on('GET /api/town/u%2F1/pieces', () => ({ status: 403, body: { error: 'No' } }));
+    expect(await fetchPieces()).toMatchObject({ ok: true, data: { districts: [] } });
+    expect(await fetchVisitPieces('u/1')).toMatchObject({ ok: false, error: 'No' });
   });
 
   it('formats dates and ISO timestamps in Spanish', () => {

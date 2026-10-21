@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import { signIn } from 'next-auth/react';
 import { GoogleReCaptchaProvider, useGoogleReCaptcha } from 'react-google-recaptcha-v3';
 import { CircleAlert, Check, Eye, EyeOff } from 'lucide-react';
@@ -15,6 +16,11 @@ const AUTH_ERROR_MESSAGES: Record<string, string> = {
   OAuthCallback: 'Error al iniciar sesión con Google',
   OAuthAccountNotLinked: 'Esta cuenta ya existe con otro método de inicio de sesión',
 };
+
+const POST_LOGIN_FALLBACK_PATH = '/feed';
+const MAX_NAME_LENGTH = 50;
+const MS_PER_SECOND = 1000;
+const SECONDS_PER_MINUTE = 60;
 
 const FIELD_CLASS =
   'w-full rounded-lg border border-ink/10 bg-field px-4 py-3 text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/40';
@@ -41,6 +47,11 @@ function PasswordToggle({ visible, onToggle }: PasswordToggleProps) {
   );
 }
 
+function submitLabel(isRegistering: boolean, busy: boolean): string {
+  if (isRegistering) return busy ? 'Registrando…' : 'Registrar';
+  return busy ? 'Entrando…' : 'Entrar';
+}
+
 function LoginForm() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -52,21 +63,24 @@ function LoginForm() {
   const [cooldownEnd, setCooldownEnd] = useState<number | null>(null);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [signingIn, setSigningIn] = useState(false);
   const { executeRecaptcha } = useGoogleReCaptcha();
+  const router = useRouter();
 
   useEffect(() => {
     if (!cooldownEnd) return;
     const interval = setInterval(() => {
-      const remaining = Math.ceil((cooldownEnd - Date.now()) / 1000);
+      const remaining = Math.ceil((cooldownEnd - Date.now()) / MS_PER_SECOND);
       if (remaining <= 0) {
         setCooldownEnd(null);
         setError('');
       } else {
-        const minutes = Math.floor(remaining / 60);
-        const seconds = remaining % 60;
+        const minutes = Math.floor(remaining / SECONDS_PER_MINUTE);
+        const seconds = remaining % SECONDS_PER_MINUTE;
         setError(`Demasiados intentos. Espera ${minutes}:${seconds.toString().padStart(2, '0')}`);
       }
-    }, 1000);
+    }, MS_PER_SECOND);
     return () => clearInterval(interval);
   }, [cooldownEnd]);
 
@@ -77,93 +91,116 @@ function LoginForm() {
     setShowConfirmPassword(false);
   }, [isRegistering]);
 
-  const handleSubmit = async (e: React.FormEvent): Promise<void> => {
-    e.preventDefault();
+  useEffect(() => {
+    router.prefetch(callbackPathFromSearch(globalThis.location.search, POST_LOGIN_FALLBACK_PATH));
+  }, [router]);
 
-    if (cooldownEnd) return;
-    setMessage('');
+  const handleRegister = async (): Promise<void> => {
+    const displayName = name.trim();
+    if (displayName && displayName.length > MAX_NAME_LENGTH) {
+      setError('El nombre no puede exceder los 50 caracteres');
+      return;
+    }
+
+    const passwordValidation = passwordConfirmSchema.safeParse({ password, confirmPassword });
+    if (!passwordValidation.success) {
+      const fieldErrors = passwordValidation.error.flatten().fieldErrors;
+      const firstError = fieldErrors.password?.[0] ?? fieldErrors.confirmPassword?.[0] ?? 'Contraseña inválida';
+      setError(firstError);
+      return;
+    }
 
     if (!executeRecaptcha) {
       setError('reCAPTCHA no disponible');
       return;
     }
+    const token = await executeRecaptcha('login_register');
+
+    const res = await fetch('/api/auth/register', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password, token, name: displayName }),
+    });
+
+    const data: { message?: string; bsy_id?: string; errors?: Record<string, string[]> } = await res.json();
+
+    if (!res.ok) {
+      if (data.errors?.password?.length) {
+        setError(data.errors.password[0]);
+      } else {
+        throw new Error(data.message ?? 'Error al registrarse');
+      }
+      return;
+    }
+
+    setMessage(`Registro exitoso. Tu identificador es ${data.bsy_id}. Por favor, inicia sesión.`);
+    setEmail('');
+    setPassword('');
+    setConfirmPassword('');
+    setName('');
+    setIsRegistering(false);
+  };
+
+  /** Only asked after a failed attempt: the server enforces the lockout itself, this just shows the countdown. */
+  const lockoutRemainingSeconds = async (): Promise<number> => {
+    const lockoutRes = await fetch('/api/auth/check-lockout', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email }),
+    });
+    if (!lockoutRes.ok) return 0;
+    const lockoutData: { locked: boolean; remainingSeconds: number } = await lockoutRes.json();
+    return lockoutData.locked ? lockoutData.remainingSeconds : 0;
+  };
+
+  const handleLogin = async (): Promise<void> => {
+    const result = await signIn('credentials', {
+      redirect: false,
+      email,
+      password,
+    });
+
+    if (result?.error) {
+      const remainingSeconds = await lockoutRemainingSeconds();
+      if (remainingSeconds > 0) {
+        setCooldownEnd(Date.now() + remainingSeconds * MS_PER_SECOND);
+        return;
+      }
+      throw new Error(AUTH_ERROR_MESSAGES[result.error] ?? 'Ha ocurrido un error al iniciar sesión');
+    }
+
+    // signIn() already loaded the new session into SessionProvider, so a
+    // client-side navigation is enough: no full reload, no second session
+    // fetch and no detour through the landing page.
+    setSigningIn(true);
+    router.replace(callbackPathFromSearch(globalThis.location.search, POST_LOGIN_FALLBACK_PATH));
+  };
+
+  const handleSubmit = async (e: React.FormEvent): Promise<void> => {
+    e.preventDefault();
+
+    if (cooldownEnd || submitting || signingIn) return;
+    setMessage('');
+    setError('');
+    setSubmitting(true);
 
     try {
-      const token = await executeRecaptcha('login_register');
-
       if (isRegistering) {
-        const displayName = name.trim();
-        if (displayName && displayName.length > 50) {
-          setError('El nombre no puede exceder los 50 caracteres');
-          return;
-        }
-
-        const passwordValidation = passwordConfirmSchema.safeParse({ password, confirmPassword });
-        if (!passwordValidation.success) {
-          const fieldErrors = passwordValidation.error.flatten().fieldErrors;
-          const firstError = fieldErrors.password?.[0] ?? fieldErrors.confirmPassword?.[0] ?? 'Contraseña inválida';
-          setError(firstError);
-          return;
-        }
-
-        const res = await fetch('/api/auth/register', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email, password, token, name: displayName }),
-        });
-
-        const data: { message?: string; bsy_id?: string; errors?: Record<string, string[]> } = await res.json();
-
-        if (!res.ok) {
-          if (data.errors?.password?.length) {
-            setError(data.errors.password[0]);
-          } else {
-            throw new Error(data.message ?? 'Error al registrarse');
-          }
-          return;
-        }
-
-        setMessage(`Registro exitoso. Tu identificador es ${data.bsy_id}. Por favor, inicia sesión.`);
-        setEmail('');
-        setPassword('');
-        setConfirmPassword('');
-        setName('');
-        setIsRegistering(false);
+        await handleRegister();
       } else {
-        const lockoutRes = await fetch('/api/auth/check-lockout', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email }),
-        });
-
-        if (lockoutRes.ok) {
-          const lockoutData: { locked: boolean; remainingSeconds: number } = await lockoutRes.json();
-          if (lockoutData.locked) {
-            setCooldownEnd(Date.now() + lockoutData.remainingSeconds * 1000);
-            return;
-          }
-        }
-
-        const result = await signIn('credentials', {
-          redirect: false,
-          email,
-          password,
-        });
-
-        if (result?.error) {
-          const friendlyMessage = AUTH_ERROR_MESSAGES[result.error] ?? 'Ha ocurrido un error al iniciar sesión';
-          throw new Error(friendlyMessage);
-        }
-
-        globalThis.location.href = callbackPathFromSearch(globalThis.location.search);
+        await handleLogin();
       }
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Ha ocurrido un error');
+    } finally {
+      setSubmitting(false);
     }
   };
 
   const handleGoogleSignIn = async (): Promise<void> => {
-    await signIn('google', { callbackUrl: callbackPathFromSearch(globalThis.location.search) });
+    await signIn('google', {
+      callbackUrl: callbackPathFromSearch(globalThis.location.search, POST_LOGIN_FALLBACK_PATH),
+    });
   };
 
   const handleGuestMode = (): void => {
@@ -319,10 +356,11 @@ function LoginForm() {
 
           <button
             type="submit"
-            disabled={cooldownEnd !== null}
+            disabled={cooldownEnd !== null || submitting || signingIn}
+            aria-busy={submitting || signingIn}
             className="w-full rounded-full bg-ink px-4 py-3 font-medium text-canvas transition-colors hover:bg-ink-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/40 active:opacity-60 disabled:cursor-not-allowed disabled:opacity-40"
           >
-            {isRegistering ? 'Registrar' : 'Entrar'}
+            {submitLabel(isRegistering, submitting || signingIn)}
           </button>
         </form>
       </div>

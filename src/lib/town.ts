@@ -101,7 +101,8 @@ export const DEFAULT_TOWN_SETTINGS: TownSettings = {
   name: null,
   paperMode: false,
   restWeekday: null,
-  visitsEnabled: true,
+  /** Privacidad por defecto: sin fila de ajustes, nadie visita el pueblo hasta que se abra. */
+  visitsEnabled: false,
   baseDistrict: null,
   baseDistrictChangedAt: null,
   layout: {},
@@ -509,9 +510,22 @@ export function deriveTown({ inputs, settings, plan, now }: DeriveTownInput): To
 // Visitas
 // ---------------------------------------------------------------------------
 
+export const UNKNOWN_USER_NAME = 'Usuario';
+
+export interface UserNameFields {
+  readonly name: string | null;
+  readonly alias: string | null;
+}
+
+/** Igual que el perfil y los mensajes: el nombre, y el alias solo si no hay nombre. */
+export function userDisplayName(user: UserNameFields | null | undefined): string {
+  return user?.name?.trim() || user?.alias?.trim() || UNKNOWN_USER_NAME;
+}
+
 export interface VisitorTown {
   readonly ownerId: string;
-  readonly ownerAlias: string;
+  /** Nombre visible del dueño (como en su perfil y en los mensajes), no su código BSY. */
+  readonly ownerName: string;
   readonly name: string | null;
   readonly scene: TownScene;
   readonly noteLeftToday: boolean;
@@ -520,7 +534,7 @@ export interface VisitorTown {
 export interface VisitorTownInput {
   readonly town: TownView;
   readonly ownerId: string;
-  readonly ownerAlias: string;
+  readonly ownerName: string;
   readonly noteLeftToday: boolean;
 }
 
@@ -537,13 +551,13 @@ const SPECIAL_IDS: readonly string[] = SPECIAL_BUILDINGS.map((s) => s.id);
  * Lo que ve un amigo: edificios y niveles, sin minutos, sin plan, sin placas
  * ni ajustes. Los especiales solo aparecen si están construidos y visibles.
  */
-export function toVisitorTown({ town, ownerId, ownerAlias, noteLeftToday }: VisitorTownInput): VisitorTown {
+export function toVisitorTown({ town, ownerId, ownerName, noteLeftToday }: VisitorTownInput): VisitorTown {
   const buildings = town.scene.buildings
     .filter((b) => !SPECIAL_IDS.includes(b.id) || b.state === 'built')
     .map(visitorBuilding);
   return {
     ownerId,
-    ownerAlias,
+    ownerName,
     name: town.name,
     scene: { buildings, trees: town.scene.trees, details: town.scene.details },
     noteLeftToday,

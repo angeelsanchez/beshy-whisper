@@ -8,6 +8,7 @@ export const NOTIFICATION_TYPES = [
   'reminder_daily',
   'reminder_habit',
   'frog_nudge',
+  'focus_end',
   'initiative_reminder',
   'initiative_weekly',
   'initiative_streak',
@@ -74,6 +75,7 @@ export const NOTIFICATION_CATEGORIES: ReadonlyArray<NotificationCategory> = [
       { type: 'reminder_daily', label: 'Recordatorio para escribir', description: 'Uno al día, en la franja que elijas, solo si aún no has escrito' },
       { type: 'reminder_habit', label: 'Recordatorio de hábitos', description: 'A la hora configurada por hábito' },
       { type: 'frog_nudge', label: 'Recordatorio del sapo', description: 'Uno por la mañana, a la hora que elijas, con el primer paso de tu sapo' },
+      { type: 'focus_end', label: 'Fin de la sesión de foco', description: 'Cuando se cumple el tiempo de tu sesión, aunque la app esté en segundo plano' },
     ],
   },
   {

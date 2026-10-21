@@ -1,8 +1,10 @@
 import { CATEGORIES, type HabitCategory } from '@/lib/habit-templates';
+import { WEEKDAY_INITIALS } from '@/utils/date-helpers';
 
 export const DEFAULT_HABIT_COLOR = '#4A2E1B';
 
-export const DAY_LABELS = ['D', 'L', 'M', 'X', 'J', 'V', 'S'] as const;
+/** Indexado como `Date.getDay()`; se pinta en el orden de `WEEKDAY_ORDER` (L → D). */
+export const DAY_LABELS = WEEKDAY_INITIALS;
 export const ALL_DAYS = [0, 1, 2, 3, 4, 5, 6] as const;
 export const WEEKDAYS = [1, 2, 3, 4, 5] as const;
 export const WEEKEND_DAYS = [0, 6] as const;

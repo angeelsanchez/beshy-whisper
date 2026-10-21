@@ -4,9 +4,10 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useSession } from 'next-auth/react';
 import { Check, CircleAlert } from 'lucide-react';
-import type { PlanSummary } from '@/lib/entitlements';
+import type { UserPlanResponse } from '@/lib/founder-offer';
 import { logger } from '@/lib/logger';
 import { useIsTwa } from '@/hooks/useIsTwa';
+import { FIRST_WHISPER_PATH, remainingSlotsLabel } from '@/lib/pricing';
 import {
   PLAN_LABELS,
   TWA_SUBSCRIPTION_NOTICE,
@@ -78,7 +79,7 @@ interface PlanStatusCardProps {
 export default function PlanStatusCard({ showDataExport = true }: PlanStatusCardProps = {}) {
   const isTwa = useIsTwa();
   const pricingHref = getPricingHref(isTwa);
-  const [summary, setSummary] = useState<PlanSummary | null>(null);
+  const [summary, setSummary] = useState<UserPlanResponse | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
   const [busy, setBusy] = useState<Busy>(null);
   const [error, setError] = useState<string | null>(null);
@@ -96,7 +97,7 @@ export default function PlanStatusCard({ showDataExport = true }: PlanStatusCard
     fetch('/api/user/plan', { signal: controller.signal })
       .then(async res => {
         if (!res.ok) throw new Error(`status ${res.status}`);
-        setSummary((await res.json()) as PlanSummary);
+        setSummary((await res.json()) as UserPlanResponse);
       })
       .catch((err: unknown) => {
         if (controller.signal.aborted) return;
@@ -123,6 +124,8 @@ export default function PlanStatusCard({ showDataExport = true }: PlanStatusCard
   };
 
   const showPortal = summary?.hasStripeCustomer === true;
+  const showPricing = !showPortal && summary?.isFounder !== true;
+  const founderOffer = summary?.founderOffer ?? null;
 
   return (
     <section aria-labelledby="plan-status-title" className="mb-6 rounded-xl bg-field p-5 text-ink">
@@ -134,13 +137,23 @@ export default function PlanStatusCard({ showDataExport = true }: PlanStatusCard
 
       {isTwa && summary?.hasStripeCustomer && <p className="mt-3 text-sm text-ink/70">{TWA_SUBSCRIPTION_NOTICE}</p>}
 
+      {founderOffer && (
+        <p className="mt-3 text-sm">
+          Todavía puedes ser miembro fundador: publica tu primer whisper y tendrás Pro gratis de por vida (
+          <span className="tabular-nums">{remainingSlotsLabel(founderOffer.remaining)}</span>).{' '}
+          <Link href={FIRST_WHISPER_PATH} className="font-medium underline underline-offset-4">
+            Escribir mi primer whisper
+          </Link>
+        </p>
+      )}
+
       <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
         {!isTwa && showPortal && (
           <button type="button" className={PRIMARY} disabled={busy !== null} onClick={() => run('portal', openBillingPortal)}>
             {busy === 'portal' ? 'Abriendo…' : 'Gestionar suscripción'}
           </button>
         )}
-        {!showPortal && pricingHref && (
+        {showPricing && pricingHref && (
           <Link href={pricingHref} className={`${PRIMARY} text-center`}>
             Ver planes
           </Link>

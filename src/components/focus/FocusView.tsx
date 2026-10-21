@@ -6,6 +6,7 @@ import { useHabits } from '@/hooks/useHabits';
 import FocusSetup, { type FocusHabitOption, type FocusStartIntent } from '@/components/focus/FocusSetup';
 import FocusRunning, { type FocusBuildProgress } from '@/components/focus/FocusRunning';
 import FocusFinishSheet from '@/components/focus/FocusFinishSheet';
+import FocusAbandonedSheet from '@/components/focus/FocusAbandonedSheet';
 import FocusHistoryList from '@/components/focus/FocusHistoryList';
 import { useFocusSession } from '@/components/focus/useFocusSession';
 import { useBuildTown } from '@/components/focus/useBuildTown';
@@ -67,6 +68,8 @@ export default function FocusView({ requestedTarget = null }: FocusViewProps): R
   }
 
   const capReached = focus.history !== null && focus.history.todayMinutes >= focus.history.dailyCapMinutes;
+  const remainingToday = focus.history ? Math.max(0, focus.history.dailyCapMinutes - focus.history.todayMinutes) : null;
+  const paperMode = build.town?.settings.paperMode ?? false;
 
   return (
     <div className="space-y-6">
@@ -81,6 +84,8 @@ export default function FocusView({ requestedTarget = null }: FocusViewProps): R
         <FocusRunning
           session={focus.open}
           build={buildProgressFor(build.town, focus.open.kind)}
+          paperMode={paperMode}
+          remainingTodayMinutes={remainingToday}
           nowMs={focus.nowMs}
           busy={focus.busy}
           onPause={() => void focus.control('pause')}
@@ -118,6 +123,8 @@ export default function FocusView({ requestedTarget = null }: FocusViewProps): R
           onClose={focus.closeSheet}
         />
       )}
+
+      {focus.abandoned && <FocusAbandonedSheet session={focus.abandoned} paperMode={paperMode} onClose={focus.closeAbandoned} />}
     </div>
   );
 }

@@ -14,12 +14,12 @@ export default function AppLayout({
   return (
     <FocusSessionProvider>
       <main className="lg:pl-20 pb-[calc(4rem+env(safe-area-inset-bottom,0px))] lg:pb-0 safe-area-top overflow-x-hidden">
+        <FocusPill />
         {children}
       </main>
       <FloatingTimer />
       <AdaptiveNavigation />
       <NoticeSlot />
-      <FocusPill />
     </FocusSessionProvider>
   );
 }

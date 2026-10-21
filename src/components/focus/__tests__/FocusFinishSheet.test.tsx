@@ -74,11 +74,49 @@ describe('FocusFinishSheet', () => {
     expect(screen.getByRole('link', { name: 'Ver tu pueblo' })).toBeDefined();
   });
 
-  it('does not ask the town when the session did not count, and mentions the daily cap', () => {
+  it('does not ask the town when the session hit the daily cap, and offers no plaque', () => {
     renderSheet({ validMinutes: 0 }, true);
     expect(fetchMock).not.toHaveBeenCalled();
-    expect(screen.getByText('Menos de un minuto: esta vez no suma.')).toBeDefined();
-    expect(screen.getByText(/Has llegado al tope de hoy/)).toBeDefined();
+    expect(screen.getByText('Has llegado al tope de hoy: esta sesión no suma.')).toBeDefined();
     expect(screen.queryByText(/ha crecido/)).toBeNull();
+    expect(screen.queryByRole('textbox')).toBeNull();
+  });
+
+  it('under 1 minute says it does not count, without plaque or publish, and closes', async () => {
+    const onClose = vi.fn();
+    render(<FocusFinishSheet session={{ ...session, validMinutes: 0 }} capReached={false} busy={false} error={null} onSubmit={vi.fn()} onClose={onClose} />);
+    expect(screen.getByText('Menos de 1 minuto no suma.')).toBeDefined();
+    expect(screen.queryByText(/placa/)).toBeNull();
+    expect(screen.queryByRole('checkbox')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Guardar' })).toBeNull();
+    const buttons = screen.getAllByRole('button', { name: 'Cerrar' });
+    buttons[buttons.length - 1].click();
+    expect(onClose).toHaveBeenCalled();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('shows the finished piece at its final size with what was built', async () => {
+    const cases: [number, string, string][] = [
+      [12, 'Has construido una casa de lectura diminuta (12 min)', 'XS'],
+      [25, 'Has construido una casa de lectura mediana (25 min)', 'M'],
+      [95, 'Has construido una casa de lectura enorme (1 h 35 min)', 'XL'],
+    ];
+    for (const [minutes, sentence, size] of cases) {
+      respond(200, { growth: growth({ minutes }) });
+      const { unmount } = renderSheet({ validMinutes: minutes });
+      expect(screen.getByText(sentence)).toBeDefined();
+      const img = await screen.findByRole('img');
+      expect(img.querySelector('[data-piece-size]')?.getAttribute('data-piece-size')).toBe(size);
+      expect(img.querySelector('[data-piece-size]')?.getAttribute('data-piece-phase')).toBe('4');
+      unmount();
+    }
+  });
+
+  it('waits for the town before drawing (so paper mode never flashes the piece)', async () => {
+    respond(200, { growth: growth({ visible: false }) });
+    renderSheet();
+    expect(screen.queryByRole('img')).toBeNull();
+    expect(await screen.findByText('25 min de foco.')).toBeDefined();
+    expect(screen.queryByRole('img')).toBeNull();
   });
 });

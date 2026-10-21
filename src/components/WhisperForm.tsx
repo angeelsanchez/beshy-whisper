@@ -17,6 +17,12 @@ import GuidedQuestionsEditor from './GuidedQuestionsEditor';
 import ManifestationCelebrationModal from './ManifestationCelebrationModal';
 import type { FulfilledManifestation } from '@/hooks/useManifestations';
 import { useActiveChallenge } from '@/hooks/useActiveChallenge';
+import { useWhisperDraft } from '@/hooks/useWhisperDraft';
+import { useWhisperSlotStatus } from '@/hooks/useWhisperSlotStatus';
+import WhisperSlotDone from '@/components/WhisperSlotDone';
+import { getWeekBounds } from '@/utils/date-helpers';
+import { createTemporaryEntryId } from '@/utils/entry-ids';
+import { GUEST_DRAFT_OWNER } from '@/lib/whisper-draft';
 import type { Mood } from '@/types/mood';
 import { logger } from '@/lib/logger';
 import { isDaytimeHour } from '@/lib/theme';
@@ -103,9 +109,10 @@ interface GuidedFieldsProps {
   readonly questions: readonly GuidedQuestion[];
   readonly answers: GuidedAnswers;
   readonly onAnswerChange: (questionId: string, lineIndex: number, value: string) => void;
+  readonly readOnly: boolean;
 }
 
-function GuidedFields({ questions, answers, onAnswerChange }: GuidedFieldsProps) {
+function GuidedFields({ questions, answers, onAnswerChange, readOnly }: GuidedFieldsProps) {
   return (
     <div className="mb-2 space-y-6">
       {questions.map((question) => (
@@ -117,6 +124,7 @@ function GuidedFields({ questions, answers, onAnswerChange }: GuidedFieldsProps)
               type="text"
               value={answers[question.id]?.[lineIndex] ?? ''}
               onChange={(e) => onAnswerChange(question.id, lineIndex, e.target.value)}
+              readOnly={readOnly}
               aria-label={question.lines > 1 ? `${question.prompt} ${lineIndex + 1}` : question.prompt}
               className="w-full border-0 border-b border-ink/10 bg-transparent px-0 py-3 font-reading text-reading text-ink focus:border-ink/30 focus:outline-none"
             />
@@ -171,7 +179,7 @@ export default function WhisperForm() {
   const [error, setError] = useState('');
   const [isPrivate, setIsPrivate] = useState(false);
   const [optionsOpen, setOptionsOpen] = useState(false);
-  const { data: session } = useSession();
+  const { data: session, status: sessionStatus } = useSession();
   const router = useRouter();
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const [keyboardVisible, setKeyboardVisible] = useState(false);
@@ -194,6 +202,9 @@ export default function WhisperForm() {
   const isDay = useTimeOfDay();
   const dayFranja: GuidedFranja = isDay ? 'DIA' : 'NOCHE';
   const guidedActive = guidedMode && !isWeekly;
+  const currentSlot: Franja = isWeekly ? 'SEMANA' : dayFranja;
+  const slotStatus = useWhisperSlotStatus({ enabled: Boolean(session?.user?.id), franja: dayFranja });
+  const slotDone = slotStatus.done[currentSlot];
   const guidedQuestions = useMemo(
     () => resolveGuidedQuestions(dayFranja, customQuestions[dayFranja]),
     [dayFranja, customQuestions],
@@ -204,6 +215,21 @@ export default function WhisperForm() {
     () => (isWeekly ? WEEKLY_PLACEHOLDER : getPromptOfTheDay(dayFranja).text),
     [isWeekly, dayFranja],
   );
+
+  // Wait one commit: useTimeOfDay sets the real franja in an effect, and the draft is stored per franja.
+  const [draftReady, setDraftReady] = useState(false);
+  useEffect(() => {
+    setDraftReady(true);
+  }, []);
+  const { recovered: draftRecovered, clear: clearDraft } = useWhisperDraft({
+    owner: draftReady && sessionStatus !== 'loading' ? session?.user?.id ?? GUEST_DRAFT_OWNER : null,
+    franja: isWeekly ? 'SEMANA' : dayFranja,
+    content: { text: message, answers: guidedAnswers },
+    onRestore: (draft) => {
+      setMessage(draft.text);
+      setGuidedAnswers(draft.answers);
+    },
+  });
 
   useEffect(() => {
     setGuidedMode(readGuidedModePreference());
@@ -358,18 +384,6 @@ export default function WhisperForm() {
     }
   }, [session]);
 
-  const getWeekBounds = (now: Date): { start: Date; end: Date } => {
-    const daysToStartOfWeek = now.getDay() === 0 ? 6 : now.getDay() - 1;
-    const start = new Date(now);
-    start.setDate(now.getDate() - daysToStartOfWeek);
-    start.setHours(0, 0, 0, 0);
-
-    const end = new Date(start);
-    end.setDate(start.getDate() + 7);
-    end.setHours(0, 0, 0, 0);
-    return { start, end };
-  };
-
   // Private whispers count too, and the anon key can't see them: ask the API.
   // If the check fails we let the server decide (/api/posts/create answers 409).
   const hasPostedInRange = async (franja: Franja, start: Date, end: Date): Promise<boolean> => {
@@ -390,7 +404,7 @@ export default function WhisperForm() {
 
     if (sessionStorage.getItem('isGuest') === 'true') {
       if (sessionStorage.getItem('guestHasPosted')) {
-        setError('Los invitados solo pueden publicar un susurro.');
+        setError('Los invitados solo pueden publicar un whisper.');
         return false;
       }
       return true;
@@ -410,7 +424,7 @@ export default function WhisperForm() {
     const startOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate());
     const endOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
     if (await hasPostedInRange(franja, startOfDay, endOfDay)) {
-      setError(`Ya has publicado un susurro ${franja === 'DIA' ? 'diurno' : 'nocturno'} hoy.`);
+      setError(`Ya has publicado tu whisper de ${franja === 'DIA' ? 'la mañana' : 'la noche'} hoy.`);
       return false;
     }
 
@@ -421,7 +435,7 @@ export default function WhisperForm() {
     if (!session?.user.id) return;
 
     const localEntry: EntryWithUser = {
-      id: `temp-${Date.now()}`,
+      id: createTemporaryEntryId(),
       user_id: session.user.id,
       nombre: session.user.name || '',
       mensaje: entryText,
@@ -460,7 +474,7 @@ export default function WhisperForm() {
 
     if (!res.ok) {
       const errData = await res.json();
-      throw new Error(errData.error || 'Error al guardar el susurro');
+      throw new Error(errData.error || 'Error al guardar el whisper');
     }
 
     if (participateInChallenge && activeChallenge) {
@@ -500,7 +514,7 @@ export default function WhisperForm() {
     const currentDate = new Date().toISOString();
 
     const localEntry: EntryWithUser = {
-      id: `temp-${Date.now()}`,
+      id: createTemporaryEntryId(),
       user_id: null,
       nombre: guestName,
       mensaje: entryText,
@@ -585,14 +599,16 @@ export default function WhisperForm() {
 
       if (session?.user.id) {
         await publishAsUser({ franja, ip });
+        slotStatus.markDone(franja);
       } else {
         await publishAsGuest({ franja, ip });
       }
 
       setConfirmation(objectives.length > 0 ? 'Guardado. Los objetivos aparecerán en breve.' : 'Guardado.');
       resetForm();
+      clearDraft();
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Error al guardar el susurro');
+      setError(err instanceof Error ? err.message : 'Error al guardar el whisper');
     } finally {
       setIsSubmitting(false);
     }
@@ -600,6 +616,12 @@ export default function WhisperForm() {
 
   const handleTextChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
     setMessage(e.target.value);
+  };
+
+  const handleDiscardDraft = () => {
+    clearDraft();
+    setMessage('');
+    setGuidedAnswers({});
   };
 
   const handleGuidedToggle = () => {
@@ -700,7 +722,7 @@ export default function WhisperForm() {
           <PeriodTab label="Diaria" active={!isWeekly} onSelect={() => setIsWeekly(false)} />
           <PeriodTab label="Semanal" active={isWeekly} onSelect={() => setIsWeekly(true)} />
         </div>
-        {!isWeekly && (
+        {!isWeekly && !slotDone && (
           <button
             type="button"
             onClick={handleGuidedToggle}
@@ -724,194 +746,225 @@ export default function WhisperForm() {
         />
       )}
 
-      <form onSubmit={handleSubmit}>
-        {guidedActive ? (
-          <>
-            <GuidedFields questions={guidedQuestions} answers={guidedAnswers} onAnswerChange={handleGuidedAnswerChange} />
-            <div className="flex items-center gap-2">
+      {slotDone ? (
+        <WhisperSlotDone
+          slot={currentSlot}
+          hour={new Date().getHours()}
+          confirmation={confirmation}
+          onOpenWeekly={!isWeekly && !slotStatus.done.SEMANA ? () => setIsWeekly(true) : undefined}
+        />
+      ) : (
+        <>
+          {draftRecovered && (
+            <p className="mb-2 flex flex-wrap items-center gap-x-3 text-meta text-ink/70">
+              Borrador recuperado
               <button
                 type="button"
-                onClick={() => setQuestionsEditorOpen(true)}
-                className="min-h-[44px] text-meta text-ink/70 underline underline-offset-4 transition-colors hover:text-ink active:opacity-60"
+                onClick={handleDiscardDraft}
+                className="min-h-[44px] underline underline-offset-4 transition-opacity hover:text-ink active:opacity-60"
               >
-                Editar preguntas
+                Descartar
               </button>
-              {!canEditQuestions && <span className="text-meta text-ink/70">Pro</span>}
-            </div>
-          </>
-        ) : (
-          <>
-            <label htmlFor="whisper-textarea" className="sr-only">Escribe tu whisper aquí</label>
+            </p>
+          )}
 
-            <textarea
-              id="whisper-textarea"
-              ref={textareaRef}
-              value={message}
-              onChange={handleTextChange}
-              placeholder={placeholder}
-              autoFocus
-              className={`w-full min-h-[200px] resize-none border-0 border-b border-ink/10 bg-transparent px-0 py-4 font-reading text-reading text-ink placeholder:text-ink/60 focus:border-ink/30 focus:outline-none focus:ring-0 rounded-none transition-colors ${
-                keyboardVisible ? 'max-h-[160px]' : 'max-h-[320px]'
-              }`}
-              maxLength={MAX_WHISPER_LENGTH}
-            />
-          </>
-        )}
-
-        <p className="mb-4 mt-1 text-right text-meta tabular-nums text-ink/70">
-          {`${entryText.length}/${MAX_WHISPER_LENGTH}`}
-        </p>
-
-        {objectives.length > 0 && (
-          <div className="mb-4">
-            <p className="mb-1 text-meta text-ink/70">Objetivos</p>
-            {objectives.map(objective => (
-              <div key={objective.id} className="flex items-center gap-2 border-b border-ink/10">
-                <label htmlFor={`objective-${objective.id}`} className="sr-only">Objetivo</label>
-                <input
-                  id={`objective-${objective.id}`}
-                  type="text"
-                  value={objective.text}
-                  onChange={(e) => handleObjectiveTextChange(objective.id, e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') {
-                      e.preventDefault();
-                      handleAddObjective();
-                    }
-                  }}
-                  placeholder="Escribe tu objetivo aquí"
-                  className="flex-grow border-0 bg-transparent px-0 py-3 font-reading text-reading text-ink placeholder:text-ink/60 focus:outline-none"
+          <form onSubmit={handleSubmit}>
+            {guidedActive ? (
+              <>
+                <GuidedFields
+                  questions={guidedQuestions}
+                  answers={guidedAnswers}
+                  onAnswerChange={handleGuidedAnswerChange}
+                  readOnly={slotStatus.loading}
                 />
-                <button
-                  type="button"
-                  onClick={() => handleRemoveObjective(objective.id)}
-                  className="flex min-h-[44px] min-w-[44px] items-center justify-center text-ink/70 transition-opacity hover:text-ink active:opacity-60"
-                  aria-label="Eliminar objetivo"
-                >
-                  <X className="h-[18px] w-[18px]" strokeWidth={1.5} />
-                </button>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setQuestionsEditorOpen(true)}
+                    className="min-h-[44px] text-meta text-ink/70 underline underline-offset-4 transition-colors hover:text-ink active:opacity-60"
+                  >
+                    Editar preguntas
+                  </button>
+                  {!canEditQuestions && <span className="text-meta text-ink/70">Pro</span>}
+                </div>
+              </>
+            ) : (
+              <>
+                <label htmlFor="whisper-textarea" className="sr-only">Escribe tu whisper aquí</label>
+
+                <textarea
+                  id="whisper-textarea"
+                  ref={textareaRef}
+                  value={message}
+                  onChange={handleTextChange}
+                  placeholder={placeholder}
+                  readOnly={slotStatus.loading}
+                  aria-busy={slotStatus.loading}
+                  autoFocus
+                  className={`w-full min-h-[200px] resize-none border-0 border-b border-ink/10 bg-transparent px-0 py-4 font-reading text-reading text-ink placeholder:text-ink/60 focus:border-ink/30 focus:outline-none focus:ring-0 rounded-none transition-colors ${
+                    keyboardVisible ? 'max-h-[160px]' : 'max-h-[320px]'
+                  }`}
+                  maxLength={MAX_WHISPER_LENGTH}
+                />
+              </>
+            )}
+
+            <p className="mb-4 mt-1 text-right text-meta tabular-nums text-ink/70">
+              {`${entryText.length}/${MAX_WHISPER_LENGTH}`}
+            </p>
+
+            {objectives.length > 0 && (
+              <div className="mb-4">
+                <p className="mb-1 text-meta text-ink/70">Objetivos</p>
+                {objectives.map(objective => (
+                  <div key={objective.id} className="flex items-center gap-2 border-b border-ink/10">
+                    <label htmlFor={`objective-${objective.id}`} className="sr-only">Objetivo</label>
+                    <input
+                      id={`objective-${objective.id}`}
+                      type="text"
+                      value={objective.text}
+                      onChange={(e) => handleObjectiveTextChange(objective.id, e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          handleAddObjective();
+                        }
+                      }}
+                      placeholder="Escribe tu objetivo aquí"
+                      className="flex-grow border-0 bg-transparent px-0 py-3 font-reading text-reading text-ink placeholder:text-ink/60 focus:outline-none"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveObjective(objective.id)}
+                      className="flex min-h-[44px] min-w-[44px] items-center justify-center text-ink/70 transition-opacity hover:text-ink active:opacity-60"
+                      aria-label="Eliminar objetivo"
+                    >
+                      <X className="h-[18px] w-[18px]" strokeWidth={1.5} />
+                    </button>
+                  </div>
+                ))}
               </div>
-            ))}
-          </div>
-        )}
+            )}
 
-        {isDay && (
-          <button
-            type="button"
-            onClick={handleAddObjective}
-            className="mb-4 flex min-h-[44px] items-center gap-2 text-meta text-ink/70 transition-opacity hover:text-ink active:opacity-60"
-            aria-label="Añadir objetivo"
-          >
-            <Plus className="h-[18px] w-[18px]" strokeWidth={1.5} />
-            Añadir objetivo
-          </button>
-        )}
+            {isDay && (
+              <button
+                type="button"
+                onClick={handleAddObjective}
+                className="mb-4 flex min-h-[44px] items-center gap-2 text-meta text-ink/70 transition-opacity hover:text-ink active:opacity-60"
+                aria-label="Añadir objetivo"
+              >
+                <Plus className="h-[18px] w-[18px]" strokeWidth={1.5} />
+                Añadir objetivo
+              </button>
+            )}
 
-        <button
-          type="button"
-          onClick={() => setOptionsOpen((open) => !open)}
-          aria-expanded={optionsOpen}
-          aria-controls="whisper-more-options"
-          className="mb-2 flex min-h-[44px] items-center gap-1 text-meta text-ink/70 transition-opacity hover:text-ink active:opacity-60"
-        >
-          Más opciones
-          <ChevronDown
-            className={`h-[18px] w-[18px] transition-transform duration-200 ${optionsOpen ? 'rotate-180' : ''}`}
-            strokeWidth={1.5}
-            aria-hidden="true"
-          />
-        </button>
-
-        <div id="whisper-more-options" className={optionsOpen ? 'mb-4' : 'hidden'}>
-          <MoodSelector selected={selectedMood} onChange={setSelectedMood} />
-
-          {isWeekly && session?.user?.id && (
-            loadingWeeklyObjectives ? (
-              <p className="mb-4 text-meta text-ink/70">Cargando objetivos de la semana anterior...</p>
-            ) : weeklyObjectives.length > 0 ? (
-              <ObjectiveChecklist title="Objetivos de la semana anterior" objectives={weeklyObjectives} />
-            ) : (
-              <p className="mb-4 text-meta text-ink/70">No tenías objetivos semanales la semana anterior</p>
-            )
-          )}
-
-          {!isWeekly && !isDay && session?.user?.id && (
-            loadingDailyObjectives ? (
-              <p className="mb-4 text-meta text-ink/70">Cargando objetivos de hoy...</p>
-            ) : dailyObjectives.length > 0 ? (
-              <ObjectiveChecklist
-                title="Objetivos de hoy"
-                objectives={dailyObjectives}
-                onToggle={handleToggleDailyObjective}
+            <button
+              type="button"
+              onClick={() => setOptionsOpen((open) => !open)}
+              aria-expanded={optionsOpen}
+              aria-controls="whisper-more-options"
+              className="mb-2 flex min-h-[44px] items-center gap-1 text-meta text-ink/70 transition-opacity hover:text-ink active:opacity-60"
+            >
+              Más opciones
+              <ChevronDown
+                className={`h-[18px] w-[18px] transition-transform duration-200 ${optionsOpen ? 'rotate-180' : ''}`}
+                strokeWidth={1.5}
+                aria-hidden="true"
               />
-            ) : (
-              <p className="mb-4 text-meta text-ink/70">No estableciste objetivos para hoy por la mañana</p>
-            )
-          )}
+            </button>
 
-          {!isDay && session?.user?.id && (
-            <WhisperHabitSelector
-              userId={session.user.id}
-              onSelectionChange={handleHabitSelectionChange}
-            />
-          )}
+            <div id="whisper-more-options" className={optionsOpen ? 'mb-4' : 'hidden'}>
+              <MoodSelector selected={selectedMood} onChange={setSelectedMood} />
 
-          {!isDay && session?.user?.id && (
-            <ManifestationSection
-              isDay={isDay}
-              userId={session.user.id}
-              onSelectionChange={setSelectedManifestationIds}
-              onFulfilled={setCelebrationManifestation}
-            />
-          )}
+              {isWeekly && session?.user?.id && (
+                loadingWeeklyObjectives ? (
+                  <p className="mb-4 text-meta text-ink/70">Cargando objetivos de la semana anterior...</p>
+                ) : weeklyObjectives.length > 0 ? (
+                  <ObjectiveChecklist title="Objetivos de la semana anterior" objectives={weeklyObjectives} />
+                ) : (
+                  <p className="mb-4 text-meta text-ink/70">No tenías objetivos semanales la semana anterior</p>
+                )
+              )}
 
-          {activeChallenge && session?.user && (
-            <ChallengeToggle
-              challenge={activeChallenge}
-              checked={participateInChallenge}
-              onChange={setParticipateInChallenge}
-            />
-          )}
-        </div>
+              {!isWeekly && !isDay && session?.user?.id && (
+                loadingDailyObjectives ? (
+                  <p className="mb-4 text-meta text-ink/70">Cargando objetivos de hoy...</p>
+                ) : dailyObjectives.length > 0 ? (
+                  <ObjectiveChecklist
+                    title="Objetivos de hoy"
+                    objectives={dailyObjectives}
+                    onToggle={handleToggleDailyObjective}
+                  />
+                ) : (
+                  <p className="mb-4 text-meta text-ink/70">No estableciste objetivos para hoy por la mañana</p>
+                )
+              )}
 
-        {session?.user && (
-          <div className="mb-4 flex min-h-[44px] items-center gap-3">
-            <input
-              type="checkbox"
-              id="isPrivate"
-              checked={isPrivate}
-              onChange={(e) => setIsPrivate(e.target.checked)}
-              className="h-4 w-4 cursor-pointer accent-ink"
-            />
-            <label htmlFor="isPrivate" className="cursor-pointer text-meta text-ink/70">
-              Este susurro es solo para mí
-            </label>
-          </div>
-        )}
+              {!isDay && session?.user?.id && (
+                <WhisperHabitSelector
+                  userId={session.user.id}
+                  onSelectionChange={handleHabitSelectionChange}
+                />
+              )}
 
-        {error && (
-          <p role="alert" className="mb-4 flex items-start gap-2 text-meta font-medium text-ink">
-            <CircleAlert className="mt-0.5 h-[18px] w-[18px] flex-shrink-0" strokeWidth={1.5} aria-hidden="true" />
-            {error}
-          </p>
-        )}
+              {!isDay && session?.user?.id && (
+                <ManifestationSection
+                  isDay={isDay}
+                  userId={session.user.id}
+                  onSelectionChange={setSelectedManifestationIds}
+                  onFulfilled={setCelebrationManifestation}
+                />
+              )}
 
-        {confirmation && (
-          <p role="status" aria-live="polite" className="mb-4 flex items-center gap-2 text-meta font-medium text-ink">
-            <Check className="h-[18px] w-[18px] flex-shrink-0" strokeWidth={1.5} aria-hidden="true" />
-            {confirmation}
-          </p>
-        )}
+              {activeChallenge && session?.user && (
+                <ChallengeToggle
+                  challenge={activeChallenge}
+                  checked={participateInChallenge}
+                  onChange={setParticipateInChallenge}
+                />
+              )}
+            </div>
 
-        <button
-          type="submit"
-          disabled={!canSubmit}
-          className="min-h-[48px] w-full rounded-lg bg-ink px-6 py-3 font-medium text-canvas transition-opacity active:opacity-60 disabled:cursor-not-allowed disabled:opacity-40"
-          aria-label="Guardar susurro"
-        >
-          {isSubmitting ? 'Guardando...' : 'Susurrar'}
-        </button>
-      </form>
+            {session?.user && (
+              <div className="mb-4 flex min-h-[44px] items-center gap-3">
+                <input
+                  type="checkbox"
+                  id="isPrivate"
+                  checked={isPrivate}
+                  onChange={(e) => setIsPrivate(e.target.checked)}
+                  className="h-4 w-4 cursor-pointer accent-ink"
+                />
+                <label htmlFor="isPrivate" className="cursor-pointer text-meta text-ink/70">
+                  Este whisper es solo para mí
+                </label>
+              </div>
+            )}
+
+            {error && (
+              <p role="alert" className="mb-4 flex items-start gap-2 text-meta font-medium text-ink">
+                <CircleAlert className="mt-0.5 h-[18px] w-[18px] flex-shrink-0" strokeWidth={1.5} aria-hidden="true" />
+                {error}
+              </p>
+            )}
+
+            {confirmation && (
+              <p role="status" aria-live="polite" className="mb-4 flex items-center gap-2 text-meta font-medium text-ink">
+                <Check className="h-[18px] w-[18px] flex-shrink-0" strokeWidth={1.5} aria-hidden="true" />
+                {confirmation}
+              </p>
+            )}
+
+            <button
+              type="submit"
+              disabled={!canSubmit}
+              className="min-h-[48px] w-full rounded-lg bg-ink px-6 py-3 font-medium text-canvas transition-opacity active:opacity-60 disabled:cursor-not-allowed disabled:opacity-40"
+              aria-label="Guardar whisper"
+            >
+              {isSubmitting ? 'Guardando…' : 'Publicar'}
+            </button>
+          </form>
+        </>
+      )}
 
       <ManifestationCelebrationModal
         isOpen={celebrationManifestation !== null}

@@ -47,7 +47,7 @@ export default function PrivacidadPage() {
       <h2>Tus derechos</h2>
       <p>
         Puedes ejercer tus derechos de acceso, rectificación, supresión, portabilidad, limitación
-        y oposición escribiendo a [PENDIENTE: email de contacto]. También puedes eliminar tu
+        y oposición escribiendo desde <a href="/ayuda" className="underline">Ayuda y contacto</a> (categoría «Privacidad»). También puedes eliminar tu
         cuenta y tus datos desde tu perfil.
       </p>
 

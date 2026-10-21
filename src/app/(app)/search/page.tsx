@@ -8,6 +8,10 @@ import { Search, X } from 'lucide-react';
 import Avatar from '@/components/Avatar';
 import FollowButton from '@/components/FollowButton';
 
+// Nuestro botón de limpiar es el único: el nativo de type=search se oculta.
+const NATIVE_CLEAR_HIDDEN_CLASS =
+  'appearance-none [&::-webkit-search-cancel-button]:appearance-none [&::-webkit-search-decoration]:appearance-none';
+
 export default function SearchPage() {
   const router = useRouter();
   const { session, isLoading: authLoading } = useAuthSession();
@@ -48,7 +52,7 @@ export default function SearchPage() {
             placeholder="Buscar por nombre, alias o BSY ID..."
             value={query}
             onChange={e => setQuery(e.target.value)}
-            className="w-full pl-10 pr-10 py-3 rounded-lg border border-ink/10 transition-colors focus:outline-none focus:border-ink/30 bg-field text-ink placeholder-ink/60"
+            className={`${NATIVE_CLEAR_HIDDEN_CLASS} w-full pl-10 pr-10 py-3 rounded-lg border border-ink/10 transition-colors focus:outline-none focus:border-ink/30 bg-field text-ink placeholder-ink/60`}
             aria-label="Buscar usuarios"
           />
           {query && (

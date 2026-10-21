@@ -32,6 +32,11 @@ vi.mock('@/lib/referrals', () => ({
   getAffiliateCheckoutInfo: (...args: unknown[]) => mockGetAffiliateCheckoutInfo(...args),
 }));
 
+const mockGetFounderOffer = vi.fn();
+vi.mock('@/lib/founder-offer', () => ({
+  getFounderOffer: (...args: unknown[]) => mockGetFounderOffer(...args),
+}));
+
 import { POST } from '../route';
 
 const USER_ID = '550e8400-e29b-41d4-a716-446655440000';
@@ -52,6 +57,7 @@ function makeRequest(body: Record<string, unknown>): NextRequest {
 beforeEach(() => {
   vi.clearAllMocks();
   mockGetAffiliateCheckoutInfo.mockResolvedValue(null);
+  mockGetFounderOffer.mockResolvedValue(null);
 });
 
 describe('POST /api/billing/checkout', () => {
@@ -122,6 +128,8 @@ describe('POST /api/billing/checkout', () => {
         subscription_data: { metadata: { user_id: USER_ID, plan_code: 'plus', interval: 'monthly' } },
         success_url: expect.stringMatching(/\/suscripcion\/confirmada\?session_id=\{CHECKOUT_SESSION_ID\}$/),
         cancel_url: expect.stringMatching(/\/precios\?checkout=cancelled$/),
+        locale: 'es',
+        billing_address_collection: 'auto',
       })
     );
   });
@@ -210,6 +218,94 @@ describe('POST /api/billing/checkout', () => {
 
       expect(res.status).toBe(200);
       expect(create).toHaveBeenCalled();
+    });
+  });
+
+  describe('founder offer backstop', () => {
+    function mockConfiguredCheckout() {
+      const create = vi.fn().mockResolvedValue({ url: 'https://checkout.stripe.com/f' });
+      mockGetStripeClient.mockReturnValue({ checkout: { sessions: { create } } });
+      mockFrom.mockImplementation((table: string) => ({
+        select: vi.fn().mockReturnThis(),
+        eq: vi.fn().mockReturnThis(),
+        maybeSingle: vi.fn().mockResolvedValue(
+          table === 'subscriptions'
+            ? { data: null, error: null }
+            : { data: { stripe_price_id_monthly: 'price_123' }, error: null }
+        ),
+      }));
+      return create;
+    }
+
+    it('returns 409 with the remaining slots and starts no charge while the user can still be a founder', async () => {
+      mockGetServerSession.mockResolvedValue(mockSession);
+      const create = mockConfiguredCheckout();
+      mockGetFounderOffer.mockResolvedValue({ remaining: 19 });
+
+      const res = await POST(makeRequest({ planCode: 'pro', interval: 'monthly' }));
+
+      expect(res.status).toBe(409);
+      expect(await res.json()).toEqual(
+        expect.objectContaining({ founderOfferAvailable: true, remaining: 19 })
+      );
+      expect(mockGetFounderOffer).toHaveBeenCalledWith(USER_ID);
+      expect(create).not.toHaveBeenCalled();
+    });
+
+    it('treats acknowledgeFounderOffer=false like a missing flag', async () => {
+      mockGetServerSession.mockResolvedValue(mockSession);
+      const create = mockConfiguredCheckout();
+      mockGetFounderOffer.mockResolvedValue({ remaining: 3 });
+
+      const res = await POST(makeRequest({ planCode: 'pro', interval: 'monthly', acknowledgeFounderOffer: false }));
+
+      expect(res.status).toBe(409);
+      expect(create).not.toHaveBeenCalled();
+    });
+
+    it('opens the checkout when the user explicitly acknowledges the offer', async () => {
+      mockGetServerSession.mockResolvedValue(mockSession);
+      const create = mockConfiguredCheckout();
+      mockGetFounderOffer.mockResolvedValue({ remaining: 19 });
+
+      const res = await POST(makeRequest({ planCode: 'pro', interval: 'monthly', acknowledgeFounderOffer: true }));
+
+      expect(res.status).toBe(200);
+      expect(mockGetFounderOffer).not.toHaveBeenCalled();
+      expect(create).toHaveBeenCalledWith(expect.objectContaining({ locale: 'es' }));
+      expect(create.mock.calls[0][0].metadata).toEqual({ user_id: USER_ID, plan_code: 'pro', interval: 'monthly' });
+    });
+
+    it('opens the checkout without asking when the offer does not apply', async () => {
+      mockGetServerSession.mockResolvedValue(mockSession);
+      const create = mockConfiguredCheckout();
+
+      const res = await POST(makeRequest({ planCode: 'plus', interval: 'monthly' }));
+
+      expect(res.status).toBe(200);
+      expect(create).toHaveBeenCalled();
+    });
+
+    it('rejects a non-boolean acknowledgeFounderOffer', async () => {
+      mockGetServerSession.mockResolvedValue(mockSession);
+      const res = await POST(makeRequest({ planCode: 'plus', interval: 'monthly', acknowledgeFounderOffer: 'yes' }));
+      expect(res.status).toBe(400);
+    });
+
+    it('lets the live-subscription guard win over the founder offer', async () => {
+      mockGetServerSession.mockResolvedValue(mockSession);
+      mockGetStripeClient.mockReturnValue({ checkout: { sessions: { create: vi.fn() } } });
+      mockFrom.mockReturnValue({
+        select: vi.fn().mockReturnThis(),
+        eq: vi.fn().mockReturnThis(),
+        maybeSingle: vi.fn().mockResolvedValue({ data: { stripe_subscription_id: 'sub_1', status: 'active' }, error: null }),
+      });
+
+      const res = await POST(makeRequest({ planCode: 'plus', interval: 'monthly' }));
+
+      expect(res.status).toBe(409);
+      expect((await res.json()).founderOfferAvailable).toBeUndefined();
+      expect(mockGetFounderOffer).not.toHaveBeenCalled();
     });
   });
 });

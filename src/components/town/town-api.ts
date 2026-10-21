@@ -1,6 +1,7 @@
 import type { FocusKind } from '@/lib/focus-sessions';
 import type { TownGrowth, TownSettingsPatch, TownView, VisitorTown } from '@/lib/town';
 import type { TownPlaque, VisitNote } from '@/lib/town-store';
+import type { DistrictPieces } from '@/lib/town-pieces';
 import { getUpgradeMessage, isUpgradeRequiredBody } from '@/lib/upgrade';
 
 export interface TownApiResult<T> {
@@ -50,6 +51,14 @@ export function fetchPlaques(kind: FocusKind): Promise<TownApiResult<{ readonly 
 
 export function fetchGrowth(sessionId: string): Promise<TownApiResult<{ readonly growth: TownGrowth }>> {
   return request(`/api/town/growth?sessionId=${encodeURIComponent(sessionId)}`);
+}
+
+export function fetchPieces(): Promise<TownApiResult<{ readonly districts: readonly DistrictPieces[] }>> {
+  return request('/api/town/pieces');
+}
+
+export function fetchVisitPieces(userId: string): Promise<TownApiResult<{ readonly districts: readonly DistrictPieces[] }>> {
+  return request(`/api/town/${encodeURIComponent(userId)}/pieces`);
 }
 
 export function fetchOwnNotes(): Promise<TownApiResult<{ readonly notes: readonly VisitNote[] }>> {

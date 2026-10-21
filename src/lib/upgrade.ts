@@ -61,7 +61,7 @@ type PlanStatusInput = Pick<
 
 /** Una línea de estado sobria para la tarjeta de plan del perfil. */
 export function describePlanStatus(summary: PlanStatusInput, options: { readonly isTwa?: boolean } = {}): string {
-  if (summary.isFounder) return 'Fundador: Pro de por vida';
+  if (summary.isFounder) return 'Miembro fundador: Pro de por vida';
   if (summary.planCode === 'free') return 'Plan gratuito';
   if (summary.status === 'trialing' && summary.trialEnd) return `Prueba hasta el ${formatPlanDate(summary.trialEnd)}`;
   if (summary.cancelAtPeriodEnd && summary.currentPeriodEnd) {

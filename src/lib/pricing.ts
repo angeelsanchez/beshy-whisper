@@ -177,18 +177,30 @@ export function foundersRemaining(status: FoundersStatus): number {
   return Math.max(0, status.cap - status.claimed);
 }
 
+/** Donde se publica el primer whisper, que es lo que concede la plaza de fundador. */
+export const FIRST_WHISPER_PATH = '/create';
+
+export function remainingSlotsLabel(remaining: number): string {
+  return remaining === 1 ? 'queda 1 plaza' : `quedan ${remaining} plazas`;
+}
+
 export function formatPrice(amount: number): string {
   return amount.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
 const CENTS = 100;
 
-/** Euros que separan el anual de Pro del anual de Plus, redondeado al céntimo. */
-export function proAnnualPremium(plans: readonly Plan[] = PLANS): number {
+/** Euros que separan Pro de Plus en un mismo periodo de facturación, redondeado al céntimo. */
+export function proPremium(interval: BillingInterval, plans: readonly Plan[] = PLANS): number {
   const plus = plans.find((p) => p.code === 'plus')?.price;
   const pro = plans.find((p) => p.code === 'pro')?.price;
   if (!plus || !pro) return 0;
-  return Math.round((pro.annual - plus.annual) * CENTS) / CENTS;
+  return Math.round((pro[interval] - plus[interval]) * CENTS) / CENTS;
+}
+
+/** Euros que separan el anual de Pro del anual de Plus (la regla de precios: como mucho 5 €/año). */
+export function proAnnualPremium(plans: readonly Plan[] = PLANS): number {
+  return proPremium('annual', plans);
 }
 
 /** Como `formatPrice`, pero sin decimales cuando el importe es entero ("10" en vez de "10,00"). */

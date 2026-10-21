@@ -13,6 +13,7 @@ import AdminSubscriptionsPanel from '@/components/AdminSubscriptionsPanel';
 import AdminValidationPanel from '@/components/AdminValidationPanel';
 import AdminAffiliatesPanel from '@/components/AdminAffiliatesPanel';
 import AdminReportsPanel from '@/components/AdminReportsPanel';
+import AdminSupportPanel from '@/components/AdminSupportPanel';
 
 interface Entry {
   id: string;
@@ -29,7 +30,7 @@ interface Entry {
 
 const ADMIN_ENTRY_SELECT = `${ENTRY_PUBLIC_COLUMNS}, users:user_id (alias)`;
 
-type AdminTab = 'entries' | 'reports' | 'challenges' | 'initiatives' | 'config' | 'subscriptions' | 'validation' | 'affiliates';
+type AdminTab = 'entries' | 'reports' | 'support' | 'challenges' | 'initiatives' | 'config' | 'subscriptions' | 'validation' | 'affiliates';
 
 export default function AdminPage() {
   const [activeTab, setActiveTab] = useState<AdminTab>('entries');
@@ -314,6 +315,7 @@ export default function AdminPage() {
   const tabs: { key: AdminTab; label: string; count?: number }[] = [
     { key: 'entries', label: 'Whispers', count: entries.length },
     { key: 'reports', label: 'Denuncias' },
+    { key: 'support', label: 'Soporte' },
     { key: 'challenges', label: 'Retos', count: challenges.length },
     { key: 'initiatives', label: 'Iniciativas', count: initiatives.length },
     { key: 'config', label: 'Config' },
@@ -731,6 +733,8 @@ export default function AdminPage() {
       {activeTab === 'affiliates' && <AdminAffiliatesPanel />}
 
       {activeTab === 'reports' && <AdminReportsPanel />}
+
+      {activeTab === 'support' && <AdminSupportPanel />}
     </div>
   );
 }

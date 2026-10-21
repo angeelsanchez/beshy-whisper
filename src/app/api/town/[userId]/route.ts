@@ -24,7 +24,7 @@ export async function GET(_request: NextRequest, { params }: RouteContext): Prom
       getTownView(ownerId, new Date(), access.settings),
       hasNoteToday(ownerId, viewerId, getTodayDate()),
     ]);
-    return NextResponse.json({ town: toVisitorTown({ town, ownerId, ownerAlias: access.ownerAlias, noteLeftToday }) });
+    return NextResponse.json({ town: toVisitorTown({ town, ownerId, ownerName: access.ownerName, noteLeftToday }) });
   } catch (error) {
     return serverError('town visit GET', error);
   }

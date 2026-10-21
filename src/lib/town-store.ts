@@ -9,12 +9,15 @@ import {
   OWNER_NOTES_LIMIT,
   PLAQUES_LIMIT,
   TOWN_KINDS,
+  UNKNOWN_USER_NAME,
   deriveTown,
   parseLayout,
+  userDisplayName,
   type TownInputs,
   type TownSettings,
   type TownSettingsUpdate,
   type TownView,
+  type UserNameFields,
 } from '@/lib/town';
 import { getActivePlan } from '@/lib/entitlements';
 
@@ -137,7 +140,23 @@ const UPDATE_COLUMNS: Readonly<Record<keyof TownSettingsUpdate, string>> = {
   layout: 'layout',
 };
 
+/**
+ * Las visitas nacen cerradas (privacidad por defecto), pero la columna `visits_enabled` tiene
+ * DEFAULT true: si aún no hay fila, se siembra con las visitas cerradas antes de guardar otro
+ * ajuste. `ignoreDuplicates` deja intactas las filas que ya existen.
+ */
+async function seedSettingsRow(userId: string, now: Date): Promise<void> {
+  const { error } = await supabaseAdmin
+    .from('town_settings')
+    .upsert(
+      { user_id: userId, visits_enabled: DEFAULT_TOWN_SETTINGS.visitsEnabled, updated_at: now.toISOString() },
+      { onConflict: 'user_id', ignoreDuplicates: true },
+    );
+  if (error) fail('seed settings', error);
+}
+
 export async function saveTownSettings(userId: string, update: TownSettingsUpdate, now: Date): Promise<TownSettings> {
+  if (update.visitsEnabled === undefined) await seedSettingsRow(userId, now);
   const row: Record<string, unknown> = { user_id: userId, updated_at: now.toISOString() };
   for (const [key, column] of Object.entries(UPDATE_COLUMNS) as [keyof TownSettingsUpdate, string][]) {
     if (update[key] !== undefined) row[column] = update[key];
@@ -214,14 +233,14 @@ export async function getOwnFinishedSession(userId: string, sessionId: string): 
 export type VisitDenial = 'self' | 'not_found' | 'not_mutual' | 'closed';
 
 export type VisitAccess =
-  | { readonly ok: true; readonly ownerAlias: string; readonly settings: TownSettings }
+  | { readonly ok: true; readonly ownerName: string; readonly settings: TownSettings }
   | { readonly ok: false; readonly reason: VisitDenial };
 
-async function getUserAlias(userId: string): Promise<string | null> {
+async function getUserName(userId: string): Promise<string | null> {
   const { data, error } = await supabaseAdmin.from('users').select('id, alias, name').eq('id', userId).maybeSingle();
   if (error) fail('get user', error);
   if (!data) return null;
-  return (data.alias as string | null) || (data.name as string | null) || 'Sin alias';
+  return userDisplayName(data as UserNameFields);
 }
 
 /**
@@ -231,12 +250,12 @@ async function getUserAlias(userId: string): Promise<string | null> {
  */
 export async function checkVisitAccess(viewerId: string, ownerId: string): Promise<VisitAccess> {
   if (viewerId === ownerId) return { ok: false, reason: 'self' };
-  const [alias, blocked] = await Promise.all([getUserAlias(ownerId), isBlockedBetween(viewerId, ownerId)]);
-  if (!alias || blocked) return { ok: false, reason: 'not_found' };
+  const [ownerName, blocked] = await Promise.all([getUserName(ownerId), isBlockedBetween(viewerId, ownerId)]);
+  if (!ownerName || blocked) return { ok: false, reason: 'not_found' };
   if (!(await areMutualFollows(viewerId, ownerId))) return { ok: false, reason: 'not_mutual' };
   const settings = await getTownSettings(ownerId);
   if (!settings.visitsEnabled || settings.paperMode) return { ok: false, reason: 'closed' };
-  return { ok: true, ownerAlias: alias, settings };
+  return { ok: true, ownerName, settings };
 }
 
 export async function hasNoteToday(ownerId: string, authorId: string, date: string): Promise<boolean> {
@@ -263,7 +282,8 @@ export interface VisitNote {
   readonly body: string;
   readonly date: string;
   readonly createdAt: string;
-  readonly author: { readonly id: string; readonly alias: string };
+  /** `name`: nombre visible del autor (nombre, o alias si no tiene), como en su perfil. */
+  readonly author: { readonly id: string; readonly name: string };
 }
 
 interface NoteRow {
@@ -289,13 +309,11 @@ export async function createVisitNote(input: CreateVisitNoteInput): Promise<{ re
   return { id: (data as { id: string }).id };
 }
 
-async function getAliases(ids: readonly string[]): Promise<ReadonlyMap<string, string>> {
+async function getUserNames(ids: readonly string[]): Promise<ReadonlyMap<string, string>> {
   if (ids.length === 0) return new Map();
   const { data, error } = await supabaseAdmin.from('users').select('id, alias, name').in('id', [...ids]);
-  if (error) fail('get aliases', error);
-  return new Map(
-    ((data ?? []) as { id: string; alias: string | null; name: string | null }[]).map((u) => [u.id, u.alias || u.name || 'Sin alias']),
-  );
+  if (error) fail('get user names', error);
+  return new Map(((data ?? []) as ({ id: string } & UserNameFields)[]).map((u) => [u.id, userDisplayName(u)]));
 }
 
 /** Buzón del dueño, más recientes primero, sin notas de usuarios bloqueados en ningún sentido. */
@@ -309,13 +327,13 @@ export async function listOwnerNotes(ownerId: string): Promise<readonly VisitNot
   if (error) fail('list notes', error);
   const hidden = await getHiddenUserIds(ownerId);
   const rows = ((data ?? []) as NoteRow[]).filter((row) => !hidden.has(row.author_id));
-  const aliases = await getAliases([...new Set(rows.map((row) => row.author_id))]);
+  const names = await getUserNames([...new Set(rows.map((row) => row.author_id))]);
   return rows.map((row) => ({
     id: row.id,
     body: row.body,
     date: row.note_date,
     createdAt: row.created_at,
-    author: { id: row.author_id, alias: aliases.get(row.author_id) ?? 'Sin alias' },
+    author: { id: row.author_id, name: names.get(row.author_id) ?? UNKNOWN_USER_NAME },
   }));
 }
 

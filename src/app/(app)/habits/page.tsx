@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useMemo, useCallback } from 'react';
+import OnboardingHint from '@/components/onboarding/OnboardingHint';
 import { useRouter } from 'next/navigation';
 import { useAuthSession } from '@/hooks/useAuthSession';
 import { useTheme } from '@/context/ThemeContext';
@@ -231,6 +232,8 @@ export default function HabitsPage(): React.ReactElement | null {
         <h1 className="text-title font-semibold text-ink">
           Hoy
         </h1>
+
+        <OnboardingHint />
 
         <HabitTabs
           options={TAB_OPTIONS}

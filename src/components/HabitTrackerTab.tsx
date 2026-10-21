@@ -6,6 +6,9 @@ import type { HabitStatData } from '@/hooks/useHabitStats';
 import HabitCard from './HabitCard';
 import { ChevronLeft, ChevronRight, Plus } from 'lucide-react';
 import { getWeekCompletionCount } from '@/utils/habit-helpers';
+import UpgradePrompt from '@/components/UpgradePrompt';
+import { useHabitLimit } from '@/hooks/useHabitLimit';
+import { getHabitLimitMessage, getHabitLimitTitle, isHabitLimitReached } from '@/lib/habit-limit';
 
 interface HabitTrackerTabProps {
   readonly habits: readonly Habit[];
@@ -43,6 +46,18 @@ export default function HabitTrackerTab({
   onAdd,
 }: HabitTrackerTabProps): React.ReactElement {
   const [displayDate, setDisplayDate] = useState(today);
+  const { status: limitStatus } = useHabitLimit();
+  const [limitPromptOpen, setLimitPromptOpen] = useState(false);
+  const limitMax = limitStatus?.max ?? null;
+
+  // The plan quota is checked before the wizard opens, not after three steps of work.
+  const handleAdd = useCallback(() => {
+    if (isHabitLimitReached(limitStatus, habits.length)) {
+      setLimitPromptOpen(true);
+      return;
+    }
+    onAdd();
+  }, [limitStatus, habits.length, onAdd]);
 
   const parseDate = (dateStr: string) => {
     const [year, month, day] = dateStr.split('-').map(Number);
@@ -156,12 +171,20 @@ export default function HabitTrackerTab({
       )}
 
       <button
-        onClick={onAdd}
+        type="button"
+        onClick={handleAdd}
         className="inline-flex items-center gap-2 py-2 text-sm font-medium text-ink/70 transition-colors hover:text-ink active:opacity-60"
       >
         <Plus className="w-[18px] h-[18px]" strokeWidth={1.5} />
         Nuevo hábito
       </button>
+
+      <UpgradePrompt
+        open={limitPromptOpen}
+        onClose={() => setLimitPromptOpen(false)}
+        title={getHabitLimitTitle(limitMax)}
+        message={getHabitLimitMessage(limitMax)}
+      />
     </div>
   );
 }

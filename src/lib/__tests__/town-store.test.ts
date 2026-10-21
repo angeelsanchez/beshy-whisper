@@ -142,15 +142,38 @@ describe('settings', () => {
     await expect(getTownSettings(OWNER)).rejects.toBeInstanceOf(TownStoreError);
   });
 
-  it('upserts only provided columns', async () => {
-    mocks.db.current.queue('town_settings', { data: settingsRow });
+  it('seeds a missing row with visits closed, then upserts only provided columns', async () => {
+    mocks.db.current.queue('town_settings', { data: null }, { data: settingsRow });
     const saved = await saveTownSettings(OWNER, { paperMode: true, name: null, layout: { faro: 8 }, restWeekday: undefined }, NOW);
     expect(saved.name).toBe('Villa');
-    const [row, options] = callsFor('town_settings', 'upsert')[0] as [Record<string, unknown>, unknown];
-    expect(row).toEqual({ user_id: OWNER, updated_at: NOW.toISOString(), paper_mode: true, name: null, layout: { faro: 8 } });
-    expect(options).toEqual({ onConflict: 'user_id' });
+    const upserts = callsFor('town_settings', 'upsert') as [Record<string, unknown>, unknown][];
+    expect(upserts[0]).toEqual([
+      { user_id: OWNER, visits_enabled: false, updated_at: NOW.toISOString() },
+      { onConflict: 'user_id', ignoreDuplicates: true },
+    ]);
+    expect(upserts[1]).toEqual([
+      { user_id: OWNER, updated_at: NOW.toISOString(), paper_mode: true, name: null, layout: { faro: 8 } },
+      { onConflict: 'user_id' },
+    ]);
     mocks.db.current.queue('town_settings', DB_ERROR);
     await expect(saveTownSettings(OWNER, {}, NOW)).rejects.toBeInstanceOf(TownStoreError);
+    mocks.db.current.queue('town_settings', { data: null }, DB_ERROR);
+    await expect(saveTownSettings(OWNER, {}, NOW)).rejects.toBeInstanceOf(TownStoreError);
+  });
+
+  it('does not seed when the visits toggle itself is being saved', async () => {
+    mocks.db.current.queue('town_settings', { data: { ...settingsRow, visits_enabled: true } });
+    const saved = await saveTownSettings(OWNER, { visitsEnabled: true }, NOW);
+    expect(saved.visitsEnabled).toBe(true);
+    const upserts = callsFor('town_settings', 'upsert') as [Record<string, unknown>, unknown][];
+    expect(upserts).toHaveLength(1);
+    expect(upserts[0][0]).toEqual({ user_id: OWNER, updated_at: NOW.toISOString(), visits_enabled: true });
+  });
+
+  it('keeps visits closed by default when there is no settings row', () => {
+    expect(DEFAULT_TOWN_SETTINGS.visitsEnabled).toBe(false);
+    expect(mapSettingsRow(null).visitsEnabled).toBe(false);
+    expect(mapSettingsRow({ ...settingsRow, visits_enabled: true }).visitsEnabled).toBe(true);
   });
 });
 
@@ -245,10 +268,24 @@ describe('checkVisitAccess', () => {
     expect(await checkVisitAccess(VIEWER, OWNER)).toEqual({ ok: false, reason: 'closed' });
   });
 
-  it('allows a mutual friend with visits open (default settings)', async () => {
-    mocks.db.current.queue('users', { data: { id: OWNER, alias: null, name: null } });
+  it('keeps a town without settings closed to visits (privacy by default)', async () => {
+    mocks.db.current.queue('users', { data: { id: OWNER, alias: 'BSY046', name: 'Bruno' } });
+    expect(await checkVisitAccess(VIEWER, OWNER)).toEqual({ ok: false, reason: 'closed' });
+  });
+
+  it('allows a mutual friend once visits are open, naming the owner as in the profile', async () => {
+    const open = { ...settingsRow, visits_enabled: true };
+    mocks.db.current.queue(
+      'users',
+      { data: { id: OWNER, alias: 'BSY046', name: 'Bruno' } },
+      { data: { id: OWNER, alias: 'BSY046', name: '  ' } },
+      { data: { id: OWNER, alias: null, name: null } },
+    );
+    mocks.db.current.queue('town_settings', { data: open }, { data: open }, { data: open });
     const access = await checkVisitAccess(VIEWER, OWNER);
-    expect(access).toEqual({ ok: true, ownerAlias: 'Sin alias', settings: DEFAULT_TOWN_SETTINGS });
+    expect(access).toEqual({ ok: true, ownerName: 'Bruno', settings: mapSettingsRow(open) });
+    expect(await checkVisitAccess(VIEWER, OWNER)).toMatchObject({ ok: true, ownerName: 'BSY046' });
+    expect(await checkVisitAccess(VIEWER, OWNER)).toMatchObject({ ok: true, ownerName: 'Usuario' });
   });
 
   it('throws on DB errors reading the owner', async () => {
@@ -275,7 +312,7 @@ describe('visit notes', () => {
     await expect(createVisitNote(input)).rejects.toBeInstanceOf(TownStoreError);
   });
 
-  it('lists the owner’s mailbox without blocked authors and with aliases', async () => {
+  it('lists the owner’s mailbox without blocked authors and with display names', async () => {
     mocks.getHiddenUserIds.mockResolvedValue(new Set(['blocked']));
     mocks.db.current.queue('town_visit_notes', {
       data: [
@@ -284,9 +321,9 @@ describe('visit notes', () => {
         { id: 'n0', author_id: 'gone', body: 'Adiós', note_date: '2026-10-19', created_at: '2026-10-19T09:00:00Z' },
       ],
     });
-    mocks.db.current.queue('users', { data: [{ id: 'a1', alias: 'ana', name: null }, { id: 'x', alias: null, name: null }] });
+    mocks.db.current.queue('users', { data: [{ id: 'a1', alias: 'BSY047', name: 'Ana' }, { id: 'x', alias: null, name: null }] });
     const notes = await listOwnerNotes(OWNER);
-    expect(notes.map((n) => [n.id, n.author.alias])).toEqual([['n2', 'ana'], ['n0', 'Sin alias']]);
+    expect(notes.map((n) => [n.id, n.author.name])).toEqual([['n2', 'Ana'], ['n0', 'Usuario']]);
     expect(callsFor('town_visit_notes', 'eq')).toEqual([['owner_id', OWNER]]);
     expect(mocks.getHiddenUserIds).toHaveBeenCalledWith(OWNER);
   });
@@ -302,7 +339,7 @@ describe('visit notes', () => {
     await expect(listOwnerNotes(OWNER)).rejects.toBeInstanceOf(TownStoreError);
     mocks.db.current.queue('town_visit_notes', { data: [{ id: 'n', author_id: 'a', body: 'b', note_date: 'd', created_at: 'c' }] });
     mocks.db.current.queue('users', { data: null });
-    expect((await listOwnerNotes(OWNER))[0].author.alias).toBe('Sin alias');
+    expect((await listOwnerNotes(OWNER))[0].author.name).toBe('Usuario');
   });
 
   it('deletes only notes in the owner’s own mailbox', async () => {

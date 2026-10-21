@@ -23,7 +23,7 @@ vi.mock('@/hooks/useBlockedUsers', () => ({
 }));
 vi.mock('@/hooks/useActiveChallenge', () => ({ useActiveChallenge: () => ({ challenge: null }) }));
 vi.mock('@/lib/supabase', () => ({
-  supabase: { from: () => ({ select: () => Promise.resolve({ error: null }) }) },
+  supabase: { from: () => ({ select: () => ({ abortSignal: () => Promise.resolve({ error: null }) }) }) },
 }));
 vi.mock('@/lib/logger', () => ({ logger: { error: vi.fn(), warn: vi.fn(), info: vi.fn() } }));
 vi.mock('@/components/LikeButton', () => ({ default: () => null }));

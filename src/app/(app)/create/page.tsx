@@ -45,12 +45,7 @@ function getReminderMessage({ hasDayPost, hasNightPost, isDaytime }: ReminderSta
   if (!isDaytime && !hasNightPost) {
     return 'Te falta tu whisper de noche. ¿Qué reflexiones o aprendizajes tienes para hoy?';
   }
-  if (isDaytime && !hasNightPost) {
-    return 'Ya tienes tu whisper de día. Vuelve por la noche para tu reflexión nocturna.';
-  }
-  if (!isDaytime && !hasDayPost) {
-    return 'Ya tienes tu whisper de noche. No olvides tu whisper matutino para mañana.';
-  }
+  // The current slot is written: WhisperForm already says when the next one opens.
   return null;
 }
 

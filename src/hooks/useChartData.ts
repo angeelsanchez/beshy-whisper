@@ -5,6 +5,7 @@ import { fetchOwnEntries } from '@/lib/own-entries-client';
 import type { OwnActivityEntry } from '@/lib/own-entries';
 import { logger } from '@/lib/logger';
 import { MOOD_VALUES, type Mood } from '@/types/mood';
+import { getStartOfWeek } from '@/utils/date-helpers';
 
 export interface WeeklyPostData {
   readonly week: string;
@@ -33,10 +34,11 @@ function getWeekLabel(date: Date): string {
   return `${day} ${month}`;
 }
 
+const DAYS_PER_WEEK = 7;
+
 function getWeekStart(date: Date, weeksAgo: number): Date {
-  const result = new Date(date);
-  result.setDate(result.getDate() - result.getDay() - weeksAgo * 7);
-  result.setHours(0, 0, 0, 0);
+  const result = getStartOfWeek(date);
+  result.setDate(result.getDate() - weeksAgo * DAYS_PER_WEEK);
   return result;
 }
 

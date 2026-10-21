@@ -27,7 +27,7 @@ const visit = (userId: string) => GET(jsonRequest(`/api/town/${userId}`, 'GET'),
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.getServerSession.mockResolvedValue(session);
-  mocks.checkVisitAccess.mockResolvedValue({ ok: true, ownerAlias: 'ana', settings: DEFAULT_TOWN_SETTINGS });
+  mocks.checkVisitAccess.mockResolvedValue({ ok: true, ownerName: 'Ana', settings: DEFAULT_TOWN_SETTINGS });
   mocks.getTownView.mockResolvedValue(sampleTown());
   mocks.hasNoteToday.mockResolvedValue(false);
 });
@@ -57,7 +57,7 @@ describe('GET /api/town/[userId]', () => {
     const res = await visit(OTHER_ID);
     expect(res.status).toBe(200);
     const { town } = await res.json();
-    expect(town).toMatchObject({ ownerId: OTHER_ID, ownerAlias: 'ana', noteLeftToday: true });
+    expect(town).toMatchObject({ ownerId: OTHER_ID, ownerName: 'Ana', noteLeftToday: true });
     expect(town.plan).toBeUndefined();
     expect(town.totals).toBeUndefined();
     expect(town.districts).toBeUndefined();

@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { X, CircleAlert } from 'lucide-react';
 import ChoiceChip from '@/components/habit-wizard/ChoiceChip';
 import { DEFAULT_HABIT_COLOR } from '@/components/habit-wizard/constants';
+import { WEEKDAY_INITIALS, WEEKDAY_ORDER } from '@/utils/date-helpers';
 
 interface HabitFormData {
   name: string;
@@ -26,7 +27,6 @@ interface HabitFormProps {
   mode: 'create' | 'edit';
 }
 
-const DAY_LABELS = ['D', 'L', 'M', 'X', 'J', 'V', 'S'] as const;
 const ALL_DAYS = [0, 1, 2, 3, 4, 5, 6];
 const WEEKDAYS = [1, 2, 3, 4, 5];
 
@@ -192,14 +192,14 @@ export default function HabitForm({ isOpen, onClose, onSubmit, onDelete, initial
               Días
             </label>
             <div className="flex gap-1.5 mb-2">
-              {DAY_LABELS.map((label, dayIndex) => (
+              {WEEKDAY_ORDER.map((dayIndex) => (
                 <ChoiceChip
                   key={dayIndex}
                   selected={targetDays.includes(dayIndex)}
                   onClick={() => toggleDay(dayIndex)}
                   className="flex-1 py-2"
                 >
-                  {label}
+                  {WEEKDAY_INITIALS[dayIndex]}
                 </ChoiceChip>
               ))}
             </div>

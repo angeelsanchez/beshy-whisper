@@ -9,9 +9,14 @@ import dynamic from 'next/dynamic';
 import { useAuthSession } from '@/hooks/useAuthSession';
 import { logger } from '@/lib/logger';
 import TwaDetector from '@/components/TwaDetector';
+import { ONBOARDING_AFTER_NAME_DELAY_MS } from '@/lib/onboarding';
 
 // Dynamically import the modal to avoid SSR issues
 const NameInputModal = dynamic(() => import('@/components/NameInputModal'), {
+  ssr: false,
+});
+
+const OnboardingGate = dynamic(() => import('@/components/onboarding/OnboardingGate'), {
   ssr: false,
 });
 
@@ -35,6 +40,7 @@ function SentryUserContext({ children }: Readonly<{ children: React.ReactNode }>
 function AuthWrapper({ children }: { children: React.ReactNode }) {
   const { session, status } = useAuthSession();
   const [showNameModal, setShowNameModal] = useState(false);
+  const [nameModalWasShown, setNameModalWasShown] = useState(false);
   const [checkedNameStatus, setCheckedNameStatus] = useState(false);
 
   useEffect(() => {
@@ -54,6 +60,7 @@ function AuthWrapper({ children }: { children: React.ReactNode }) {
         
         if (data.needsNameInput) {
           setShowNameModal(true);
+          setNameModalWasShown(true);
         }
         
         setCheckedNameStatus(true);
@@ -69,6 +76,10 @@ function AuthWrapper({ children }: { children: React.ReactNode }) {
     <>
       {children}
       {showNameModal && <NameInputModal onClose={() => setShowNameModal(false)} />}
+      <OnboardingGate
+        ready={checkedNameStatus && !showNameModal}
+        delayMs={nameModalWasShown ? ONBOARDING_AFTER_NAME_DELAY_MS : 0}
+      />
     </>
   );
 }

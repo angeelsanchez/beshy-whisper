@@ -11,6 +11,7 @@ import {
   updateFocus,
   type StartFocusRequest,
 } from '@/components/focus/focus-ui';
+import { useFocusEndCue } from '@/components/focus/useFocusEndCue';
 
 const TICK_INTERVAL_MS = 1000;
 
@@ -25,6 +26,8 @@ export interface UseFocusSessionReturn {
   readonly history: FocusHistory | null;
   readonly open: FocusSessionView | null;
   readonly finished: FocusSessionView | null;
+  /** Sesión recién abandonada (para enseñar el andamio que queda). */
+  readonly abandoned: FocusSessionView | null;
   readonly loading: boolean;
   readonly busy: boolean;
   readonly error: string | null;
@@ -34,6 +37,7 @@ export interface UseFocusSessionReturn {
   readonly control: (action: FocusControlAction) => Promise<void>;
   readonly saveNote: (data: FocusNoteSubmit) => Promise<void>;
   readonly closeSheet: () => void;
+  readonly closeAbandoned: () => void;
 }
 
 function serverOffset(serverNow: string): number {
@@ -44,6 +48,7 @@ export function useFocusSession(enabled = true): UseFocusSessionReturn {
   const [history, setHistory] = useState<FocusHistory | null>(null);
   const [open, setOpen] = useState<FocusSessionView | null>(null);
   const [finished, setFinished] = useState<FocusSessionView | null>(null);
+  const [abandoned, setAbandoned] = useState<FocusSessionView | null>(null);
   const [loading, setLoading] = useState(enabled);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -67,7 +72,10 @@ export function useFocusSession(enabled = true): UseFocusSessionReturn {
     if (!enabled) return;
     void refresh();
     function onVisible(): void {
-      if (document.visibilityState === 'visible') void refresh();
+      if (document.visibilityState !== 'visible') return;
+      // Al volver de segundo plano se pinta ya el estado actual (p. ej. completada), sin esperar al siguiente tick.
+      setTick(Date.now());
+      void refresh();
     }
     document.addEventListener('visibilitychange', onVisible);
     return () => document.removeEventListener('visibilitychange', onVisible);
@@ -113,6 +121,7 @@ export function useFocusSession(enabled = true): UseFocusSessionReturn {
       return;
     }
     setOpen(null);
+    if (session.status === 'abandoned') setAbandoned(session);
     if (session.status === 'finished') {
       setSheetError(null);
       setFinished(session);
@@ -145,18 +154,24 @@ export function useFocusSession(enabled = true): UseFocusSessionReturn {
     setSheetError(null);
   }, []);
 
+  const closeAbandoned = useCallback((): void => setAbandoned(null), []);
+  const nowMs = tick + offsetMs;
+  useFocusEndCue(open, nowMs);
+
   return {
     history,
     open,
     finished,
+    abandoned,
     loading,
     busy,
     error,
     sheetError,
-    nowMs: tick + offsetMs,
+    nowMs,
     start,
     control,
     saveNote,
     closeSheet,
+    closeAbandoned,
   };
 }

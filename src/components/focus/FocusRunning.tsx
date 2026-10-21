@@ -4,6 +4,14 @@ import { useState } from 'react';
 import type { FocusSessionView } from '@/lib/focus-sessions';
 import { buildProgressLine, estimateMinutes, runningHeader } from '@/lib/build-targets';
 import { focusClock, formatClock, viewActiveMs } from '@/components/focus/focus-ui';
+import FocusPieceGrowth from '@/components/focus/FocusPieceGrowth';
+import FocusEndOptions from '@/components/focus/FocusEndOptions';
+import FocusEndConfirmSheet from '@/components/focus/FocusEndConfirmSheet';
+
+const PRIMARY_BUTTON =
+  'rounded-full bg-ink px-6 py-3 text-base font-medium text-canvas transition-opacity duration-150 active:opacity-60 disabled:opacity-40';
+const SECONDARY_BUTTON =
+  'rounded-full border border-ink px-6 py-3 text-base text-ink transition-opacity duration-150 active:opacity-60 disabled:opacity-40';
 
 /** Minutos ya guardados en el edificio de la sesión y tope de nivel del plan (del pueblo). */
 export interface FocusBuildProgress {
@@ -14,6 +22,10 @@ export interface FocusBuildProgress {
 interface FocusRunningProps {
   readonly session: FocusSessionView;
   readonly build?: FocusBuildProgress | null;
+  /** Modo papel: el pueblo está oculto, así que tampoco se dibuja la pieza. */
+  readonly paperMode?: boolean;
+  /** Minutos que quedan del tope diario, si se saben. */
+  readonly remainingTodayMinutes?: number | null;
   readonly nowMs: number;
   readonly busy: boolean;
   readonly onPause: () => void;
@@ -24,13 +36,15 @@ interface FocusRunningProps {
 
 function statusLine(session: FocusSessionView, done: boolean): string {
   if (session.status === 'paused') return 'En pausa';
-  if (done) return 'Tiempo cumplido. Termina cuando quieras.';
+  if (done) return 'Completada — ciérrala cuando quieras.';
   return session.plannedMinutes === null ? 'Sesión libre' : `${session.plannedMinutes} min`;
 }
 
 export default function FocusRunning({
   session,
   build = null,
+  paperMode = false,
+  remainingTodayMinutes = null,
   nowMs,
   busy,
   onPause,
@@ -39,6 +53,7 @@ export default function FocusRunning({
   onAbandon,
 }: FocusRunningProps): React.ReactElement {
   const [confirmAbandon, setConfirmAbandon] = useState(false);
+  const [confirmEnd, setConfirmEnd] = useState(false);
   const clock = focusClock(session, nowMs);
   const paused = session.status === 'paused';
   const progressLine = build
@@ -52,6 +67,8 @@ export default function FocusRunning({
         {progressLine && <p className="text-meta tabular-nums text-ink/60">{progressLine}</p>}
         <p className="text-meta text-ink/70">{statusLine(session, clock.done)}</p>
       </div>
+
+      {!paperMode && <FocusPieceGrowth session={session} nowMs={nowMs} remainingTodayMinutes={remainingTodayMinutes} />}
 
       <p
         role="timer"
@@ -75,27 +92,42 @@ export default function FocusRunning({
       )}
 
       <div className="flex flex-wrap justify-center gap-3">
-        <button
-          type="button"
-          disabled={busy}
-          onClick={paused ? onResume : onPause}
-          className="rounded-full border border-ink px-6 py-3 text-base text-ink transition-opacity duration-150 active:opacity-60 disabled:opacity-40"
-        >
-          {paused ? 'Reanudar' : 'Pausar'}
-        </button>
-        <button
-          type="button"
-          disabled={busy}
-          onClick={onFinish}
-          className="rounded-full bg-ink px-6 py-3 text-base font-medium text-canvas transition-opacity duration-150 active:opacity-60 disabled:opacity-40"
-        >
-          Terminar
-        </button>
+        {clock.done ? (
+          <button type="button" disabled={busy} onClick={onFinish} className={PRIMARY_BUTTON}>
+            Cerrar sesión completada
+          </button>
+        ) : (
+          <>
+            <button type="button" disabled={busy} onClick={paused ? onResume : onPause} className={PRIMARY_BUTTON}>
+              {paused ? 'Reanudar' : 'Pausar'}
+            </button>
+            <button type="button" disabled={busy} onClick={() => setConfirmEnd(true)} className={SECONDARY_BUTTON}>
+              Terminar
+            </button>
+          </>
+        )}
       </div>
+
+      {confirmEnd && !clock.done && (
+        <FocusEndConfirmSheet
+          session={session}
+          nowMs={nowMs}
+          remainingTodayMinutes={remainingTodayMinutes}
+          busy={busy}
+          onContinue={() => {
+            setConfirmEnd(false);
+            if (paused) onResume();
+          }}
+          onFinish={() => {
+            setConfirmEnd(false);
+            onFinish();
+          }}
+        />
+      )}
 
       {confirmAbandon ? (
         <div className="flex items-center justify-center gap-4 text-sm">
-          <span className="text-ink/70">¿Abandonar? No contará.</span>
+          <span className="text-ink/70">¿Abandonar? No sumará; quedará en andamio.</span>
           <button type="button" disabled={busy} onClick={onAbandon} className="font-medium text-ink underline underline-offset-4">
             Sí, abandonar
           </button>
@@ -108,6 +140,8 @@ export default function FocusRunning({
           Abandonar sesión
         </button>
       )}
+
+      <FocusEndOptions running={!paused} timed={session.plannedMinutes !== null} />
     </section>
   );
 }

@@ -19,6 +19,7 @@ import {
   TOWN_DAILY_CAP_MINUTES,
   TOWN_KINDS,
   TOWN_TIER_LIMITS,
+  UNKNOWN_USER_NAME,
   baseDistrictChangeAvailableAt,
   clampLevel,
   computeGrowth,
@@ -33,6 +34,7 @@ import {
   nextHabitDetail,
   nextLevelMinutes,
   parseLayout,
+  userDisplayName,
   planSettingsUpdate,
   plaquesQuerySchema,
   resolveBaseDistrict,
@@ -266,8 +268,8 @@ describe('toVisitorTown', () => {
       plan: 'free',
       now: NOW,
     });
-    const visit = toVisitorTown({ town, ownerId: 'o1', ownerAlias: 'ana', noteLeftToday: true });
-    expect(Object.keys(visit).sort()).toEqual(['name', 'noteLeftToday', 'ownerAlias', 'ownerId', 'scene']);
+    const visit = toVisitorTown({ town, ownerId: 'o1', ownerName: 'Ana', noteLeftToday: true });
+    expect(Object.keys(visit).sort()).toEqual(['name', 'noteLeftToday', 'ownerId', 'ownerName', 'scene']);
     expect(visit.scene.buildings.some((b) => b.id === 'faro' || b.id === 'observatorio')).toBe(false);
     const school = visit.scene.buildings.find((b) => b.id === 'escuela');
     expect(school).toMatchObject({ state: 'empty', lock: null, level: 0, label: 'Escuela: solar' });
@@ -277,9 +279,19 @@ describe('toVisitorTown', () => {
     expect(plaza?.state).toBe('empty');
 
     const pro = deriveTown({ inputs: inputs({ frogsEaten: 100 }), settings: settings(), plan: 'pro', now: NOW });
-    const proVisit = toVisitorTown({ town: pro, ownerId: 'o1', ownerAlias: 'ana', noteLeftToday: false });
+    const proVisit = toVisitorTown({ town: pro, ownerId: 'o1', ownerName: 'Ana', noteLeftToday: false });
     expect(proVisit.scene.buildings.map((b) => b.id)).toContain('faro');
     expect(proVisit.scene.buildings.find((b) => b.id === 'biblioteca')?.progress).toBe(0);
+  });
+});
+
+describe('userDisplayName', () => {
+  it('prefers the name, like profiles and DMs, and falls back to alias then a neutral label', () => {
+    expect(userDisplayName({ name: 'Bruno', alias: 'BSY046' })).toBe('Bruno');
+    expect(userDisplayName({ name: '  ', alias: 'BSY046' })).toBe('BSY046');
+    expect(userDisplayName({ name: null, alias: ' ' })).toBe(UNKNOWN_USER_NAME);
+    expect(userDisplayName(null)).toBe('Usuario');
+    expect(userDisplayName(undefined)).toBe('Usuario');
   });
 });
 

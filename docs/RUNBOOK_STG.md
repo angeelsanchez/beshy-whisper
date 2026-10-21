@@ -124,6 +124,25 @@ sudo -u beshy curl -sS -X POST -H "Host: staging.whisper.beshy.es" -H @/home/bes
 En STG `PUSH_ENABLED=false`: los avisos se registran en la tabla
 `notifications` pero no sale ningún push.
 
+## Cron de fin de sesión de foco
+
+`/api/cron/focus-ends` (lógica en `src/lib/focus-end-notices.ts`) envía un push
+"Sesión completada" (tipo `focus_end`, desactivable en el perfil) a las sesiones
+de foco con duración que siguen en marcha (no en pausa) y cuyo final previsto
+cayó en los últimos 10 minutos. Una vez por sesión: lo marca en
+`focus_sessions.end_notified_at`. No cierra la sesión; la cierra la persona.
+
+Requisito previo: aplicar `supabase/migrations/20261021000005_focus_end_notice.sql`
+(en STG: `supabase/APLICAR_STG_4.sql`). Sin ella el endpoint responde 200 con
+`skipped: "column_missing"`, lo avisa una vez en el log y no envía nada.
+
+Línea para `sudo -u beshy crontab -e` (**no instalada todavía**; cada minuto,
+misma cabecera de auth que los crons de billing):
+
+```cron
+* * * * * curl -fsS -m 50 -X POST -H "Host: staging.whisper.beshy.es" -H @/home/beshy/.config/beshy-whisper-staging/cron-auth-header http://127.0.0.1:4001/api/cron/focus-ends > /dev/null
+```
+
 ## No hagas esto en STG
 
 - `sudo -u beshy pm2 reload/restart/delete beshy-whisper` (sin `-staging`): eso

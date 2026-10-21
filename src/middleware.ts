@@ -22,6 +22,7 @@ const MAX_TRACKED_KEYS = 10_000;
  * | /api/billing                | 10      | Crea sesiones de Checkout/Portal         |
  * | /api/reports                | 10      | Denuncias de contenido                   |
  * | /api/user/account           | 5       | Borrado de cuenta (verifica contraseña)  |
+ * | /api/support                | 5       | Formulario de ayuda y contacto           |
  * | /api/user/export            | 2       | Export completo de datos (pesado)        |
  * | /api/webhooks               | 10      | Webhooks propios (no Stripe)             |
  * | /api/user/update-photo      | 10      | Subida a Storage                         |
@@ -50,6 +51,7 @@ const RATE_LIMITS: Record<string, { max: number; windowMs: number }> = {
   '/api/user/account': { max: 5, windowMs: ONE_MINUTE_MS },
   '/api/user/export': { max: 2, windowMs: ONE_MINUTE_MS },
   '/api/reports': { max: 10, windowMs: ONE_MINUTE_MS },
+  '/api/support': { max: 5, windowMs: ONE_MINUTE_MS },
   '/api/focus': { max: 30, windowMs: ONE_MINUTE_MS },
   '/api/frogs': { max: 60, windowMs: ONE_MINUTE_MS },
   '/api/town': { max: 60, windowMs: ONE_MINUTE_MS },

@@ -220,6 +220,21 @@ interface FounderGrantResult {
   readonly position: number | null;
 }
 
+export async function hasDeclinedFounderOffer(userId: string): Promise<boolean> {
+  const { data, error } = await supabaseAdmin
+    .from('product_events')
+    .select('id')
+    .eq('user_id', userId)
+    .eq('name', 'checkout_started')
+    .eq('props->>founderOfferAcknowledged', 'true')
+    .limit(1);
+  if (error) {
+    logger.warn('Could not check founder offer acknowledgement', { userId, detail: error.message });
+    return false;
+  }
+  return (data ?? []).length > 0;
+}
+
 async function tryGrantFounder(userId: string): Promise<FounderGrantResult> {
   const { data, error } = await supabaseAdmin.rpc('grant_founder_if_available', {
     p_user_id: userId,
@@ -290,7 +305,11 @@ export async function activateUserIfNeeded(userId: string, trialDays?: number): 
 
   if (existing) return false;
 
-  const founderResult = await tryGrantFounder(userId);
+  // Quien ya eligió "Pagar igualmente" renunció a la plaza: no se le concede aunque su primer
+  // whisper llegue antes que el webhook de Stripe (evita fundador gratis + cobro a la vez).
+  const founderResult = (await hasDeclinedFounderOffer(userId))
+    ? { granted: false, position: null }
+    : await tryGrantFounder(userId);
 
   if (founderResult.granted) {
     logger.info('Founder slot granted', { userId, position: founderResult.position });

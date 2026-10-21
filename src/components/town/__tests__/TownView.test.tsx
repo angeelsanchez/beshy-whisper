@@ -7,7 +7,8 @@ vi.mock('@/lib/logger', () => ({ logger: { info: vi.fn(), error: vi.fn(), warn: 
 import TownView from '@/components/town/TownView';
 import { DEFAULT_LAYOUT } from '@/data/town-buildings';
 import { createFetchRouter } from './fetch-router';
-import { makeTown } from './fixtures';
+import { makeDistrictPieces, makeTown } from './fixtures';
+import { logger } from '@/lib/logger';
 
 let router: ReturnType<typeof createFetchRouter>;
 
@@ -68,6 +69,32 @@ describe('TownView', () => {
     expect(screen.getByRole('heading', { name: 'Tu pueblo' })).toBeDefined();
   });
 
+  it('draws the session pieces and opens the plaque of one from the map and the list', async () => {
+    router.on('GET /api/town', () => ({ status: 200, body: { town: makeTown() } }));
+    router.on('GET /api/town/pieces', () => ({ status: 200, body: { districts: makeDistrictPieces() } }));
+    router.on('GET /api/town/plaques?kind=lectura', () => ({ status: 200, body: { plaques: [{ id: 'piece-3', note: 'Capítulo 3 entero', minutes: 25, date: '2026-10-04T09:00:00Z' }] } }));
+    render(<TownView />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Casa de lectura mediana, 4 de octubre: ver placa' }));
+    const dialog = screen.getByRole('dialog', { name: 'Casa de lectura mediana' });
+    expect(within(dialog).getByRole('img', { name: 'Casa de lectura mediana' })).toBeDefined();
+    expect(within(dialog).getByText('4 de octubre · 25 min')).toBeDefined();
+    expect(await within(dialog).findByText('Capítulo 3 entero')).toBeDefined();
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Cerrar' }));
+    await userEvent.click(screen.getByRole('tab', { name: 'Lista' }));
+    expect(screen.getByText('Y 6 piezas más antiguas en la manzana.')).toBeDefined();
+    await userEvent.click(screen.getByRole('button', { name: /Casa de lectura mediana · 25 min/ }));
+    expect(screen.getByRole('dialog', { name: 'Casa de lectura mediana' })).toBeDefined();
+  });
+
+  it('still shows the town when the pieces cannot load', async () => {
+    router.on('GET /api/town', () => ({ status: 200, body: { town: makeTown() } }));
+    router.on('GET /api/town/pieces', () => ({ status: 500, body: { error: 'Error interno' } }));
+    render(<TownView />);
+    expect(await screen.findByRole('group', { name: /^Mapa de/ })).toBeDefined();
+    await waitFor(() => expect(logger.warn).toHaveBeenCalledWith('Could not load town pieces', { status: 500 }));
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
   it('opens a building sheet with its plaques', async () => {
     router.on('GET /api/town', () => ({ status: 200, body: { town: makeTown() } }));
     router.on('GET /api/town/plaques?kind=lectura', () => ({ status: 200, body: { plaques: [{ id: 'p1', note: 'Terminé el capítulo 3', minutes: 50, date: '2026-10-20T10:00:00Z' }] } }));
@@ -81,12 +108,12 @@ describe('TownView', () => {
 
   it('opens the mailbox and deletes a note after confirming', async () => {
     router.on('GET /api/town', () => ({ status: 200, body: { town: makeTown() } }));
-    router.on('GET /api/town/notes', () => ({ status: 200, body: { notes: [{ id: 'n1', body: 'Qué bonita', date: '2026-10-21', createdAt: 'x', author: { id: 'a', alias: 'ana' } }] } }));
+    router.on('GET /api/town/notes', () => ({ status: 200, body: { notes: [{ id: 'n1', body: 'Qué bonita', date: '2026-10-21', createdAt: 'x', author: { id: 'a', name: 'Ana' } }] } }));
     router.on('DELETE /api/town/notes/n1', () => ({ status: 200, body: { ok: true } }));
     render(<TownView />);
     await userEvent.click(await screen.findByRole('button', { name: 'Abrir el buzón' }));
     expect(await screen.findByText('Qué bonita')).toBeDefined();
-    await userEvent.click(screen.getByRole('button', { name: 'Borrar nota de ana' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Borrar nota de Ana' }));
     await userEvent.click(screen.getByRole('button', { name: 'Borrar' }));
     expect(await screen.findByText('El buzón está vacío.')).toBeDefined();
     await userEvent.click(screen.getByRole('button', { name: 'Cerrar' }));

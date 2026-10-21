@@ -54,6 +54,7 @@ export const EXPORT_SECTIONS: readonly ExportSection[] = [
   { key: 'townSettings', table: 'town_settings', filter: byUser(), orderBy: ['user_id'], optional: true },
   { key: 'townNotesWritten', table: 'town_visit_notes', filter: byUser('author_id'), orderBy: BY_ID, optional: true },
   { key: 'townNotesReceived', table: 'town_visit_notes', filter: byUser('owner_id'), orderBy: BY_ID, optional: true },
+  { key: 'supportMessages', table: 'support_messages', filter: byUser(), orderBy: BY_ID, optional: true },
 ];
 
 /**

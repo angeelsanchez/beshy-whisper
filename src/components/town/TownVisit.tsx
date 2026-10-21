@@ -6,7 +6,8 @@ import { Check, CircleAlert } from 'lucide-react';
 import { VISIT_NOTE_MAX, type VisitorTown } from '@/lib/town';
 import TownMap from '@/components/town/TownMap';
 import TownList from '@/components/town/TownList';
-import { fetchVisit, postVisitNote } from '@/components/town/town-api';
+import { fetchVisit, fetchVisitPieces, postVisitNote } from '@/components/town/town-api';
+import type { DistrictPieces } from '@/lib/town-pieces';
 
 interface TownVisitProps {
   readonly userId: string;
@@ -69,6 +70,7 @@ export default function TownVisit({ userId }: TownVisitProps): ReactElement {
   const [loading, setLoading] = useState(true);
   const [view, setView] = useState<'map' | 'list'>('map');
   const [sent, setSent] = useState(false);
+  const [pieces, setPieces] = useState<readonly DistrictPieces[] | undefined>(undefined);
 
   useEffect(() => {
     let active = true;
@@ -77,6 +79,9 @@ export default function TownVisit({ userId }: TownVisitProps): ReactElement {
       setLoading(false);
       if (res.ok && res.data) setTown(res.data.town);
       else setError(res.error);
+    });
+    void fetchVisitPieces(userId).then((res) => {
+      if (active && res.ok && res.data) setPieces(res.data.districts);
     });
     return () => {
       active = false;
@@ -98,13 +103,13 @@ export default function TownVisit({ userId }: TownVisitProps): ReactElement {
     );
   }
 
-  const title = town.name ?? `Pueblo de ${town.ownerAlias}`;
+  const title = town.name ?? `Pueblo de ${town.ownerName}`;
 
   return (
     <div className="space-y-4">
       <header className="space-y-1">
         <h1 className="text-title font-semibold text-ink">{title}</h1>
-        {town.name && <p className="text-meta text-ink/60">De {town.ownerAlias}</p>}
+        {town.name && <p className="text-meta text-ink/60">De {town.ownerName}</p>}
       </header>
 
       <section className="rounded-xl bg-field p-3 text-ink">
@@ -123,10 +128,10 @@ export default function TownVisit({ userId }: TownVisitProps): ReactElement {
           ))}
         </div>
         {view === 'map' ? (
-          <TownMap scene={town.scene} label={`Mapa de ${title}`} />
+          <TownMap scene={town.scene} label={`Mapa de ${title}`} pieces={pieces} />
         ) : (
           <div className="px-1">
-            <TownList scene={town.scene} />
+            <TownList scene={town.scene} pieces={pieces} />
           </div>
         )}
       </section>

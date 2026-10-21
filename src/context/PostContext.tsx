@@ -1,11 +1,13 @@
 'use client';
 
 import { createContext, useContext, useState, ReactNode, useEffect, useRef, useCallback } from 'react';
+import { applyCountChange } from '@/utils/realtime-counts';
 import { supabase } from '@/lib/supabase';
 import { getCurrentUserId } from '@/utils/user-helpers';
 import { useSession } from 'next-auth/react';
 import { logger } from '@/lib/logger';
 import { ENTRY_WITH_AUTHOR_SELECT } from '@/lib/entry-columns';
+import { isTemporaryEntryId, persistedEntryIds } from '@/utils/entry-ids';
 
 export interface EntryWithUser {
   id: string;
@@ -42,7 +44,7 @@ export interface EntryWithUser {
   hidden_at?: string | null;
 }
 
-type FeedEntryRow = Pick<
+export type FeedEntryRow = Pick<
   EntryWithUser,
   'id' | 'user_id' | 'nombre' | 'mensaje' | 'fecha' | 'franja' | 'guest' | 'edited' | 'is_private' | 'mood' | 'hidden_at'
 > & { users?: EntryWithUser['users'] };
@@ -54,14 +56,62 @@ interface PostContextType {
   loading: boolean;
 }
 
+const FEED_ENTRIES_LIMIT = 100;
+
+function displayIdentity(entry: FeedEntryRow): Pick<EntryWithUser, 'display_id' | 'display_name'> {
+  if (entry.user_id && entry.users?.alias) {
+    return {
+      display_id: entry.users.alias,
+      display_name: entry.users.name || `Usuario ${entry.users.alias}`,
+    };
+  }
+  const guestName = entry.nombre?.trim() ? entry.nombre.trim() : 'Anónimo';
+  return { display_id: `${guestName} (Invitado)`, display_name: guestName };
+}
+
+/**
+ * Maps raw rows to feed entries. Counts already known for an entry are kept
+ * so a refresh does not flash "0" before the likes/reposts queries return.
+ */
+export function formatFeedEntries(
+  rows: readonly FeedEntryRow[],
+  previous: readonly EntryWithUser[],
+): EntryWithUser[] {
+  const previousById = new Map(previous.map(entry => [entry.id, entry]));
+  const formatted: EntryWithUser[] = [];
+  for (const row of rows) {
+    if (!row.id) {
+      logger.warn('Entry missing ID');
+      continue;
+    }
+    const known = previousById.get(row.id);
+    formatted.push({
+      ...row,
+      ...displayIdentity(row),
+      likes_count: known?.likes_count ?? 0,
+      user_has_liked: known?.user_has_liked,
+      reposts_count: known?.reposts_count ?? 0,
+      user_has_reposted: known?.user_has_reposted,
+      has_objectives: row.franja === 'DIA',
+      profile_photo_url: row.users?.profile_photo_url ?? null,
+    });
+  }
+  return formatted;
+}
+
 const PostContext = createContext<PostContextType | undefined>(undefined);
 
 export function PostProvider({ children }: { children: ReactNode }) {
   const [entries, setEntries] = useState<EntryWithUser[]>([]);
   const [loading, setLoading] = useState(true);
-  const { data: session } = useSession();
+  const { data: session, status: sessionStatus } = useSession();
   const currentUserId = session?.user?.id;
   const entriesRef = useRef<EntryWithUser[]>([]);
+  // fetchEntries reads the session through a ref so a new session object with
+  // the same user (every SessionProvider refetch) does not trigger a refetch
+  // and a realtime resubscription.
+  const sessionRef = useRef(session);
+  sessionRef.current = session;
 
   useEffect(() => {
     entriesRef.current = entries;
@@ -71,7 +121,7 @@ export function PostProvider({ children }: { children: ReactNode }) {
     if (!entriesArray.length) return;
     
     try {
-      const entryIds = entriesArray.map(entry => entry.id).filter(Boolean);
+      const entryIds = persistedEntryIds(entriesArray.map(entry => entry.id));
       if (!entryIds.length) return;
       
       const [likesResponse, userLikesResponse] = await Promise.all([
@@ -114,7 +164,7 @@ export function PostProvider({ children }: { children: ReactNode }) {
     if (!entriesArray.length) return;
 
     try {
-      const entryIds = entriesArray.map(entry => entry.id).filter(Boolean);
+      const entryIds = persistedEntryIds(entriesArray.map(entry => entry.id));
       if (!entryIds.length) return;
 
       const [repostsResponse, userRepostsResponse] = await Promise.all([
@@ -154,73 +204,46 @@ export function PostProvider({ children }: { children: ReactNode }) {
   }, [currentUserId]);
 
   const fetchEntries = useCallback(async () => {
-    setLoading(true);
+    // Stale-while-revalidate: the skeleton is only for the very first load.
+    // Later refreshes (login, realtime insert, pull-to-refresh) keep showing the
+    // current entries instead of blanking the feed.
+    if (entriesRef.current.length === 0) setLoading(true);
     try {
       const { data, error } = await supabase
         .from('entries')
         .select(ENTRY_WITH_AUTHOR_SELECT)
         .order('fecha', { ascending: false })
-        .limit(100)
+        .limit(FEED_ENTRIES_LIMIT)
         .overrideTypes<FeedEntryRow[], { merge: false }>();
-      
+
       if (error) {
         logger.error('Error fetching entries', { error: String(error) });
         return;
       }
-      
-      if (data) {
-        const formattedEntries = data.map((entry): EntryWithUser | null => {
-          if (!entry.id) {
-            logger.warn('Entry missing ID');
-            return null;
-          }
-          
-          let display_id;
-          let display_name;
-          
-          if (entry.user_id && entry.users?.alias) {
-            display_id = entry.users.alias;
-            display_name = entry.users.name || `Usuario ${entry.users.alias}`;
-          } else {
-            const guestName = entry.nombre && entry.nombre.trim() ? entry.nombre.trim() : "Anónimo";
-            display_id = `${guestName} (Invitado)`;
-            display_name = guestName;
-          }
-            
-          return {
-            ...entry,
-            display_id,
-            display_name,
-            likes_count: 0,
-            reposts_count: 0,
-            has_objectives: entry.franja === 'DIA',
-            profile_photo_url: entry.users?.profile_photo_url ?? null,
-          };
-        }).filter((entry): entry is EntryWithUser => entry !== null);
-        
-        const currentUserId = await getCurrentUserId(session);
-        const filteredEntries = formattedEntries.filter(entry => 
-          !entry.is_private || 
-          entry.user_id === currentUserId
-        );
-        
-        setEntries(filteredEntries);
-        await Promise.all([
-          fetchLikesCounts(filteredEntries),
-          fetchRepostsCounts(filteredEntries),
-        ]);
-      }
+      if (!data) return;
+
+      const viewerId = getCurrentUserId(sessionRef.current);
+      const filteredEntries = formatFeedEntries(data, entriesRef.current)
+        .filter(entry => !entry.is_private || entry.user_id === viewerId);
+
+      setEntries(filteredEntries);
+      // Posts render now; like/repost counts fill in when they arrive.
+      setLoading(false);
+      await Promise.all([
+        fetchLikesCounts(filteredEntries),
+        fetchRepostsCounts(filteredEntries),
+      ]);
     } catch (err) {
       logger.error('Error fetching entries', { error: String(err) });
     } finally {
       setLoading(false);
     }
-  }, [session, fetchLikesCounts, fetchRepostsCounts]);
+  }, [fetchLikesCounts, fetchRepostsCounts]);
 
   const addLocalPost = useCallback((post: EntryWithUser) => {
     setEntries(prevEntries => [post, ...prevEntries]);
     
-    if (post.id.startsWith('temp-')) {
+    if (isTemporaryEntryId(post.id)) {
       setTimeout(async () => {
         try {
           const { data, error } = await supabase
@@ -263,13 +286,12 @@ export function PostProvider({ children }: { children: ReactNode }) {
 
     setEntries(prevEntries => prevEntries.map(entry => {
       if (entry.id !== entryId) return entry;
-      const delta = eventType === 'INSERT' ? 1 : eventType === 'DELETE' ? -1 : 0;
-      const userHasLiked = eventType === 'INSERT' && newLike?.user_id === currentUserId;
-      return {
-        ...entry,
-        likes_count: Math.max(0, entry.likes_count + delta),
-        user_has_liked: userHasLiked
-      };
+      const next = applyCountChange(
+        { count: entry.likes_count, mine: entry.user_has_liked ?? false },
+        { eventType, newUserId: newLike?.user_id, oldUserId: oldLike?.user_id },
+        currentUserId,
+      );
+      return { ...entry, likes_count: next.count, user_has_liked: next.mine };
     }));
   }, [currentUserId]);
 
@@ -280,21 +302,25 @@ export function PostProvider({ children }: { children: ReactNode }) {
 
     setEntries(prevEntries => prevEntries.map(entry => {
       if (entry.id !== entryId) return entry;
-      const delta = eventType === 'INSERT' ? 1 : eventType === 'DELETE' ? -1 : 0;
-      const userHasReposted = eventType === 'INSERT' && newRepost?.user_id === currentUserId;
-      return {
-        ...entry,
-        reposts_count: Math.max(0, entry.reposts_count + delta),
-        user_has_reposted: eventType === 'DELETE' && oldRepost?.user_id === currentUserId
-          ? false
-          : userHasReposted || entry.user_has_reposted,
-      };
+      const next = applyCountChange(
+        { count: entry.reposts_count, mine: entry.user_has_reposted ?? false },
+        { eventType, newUserId: newRepost?.user_id, oldUserId: oldRepost?.user_id },
+        currentUserId,
+      );
+      return { ...entry, reposts_count: next.count, user_has_reposted: next.mine };
     }));
   }, [currentUserId]);
 
+  const lastInitialFetchRef = useRef<typeof fetchEntries | null>(null);
   useEffect(() => {
+    // Waiting for the session avoids an anonymous fetch that would be thrown
+    // away a moment later for logged-in users. fetchEntries only changes when
+    // the user id does; the ref also skips the transient 'loading' status that
+    // useSession().update() goes through, so this runs once per viewer.
+    if (sessionStatus === 'loading' || lastInitialFetchRef.current === fetchEntries) return;
+    lastInitialFetchRef.current = fetchEntries;
     fetchEntries();
-  }, [fetchEntries]);
+  }, [fetchEntries, sessionStatus]);
 
   useEffect(() => {
     const channels: ReturnType<typeof supabase.channel>[] = [];

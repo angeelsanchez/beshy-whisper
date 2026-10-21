@@ -10,11 +10,20 @@ const { mockUseSession, mockLoggerError } = vi.hoisted(() => ({
 vi.mock('next-auth/react', () => ({ useSession: mockUseSession }));
 vi.mock('@/lib/logger', () => ({ logger: { error: mockLoggerError, warn: vi.fn(), info: vi.fn() } }));
 
-import PlanCta, { loginHref } from '../PlanCta';
+import PlanCta, { founderOfferRemaining, loginHref } from '../PlanCta';
 
 const PRICE = { monthly: 5.99, semiannual: 29.99, annual: 39.99 };
 const FREE: Plan = { code: 'free', name: 'Base', tagline: '', price: null, features: [] };
 const PLUS: Plan = { code: 'plus', name: 'Plus', tagline: '', price: PRICE, features: [] };
+const PRO: Plan = { code: 'pro', name: 'Pro', tagline: '', price: { monthly: 6.99, semiannual: 32.99, annual: 44.99 }, features: [] };
+
+function founderOfferResponse(remaining: number) {
+  return {
+    ok: false,
+    status: 409,
+    json: () => Promise.resolve({ error: 'x', founderOfferAvailable: true, remaining }),
+  };
+}
 
 function authenticated(overrides: Record<string, unknown> = {}) {
   mockUseSession.mockReturnValue({
@@ -64,7 +73,7 @@ describe('PlanCta', () => {
     authenticated({ isFounder: true, plan: 'pro' });
     render(<PlanCta plan={PLUS} interval="monthly" />);
     expect(screen.queryByRole('button')).toBeNull();
-    expect(screen.getByText(/fundador/i)).toBeInTheDocument();
+    expect(screen.getByText('Eres miembro fundador: Pro de por vida')).toBeInTheDocument();
   });
 
   it('starts a Stripe checkout for the chosen plan and interval and redirects', async () => {
@@ -121,5 +130,89 @@ describe('PlanCta', () => {
     render(<PlanCta plan={PLUS} interval="monthly" />);
     fireEvent.click(screen.getByRole('button', { name: 'Suscribirme a Plus' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('todavía no están disponibles');
+  });
+
+  describe('founder offer before paying', () => {
+    it('opens the founder sheet instead of an error when checkout answers founderOfferAvailable', async () => {
+      authenticated();
+      mockFetch.mockResolvedValueOnce(founderOfferResponse(19));
+      render(<PlanCta plan={PRO} interval="monthly" />);
+
+      fireEvent.click(screen.getByRole('button', { name: 'Suscribirme a Pro' }));
+
+      const sheet = await screen.findByRole('dialog', { name: 'Todavía puedes ser miembro fundador' });
+      expect(sheet).toHaveTextContent('Publica tu primer whisper y tendrás Pro gratis de por vida (quedan 19 plazas).');
+      expect(screen.getByRole('link', { name: 'Escribir mi primer whisper' })).toHaveAttribute('href', '/create');
+      expect(screen.getByRole('link', { name: 'Escribir mi primer whisper' })).toHaveFocus();
+      expect(screen.queryByRole('alert')).toBeNull();
+      expect(globalThis.location.href).toBe('');
+      expect(screen.getByRole('button', { name: 'Suscribirme a Pro' })).not.toBeDisabled();
+    });
+
+    it('"Pagar igualmente" retries the checkout with the explicit acknowledgement and redirects', async () => {
+      authenticated();
+      mockFetch.mockResolvedValueOnce(founderOfferResponse(1));
+      render(<PlanCta plan={PRO} interval="annual" />);
+
+      fireEvent.click(screen.getByRole('button', { name: 'Suscribirme a Pro' }));
+      expect(await screen.findByText(/queda 1 plaza/)).toBeInTheDocument();
+
+      mockFetch.mockResolvedValueOnce({ ok: true, json: () => Promise.resolve({ url: 'https://checkout.stripe.com/ack' }) });
+      fireEvent.click(screen.getByRole('button', { name: 'Pagar igualmente' }));
+
+      await waitFor(() => expect(globalThis.location.href).toBe('https://checkout.stripe.com/ack'));
+      expect(screen.queryByRole('dialog')).toBeNull();
+      expect(mockFetch).toHaveBeenLastCalledWith('/api/billing/checkout', expect.objectContaining({
+        body: JSON.stringify({ planCode: 'pro', interval: 'annual', acknowledgeFounderOffer: true }),
+      }));
+    });
+
+    it('closes the sheet with Escape or the close button without paying', async () => {
+      authenticated();
+      mockFetch.mockResolvedValue(founderOfferResponse(5));
+      render(<PlanCta plan={PLUS} interval="monthly" />);
+
+      fireEvent.click(screen.getByRole('button', { name: 'Suscribirme a Plus' }));
+      await screen.findByRole('dialog');
+      fireEvent.keyDown(document, { key: 'Escape' });
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+
+      fireEvent.click(screen.getByRole('button', { name: 'Suscribirme a Plus' }));
+      const sheet = await screen.findByRole('dialog');
+      const [backdrop, closeButton] = screen.getAllByRole('button', { name: 'Cerrar' });
+      expect(sheet).toContainElement(closeButton);
+      fireEvent.click(closeButton);
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+
+      fireEvent.click(screen.getByRole('button', { name: 'Suscribirme a Plus' }));
+      await screen.findByRole('dialog');
+      fireEvent.click(screen.getAllByRole('button', { name: 'Cerrar' })[0]);
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+      expect(backdrop).not.toBeInTheDocument();
+
+      expect(mockFetch).toHaveBeenCalledTimes(3);
+      expect(globalThis.location.href).toBe('');
+    });
+
+    it('keeps the "already subscribed" message for a 409 without the founder flag or with an unreadable body', async () => {
+      authenticated();
+      mockFetch.mockResolvedValueOnce({ ok: false, status: 409, json: () => Promise.reject(new Error('no body')) });
+      render(<PlanCta plan={PLUS} interval="monthly" />);
+      fireEvent.click(screen.getByRole('button', { name: 'Suscribirme a Plus' }));
+      expect(await screen.findByRole('alert')).toHaveTextContent('Ya tienes una suscripción activa');
+      expect(screen.queryByRole('dialog')).toBeNull();
+    });
+  });
+});
+
+describe('founderOfferRemaining', () => {
+  it('reads the remaining slots only from a well-formed founder offer body', () => {
+    expect(founderOfferRemaining({ founderOfferAvailable: true, remaining: 4 })).toBe(4);
+    expect(founderOfferRemaining({ founderOfferAvailable: true, remaining: 0 })).toBeNull();
+    expect(founderOfferRemaining({ founderOfferAvailable: true, remaining: '4' })).toBeNull();
+    expect(founderOfferRemaining({ founderOfferAvailable: false, remaining: 4 })).toBeNull();
+    expect(founderOfferRemaining({ error: 'Ya tienes una suscripción activa' })).toBeNull();
+    expect(founderOfferRemaining(null)).toBeNull();
+    expect(founderOfferRemaining('409')).toBeNull();
   });
 });

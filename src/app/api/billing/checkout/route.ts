@@ -9,6 +9,7 @@ import { TWA_COOKIE_NAME, isTwaCookieValue } from '@/lib/twa';
 import { logger } from '@/lib/logger';
 import { track } from '@/lib/product-events';
 import { getAffiliateCheckoutInfo } from '@/lib/referrals';
+import { getFounderOffer } from '@/lib/founder-offer';
 
 const PRICE_COLUMN = {
   monthly: 'stripe_price_id_monthly',
@@ -64,13 +65,29 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Billing no configurado todavía' }, { status: 503 });
   }
 
-  const { planCode, interval } = parsed.data;
+  const { planCode, interval, acknowledgeFounderOffer } = parsed.data;
 
   if (await hasLivePaidSubscription(session.user.id)) {
     return NextResponse.json(
       { error: 'Ya tienes una suscripción activa; cámbiala desde el portal de facturación' },
       { status: 409 }
     );
+  }
+
+  // Pagar antes del primer whisper deja sin plaza de fundador (activateUserIfNeeded
+  // solo la concede sin fila en subscriptions): no se cobra sin que lo haya visto.
+  if (acknowledgeFounderOffer !== true) {
+    const founderOffer = await getFounderOffer(session.user.id);
+    if (founderOffer) {
+      return NextResponse.json(
+        {
+          error: 'Todavía puedes ser miembro fundador gratis publicando tu primer whisper',
+          founderOfferAvailable: true,
+          remaining: founderOffer.remaining,
+        },
+        { status: 409 }
+      );
+    }
   }
 
   const { data: plan, error: planError } = await supabaseAdmin
@@ -103,6 +120,10 @@ export async function POST(request: NextRequest) {
   try {
     const checkoutSession = await stripe.checkout.sessions.create({
       mode: 'subscription',
+      // Sin esto Stripe elige idioma por navegador; el país de facturación lo sigue
+      // deduciendo por IP (la API no permite fijarlo sin un Customer con dirección).
+      locale: 'es',
+      billing_address_collection: 'auto',
       customer_email: session.user.email ?? undefined,
       client_reference_id: session.user.id,
       line_items: [{ price: priceId, quantity: 1 }],
@@ -121,7 +142,12 @@ export async function POST(request: NextRequest) {
       },
     });
 
-    await track(session.user.id, 'checkout_started', { planCode, interval, refCode: affiliate?.code ?? null });
+    await track(session.user.id, 'checkout_started', {
+      planCode,
+      interval,
+      refCode: affiliate?.code ?? null,
+      founderOfferAcknowledged: acknowledgeFounderOffer === true,
+    });
     return NextResponse.json({ url: checkoutSession.url });
   } catch (error) {
     logger.error('Error creating Stripe checkout session', {

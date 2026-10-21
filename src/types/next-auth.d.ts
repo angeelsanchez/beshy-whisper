@@ -36,5 +36,9 @@ declare module "next-auth/jwt" {
     bio?: string | null;
     plan?: PlanCode;
     isFounder?: boolean;
+    /** Epoch ms of the last check that the account still exists. */
+    accountCheckedAt?: number;
+    /** The account was deleted: the token stays signed but grants nothing. */
+    revoked?: boolean;
   }
 }

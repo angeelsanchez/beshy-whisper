@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 const api = vi.hoisted(() => ({ update: vi.fn(), remove: vi.fn(), saveAsPrivateWhisper: vi.fn(), templates: vi.fn() }));
@@ -140,6 +140,59 @@ describe('FrogDetail', () => {
       setup({ status: 'done', feeling: 'Bien' });
       await userEvent.click(screen.getByRole('button', { name: 'Guardar' }));
       expect(await screen.findByRole('status')).toHaveTextContent('Solo al terminar');
+    });
+  });
+
+  describe('eating confirmation and tools', () => {
+    it('moves focus to the "Sapo comido." confirmation at the top when the frog is eaten', () => {
+      const scroll = vi.fn();
+      window.HTMLElement.prototype.scrollIntoView = scroll;
+      const props = { features: none, onChange: vi.fn(), onDeleted: vi.fn() };
+      const { rerender } = render(<FrogDetail frog={frog} {...props} />);
+      expect(screen.queryByText('Sapo comido.')).not.toBeInTheDocument();
+      rerender(<FrogDetail frog={{ ...frog, status: 'done' }} {...props} />);
+      const confirmation = screen.getByText('Sapo comido.');
+      expect(confirmation).toHaveFocus();
+      expect(scroll).toHaveBeenCalledTimes(1);
+      expect(screen.getAllByText('Sapo comido.')).toHaveLength(1);
+      expect(confirmation.closest('article')?.firstElementChild).toBe(confirmation);
+    });
+
+    it('does not steal focus when the page opens with a frog that was already eaten', () => {
+      setup({ status: 'done' });
+      expect(screen.getByText('Sapo comido.')).not.toHaveFocus();
+    });
+
+    it('hides the barrier picker and the splitting tools once eaten', () => {
+      setup({ status: 'done' });
+      expect(screen.queryByText('Trocéalo')).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Es aburrido' })).not.toBeInTheDocument();
+      expect(screen.queryByText('Ver pasos')).not.toBeInTheDocument();
+    });
+
+    it('keeps the steps reachable inside a collapsed list when the eaten frog had steps', () => {
+      setup({ status: 'done', steps: [{ id: 's1', text: 'Abrir el archivo', done: true, children: [] }] as unknown as Frog['steps'] });
+      expect(screen.getByText('Ver pasos')).toBeInTheDocument();
+    });
+
+    it('offers the 2 minute timer only while the first step is pending and marks it when done', async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      try {
+        setup();
+        await userEvent.click(screen.getByRole('button', { name: 'Empezar 2 min' }));
+        await act(async () => {
+          await vi.advanceTimersByTimeAsync(120_000);
+        });
+        await userEvent.click(await screen.findByRole('button', { name: 'Sí, hecho' }));
+        expect(api.update).toHaveBeenCalledWith('f1', { action: 'first_step_done' });
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it('hides the timer once the first step is done', () => {
+      setup({ status: 'first_step' });
+      expect(screen.queryByRole('button', { name: 'Empezar 2 min' })).not.toBeInTheDocument();
     });
   });
 });

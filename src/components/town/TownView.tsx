@@ -13,7 +13,9 @@ import TownList from '@/components/town/TownList';
 import TownBuildingSheet from '@/components/town/TownBuildingSheet';
 import TownMailbox from '@/components/town/TownMailbox';
 import TownSettingsPanel from '@/components/town/TownSettingsPanel';
-import { fetchTown, patchTownSettings } from '@/components/town/town-api';
+import TownPieceSheet from '@/components/town/TownPieceSheet';
+import { fetchPieces, fetchTown, patchTownSettings } from '@/components/town/town-api';
+import type { DistrictPieces, TownPiece } from '@/lib/town-pieces';
 
 const SEEN_LEVELS_KEY = 'beshy-town-seen-levels';
 /** Por debajo de la primera hora (ningún edificio aún en pie) se explica cómo crece el pueblo. */
@@ -21,6 +23,7 @@ const LITTLE_PROGRESS_MINUTES = LEVEL_THRESHOLD_MINUTES[0];
 const HOW_IT_GROWS: readonly string[] = [
   'Elige qué construir.',
   'Concéntrate sin el móvil.',
+  'Cada sesión deja una pieza junto a su edificio, más grande cuanto más dura.',
   'Cada hora hace crecer el edificio; los sapos plantan árboles y los hábitos añaden detalles.',
 ];
 const TAB_CLASS = 'min-h-[44px] border-b-2 px-1 text-sm transition-colors duration-150';
@@ -119,8 +122,15 @@ export default function TownView(): ReactElement {
   const [mailboxOpen, setMailboxOpen] = useState(false);
   const [arranging, setArranging] = useState<ArrangeState | null>(null);
   const [fresh, setFresh] = useState<ReadonlySet<BuildingId>>(new Set());
+  const [pieces, setPieces] = useState<readonly DistrictPieces[] | undefined>(undefined);
+  const [piece, setPiece] = useState<TownPiece | null>(null);
 
   useEffect(() => {
+    // Sin piezas el pueblo se ve igual (solo los edificios): un fallo aquí no es un error de pantalla.
+    void fetchPieces().then((res) => {
+      if (res.ok && res.data) setPieces(res.data.districts);
+      else logger.warn('Could not load town pieces', { status: res.status });
+    });
     void fetchTown().then((res) => {
       setLoading(false);
       if (!res.ok || !res.data) {
@@ -259,10 +269,12 @@ export default function TownView(): ReactElement {
             fresh={fresh}
             arrange={arranging ? { selected: arranging.selected, onSlot } : null}
             zoomed={zoomed}
+            pieces={pieces}
+            onPiece={setPiece}
           />
         ) : (
           <div className="px-1">
-            <TownList scene={scene} town={town} onSelect={setSelected} />
+            <TownList scene={scene} town={town} onSelect={setSelected} pieces={pieces} onPiece={setPiece} />
           </div>
         )}
 
@@ -296,7 +308,7 @@ export default function TownView(): ReactElement {
       )}
 
       <p className="text-meta text-ink/60">
-        Crece solo con foco real terminado, hasta {formatMinutes(TOWN_DAILY_CAP_MINUTES)} al día. Abandonar deja la obra en andamio; nunca se destruye nada.
+        Crece solo con foco real terminado, hasta {formatMinutes(TOWN_DAILY_CAP_MINUTES)} al día. Abandonar deja la pieza en andamio; nunca se destruye nada.
         {town.nextDetail && ` Próximo detalle: ${town.nextDetail.label.toLowerCase()} (al llegar a ${habitsCompletedLabel(town.nextDetail.threshold)}).`}
       </p>
 
@@ -311,6 +323,7 @@ export default function TownView(): ReactElement {
       />
 
       {selected && !arranging && <TownBuildingSheet town={town} buildingId={selected} onClose={() => setSelected(null)} />}
+      {piece && <TownPieceSheet piece={piece} onClose={() => setPiece(null)} />}
       {mailboxOpen && <TownMailbox onClose={() => setMailboxOpen(false)} />}
       <UpgradePrompt open={upgrade !== null} onClose={() => setUpgrade(null)} message={upgrade ?? undefined} />
     </div>

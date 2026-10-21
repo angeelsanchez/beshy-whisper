@@ -31,4 +31,13 @@ describe('checkoutSchema', () => {
     const result = checkoutSchema.safeParse({ planCode: 'plus' });
     expect(result.success).toBe(false);
   });
+
+  it('accepts an optional boolean acknowledgeFounderOffer', () => {
+    expect(checkoutSchema.safeParse({ planCode: 'pro', interval: 'annual', acknowledgeFounderOffer: true }).success).toBe(true);
+    expect(checkoutSchema.safeParse({ planCode: 'pro', interval: 'annual', acknowledgeFounderOffer: false }).success).toBe(true);
+  });
+
+  it('rejects a non-boolean acknowledgeFounderOffer', () => {
+    expect(checkoutSchema.safeParse({ planCode: 'pro', interval: 'annual', acknowledgeFounderOffer: 'true' }).success).toBe(false);
+  });
 });

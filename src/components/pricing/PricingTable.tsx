@@ -8,7 +8,7 @@ import {
   formatPrice,
   formatPriceShort,
   monthlyEquivalent,
-  proAnnualPremium,
+  proPremium,
   type BillingInterval,
   type Plan,
 } from '@/lib/pricing';
@@ -59,12 +59,18 @@ function PlanPriceBlock({ plan, interval }: { readonly plan: Plan; readonly inte
   );
 }
 
-function ProPremiumLine() {
-  const premium = proAnnualPremium();
+const PREMIUM_PERIOD: Record<BillingInterval, string> = {
+  monthly: 'al mes',
+  semiannual: 'cada 6 meses',
+  annual: 'al año',
+};
+
+function ProPremiumLine({ interval }: { readonly interval: BillingInterval }) {
+  const premium = proPremium(interval);
   if (premium <= 0) return null;
   return (
     <p className="mt-8 text-center text-heading font-semibold">
-      Por {formatPriceShort(premium)}{'\u00A0'}€ más al año, Pro lo tiene todo.
+      Por {formatPriceShort(premium)}{'\u00A0'}€ más {PREMIUM_PERIOD[interval]}, Pro lo tiene todo.
     </p>
   );
 }
@@ -157,7 +163,7 @@ export default function PricingTable() {
         })}
       </div>
 
-      <ProPremiumLine />
+      <ProPremiumLine interval={interval} />
       <PlanComparison />
       <PricingConditions />
     </div>

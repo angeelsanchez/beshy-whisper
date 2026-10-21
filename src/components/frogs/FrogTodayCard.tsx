@@ -8,6 +8,7 @@ import HabitCheck from '@/components/HabitCheck';
 import FrogIcon from '@/components/frogs/FrogIcon';
 import FrogCreateForm from '@/components/frogs/FrogCreateForm';
 import FirstStepNote from '@/components/frogs/FirstStepNote';
+import FirstStepTimer from '@/components/frogs/FirstStepTimer';
 import { errorMessage, frogApi } from '@/components/frogs/frog-api';
 import { META_CLASS, SHEET_CLASS } from '@/components/frogs/frog-styles';
 
@@ -77,6 +78,7 @@ export default function FrogTodayCard(): React.ReactElement | null {
             </p>
           </div>
           <FirstStepNote status={frog.status} />
+          {frog.status === 'pending' && <FirstStepTimer disabled={saving} onStepDone={() => void toggleFirstStep(frog)} />}
           {error && <p role="alert" className="text-meta font-medium">{error}</p>}
         </div>
       ) : (

@@ -47,6 +47,11 @@ test.describe('checkout de Stripe (modo test)', () => {
     await page.getByRole('button', { name: 'Mensual' }).click();
     await expect(page.getByText('5,99€/mes')).toBeVisible();
     await page.getByRole('button', { name: 'Suscribirme a Plus' }).click();
+    // With founder slots left, a user who hasn't published yet is offered free Pro first.
+    const founderOffer = page.getByRole('dialog', { name: /Todavía puedes ser miembro fundador/ });
+    if (await founderOffer.isVisible({ timeout: 5_000 }).catch(() => false)) {
+      await founderOffer.getByRole('button', { name: 'Pagar igualmente' }).click();
+    }
 
     await page.waitForURL(STRIPE_HOST, { timeout: STRIPE_REDIRECT_TIMEOUT_MS });
     await payWithTestCard(page);

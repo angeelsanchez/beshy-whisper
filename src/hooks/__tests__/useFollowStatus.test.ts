@@ -355,6 +355,31 @@ describe('useFollowStatus', () => {
       expect(body.targetUserId).toBe('target-456');
     });
 
+    it('announces a successful toggle so the profile can refresh the relation', async () => {
+      setupAuthenticatedSession('user-123');
+      mockFetch.mockResolvedValueOnce(makeFetchResponse({ isFollowing: false }));
+      const listener = vi.fn();
+      window.addEventListener('follow-changed', listener);
+
+      const { result } = renderHook(() => useFollowStatus('target-456'));
+      await waitFor(() => expect(result.current.loading).toBe(false));
+
+      mockFetch.mockResolvedValueOnce(makeFetchResponse({}, false));
+      await act(async () => {
+        await result.current.toggleFollow();
+      });
+      expect(listener).not.toHaveBeenCalled();
+
+      mockFetch.mockResolvedValueOnce(makeFetchResponse({ isFollowing: true }));
+      await act(async () => {
+        await result.current.toggleFollow();
+      });
+      window.removeEventListener('follow-changed', listener);
+
+      expect(listener).toHaveBeenCalledTimes(1);
+      expect((listener.mock.calls[0][0] as CustomEvent).detail).toEqual({ targetUserId: 'target-456' });
+    });
+
     it('reverts isFollowing on failed toggle response', async () => {
       setupAuthenticatedSession('user-123');
       mockFetch.mockResolvedValueOnce(makeFetchResponse({ isFollowing: false }));

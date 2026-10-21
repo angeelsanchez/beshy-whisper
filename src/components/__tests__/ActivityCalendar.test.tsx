@@ -53,4 +53,11 @@ describe('ActivityCalendar', () => {
     const { container } = render(<ActivityCalendar userId="u" />);
     expect(container.querySelector('.animate-pulse')).not.toBeNull();
   });
+
+  it('starts each week column on Monday (es-ES)', () => {
+    setup();
+    const { container } = render(<ActivityCalendar userId="u" />);
+    const firstCell = container.querySelector('[title]');
+    expect(firstCell?.getAttribute('title')).toMatch(/^lun/);
+  });
 });

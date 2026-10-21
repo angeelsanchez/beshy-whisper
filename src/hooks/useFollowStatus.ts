@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useAuthSession } from '@/hooks/useAuthSession';
+import { FOLLOW_CHANGED_EVENT } from '@/lib/follow-relation';
 
 interface FollowStatusState {
   isFollowing: boolean;
@@ -95,6 +96,7 @@ export function useFollowStatus(targetUserId: string | undefined) {
 
       const data = await res.json();
       setState(prev => ({ ...prev, isFollowing: data.isFollowing, toggling: false }));
+      window.dispatchEvent(new CustomEvent(FOLLOW_CHANGED_EVENT, { detail: { targetUserId } }));
     } catch {
       setState(prev => ({ ...prev, isFollowing: !prev.isFollowing, toggling: false }));
     }

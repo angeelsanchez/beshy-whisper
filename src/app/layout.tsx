@@ -27,7 +27,7 @@ export const metadata: Metadata = {
     template: "%s | BESHY Whisper",
   },
   description:
-    "Transforma tu vida con journaling diario anónimo. Escribe susurros, conecta con una comunidad, trackea hábitos y construye una rutina de bienestar. Gratis y en español.",
+    "Transforma tu vida con journaling diario anónimo. Escribe whispers, conecta con una comunidad, trackea hábitos y construye una rutina de bienestar. Gratis y en español.",
   keywords: [
     "journaling diario",
     "diario anónimo",
@@ -58,13 +58,13 @@ export const metadata: Metadata = {
     siteName: "BESHY Whisper",
     title: "BESHY Whisper - Journaling Diario Anónimo",
     description:
-      "Transforma tu vida con journaling diario. Escribe susurros anónimos, conecta con otros y construye hábitos de bienestar.",
+      "Transforma tu vida con journaling diario. Escribe whispers anónimos, conecta con otros y construye hábitos de bienestar.",
   },
   twitter: {
     card: "summary_large_image",
     title: "BESHY Whisper - Journaling Diario Anónimo",
     description:
-      "Transforma tu vida con journaling diario. Escribe susurros anónimos, conecta con otros y construye hábitos de bienestar.",
+      "Transforma tu vida con journaling diario. Escribe whispers anónimos, conecta con otros y construye hábitos de bienestar.",
   },
   robots: IS_STAGING
     ? { index: false, follow: false }

@@ -2,7 +2,8 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 
-const { entriesSelect, otherSelect, channelOn, mockLogger } = vi.hoisted(() => ({
+const { entriesSelect, otherSelect, channelOn, mockLogger, inCalls } = vi.hoisted(() => ({
+  inCalls: vi.fn(),
   entriesSelect: vi.fn(),
   otherSelect: vi.fn(),
   channelOn: vi.fn(),
@@ -16,7 +17,11 @@ interface QueryResult {
 
 function makeQuery(result: QueryResult): Record<string, unknown> {
   const query: Record<string, unknown> = {};
-  for (const method of ['order', 'limit', 'eq', 'in', 'overrideTypes']) query[method] = () => query;
+  for (const method of ['order', 'limit', 'eq', 'overrideTypes']) query[method] = () => query;
+  query.in = (...args: unknown[]) => {
+    inCalls(...args);
+    return query;
+  };
   query.then = (resolve: (value: QueryResult) => unknown) => Promise.resolve(result).then(resolve);
   return query;
 }
@@ -107,6 +112,36 @@ describe('PostProvider entries reads', () => {
 
     expect(entriesSelect).toHaveBeenCalledWith('id');
     await waitFor(() => expect(result.current.entries.some((e) => e.id === 'real-id')).toBe(true));
+  });
+
+  it('never asks likes or reposts about optimistic temp- ids (PostgREST answers 400)', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const { result } = renderHook(() => usePostContext(), { wrapper });
+    await waitFor(() => expect(result.current.entries).toHaveLength(1));
+    entriesSelect.mockReturnValue({ data: [{ id: 'real-id' }], error: null });
+
+    act(() => result.current.addLocalPost({
+      id: 'temp-2',
+      user_id: 'u1',
+      nombre: 'Ana',
+      mensaje: 'Otro',
+      fecha: '2026-10-20T12:00:00Z',
+      franja: 'DIA',
+      guest: false,
+      display_id: 'ana',
+      display_name: 'Ana',
+      likes_count: 0,
+      reposts_count: 0,
+      has_objectives: true,
+    }));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1100);
+    });
+
+    expect(inCalls).toHaveBeenCalled();
+    for (const [, ids] of inCalls.mock.calls) {
+      expect((ids as string[]).some((id) => id.startsWith('temp-'))).toBe(false);
+    }
   });
 
   it('realtime entries handlers only read user_id and id from payloads', async () => {

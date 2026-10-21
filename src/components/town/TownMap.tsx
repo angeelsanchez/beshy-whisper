@@ -1,9 +1,10 @@
 'use client';
 
-import { useId, useMemo, useState, type KeyboardEvent, type ReactElement } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactElement } from 'react';
 import {
   BUILDING_SLOTS,
   HABIT_DETAILS,
+  PIECE_SUBDIVISIONS,
   MAILBOX_SPOT,
   ROAD_INDEX,
   TOWN_GRID_SIZE,
@@ -11,9 +12,12 @@ import {
   type BuildingId,
   type GridPoint,
 } from '@/data/town-buildings';
-import type { SceneBuilding, TownScene } from '@/lib/town';
+import { DISTRICT_BY_KIND, type SceneBuilding, type TownScene } from '@/lib/town';
+import { manzanaHouses, pieceLabel, piecePlots, placePieces, storedPiecePhase, type DistrictPieces, type TownPiece } from '@/lib/town-pieces';
 import { BUILDING_DRAWERS, drawEmptyPlot, drawFoundation, drawLockedPlot, drawScaffold, type DrawContext } from '@/components/town/buildings';
 import { drawDetail, drawMailbox, drawTree } from '@/components/town/decor';
+import { drawManzana, drawPiece } from '@/components/town/pieces';
+import { formatTownDate } from '@/components/town/town-api';
 import { FINE, HatchPattern, Sketch, iso, toPoints, toneFill } from '@/components/town/sketch';
 
 export interface TownArrangeMode {
@@ -29,12 +33,28 @@ interface TownMapProps {
   readonly fresh?: ReadonlySet<BuildingId>;
   readonly arrange?: TownArrangeMode | null;
   readonly zoomed?: boolean;
+  /** Piezas por barrio (una por sesión). Las de barrios bloqueados no se dibujan. */
+  readonly pieces?: readonly DistrictPieces[];
+  /** Solo el dueño: tocar una pieza con placa la abre. */
+  readonly onPiece?: (piece: TownPiece) => void;
 }
 
 const N = TOWN_GRID_SIZE;
 const SLAB_DEPTH = 10;
 const VIEW_BOX = '-236 -44 472 290';
-const ZOOMED_WIDTH = '175%';
+/**
+ * Ancho del dibujo. En móvil, por defecto, el pueblo (edificios ±160 y casi todos los árboles,
+ * ±192 de los 472 del viewBox) llena el ancho de la tarjeta: el SVG mide 472/384 ≈ 123 % y se
+ * centra; las puntas del suelo quedan a un desliz. Desde `sm` cabe entero. Acercar sigue al 175 %.
+ * Clases literales para que Tailwind las genere. La tarjeta tiene `p-3`: el dibujo sangra hasta
+ * su borde en móvil (`-mx-3`).
+ */
+const FIT_WIDTH_CLASS = 'w-[123%] max-w-none sm:w-full sm:max-w-full';
+const ZOOMED_WIDTH_CLASS = 'w-[175%] max-w-none';
+const SCROLLER_CLASS = '-mx-3 overflow-x-auto sm:mx-0';
+const PIECE_CELL = 1 / PIECE_SUBDIVISIONS;
+/** La manzana ocupa algo más que una parcela: son varias casas juntas. */
+const MANZANA_SCALE = 1.4;
 const TUFT_OFFSETS: readonly (readonly [number, number])[] = [[0.3, 0.68], [0.72, 0.32]];
 
 function isRoad(r: number, c: number): boolean {
@@ -103,6 +123,60 @@ function drawBuilding(b: SceneBuilding, hatchId: string, highlight: boolean): Re
   return [hit, ...(ring ? [ring] : []), ...s.nodes];
 }
 
+/** `biblioteca:1,escuela:2,…` → colocación (clave estable para memorizar las parcelas). */
+function layoutFromKey(key: string): Record<BuildingId, number> {
+  return Object.fromEntries(key.split(',').map((pair) => {
+    const [id, slot] = pair.split(':');
+    return [id, Number(slot)];
+  })) as Record<BuildingId, number>;
+}
+
+interface PieceObjectsInput {
+  readonly pieces: readonly DistrictPieces[];
+  readonly layout: Readonly<Record<BuildingId, number>>;
+  readonly hatchId: string;
+}
+
+function cellContext(s: Sketch, plot: GridPoint, k: number): { s: Sketch; R: number; C: number; k: number; detail: boolean } {
+  return { s, R: plot.r - k / 2, C: plot.c - k / 2, k, detail: false };
+}
+
+interface PieceObject {
+  readonly key: string;
+  readonly depth: number;
+  readonly nodes: readonly ReactElement[];
+  readonly piece: TownPiece | null;
+  readonly plot: GridPoint;
+}
+
+/** Piezas sueltas y manzanas de cada barrio visible, listas para ordenar por profundidad. */
+function pieceObjects({ pieces, layout, hatchId }: PieceObjectsInput): PieceObject[] {
+  const plots = piecePlots(layout);
+  return pieces.flatMap((district): PieceObject[] => {
+    if (district.lock) return [];
+    const buildingId = DISTRICT_BY_KIND[district.kind].buildingId;
+    const { placed, overflow } = placePieces(district.pieces, plots[buildingId]);
+    const list = placed.map(({ piece, plot }): PieceObject => {
+      const s = new Sketch(hatchId, FINE);
+      drawPiece(cellContext(s, plot, PIECE_CELL), { buildingId, size: piece.size, phase: storedPiecePhase(piece), scaffold: piece.status === 'abandoned' });
+      return { key: `p-${piece.id}`, depth: plot.r + plot.c, nodes: s.nodes, piece, plot };
+    });
+    const houses = manzanaHouses(district.older + overflow);
+    const block = plots[buildingId][0];
+    if (houses > 0 && block) {
+      const s = new Sketch(hatchId, FINE);
+      drawManzana(cellContext(s, block, PIECE_CELL * MANZANA_SCALE), houses);
+      list.push({ key: `m-${district.kind}`, depth: block.r + block.c, nodes: s.nodes, piece: null, plot: block });
+    }
+    return list;
+  });
+}
+
+function pieceDiamond(plot: GridPoint): string {
+  const h = PIECE_CELL / 2;
+  return toPoints([iso(plot.r - h, plot.c - h), iso(plot.r - h, plot.c + h), iso(plot.r + h, plot.c + h), iso(plot.r + h, plot.c - h)]);
+}
+
 function activate(event: KeyboardEvent<SVGGElement>, action: () => void): void {
   if (event.key === 'Enter' || event.key === ' ') {
     event.preventDefault();
@@ -110,9 +184,15 @@ function activate(event: KeyboardEvent<SVGGElement>, action: () => void): void {
   }
 }
 
-export default function TownMap({ scene, label, onSelect, onMailbox, fresh, arrange, zoomed }: TownMapProps): ReactElement {
+export default function TownMap({ scene, label, onSelect, onMailbox, fresh, arrange, zoomed, pieces, onPiece }: TownMapProps): ReactElement {
   const hatchId = `hatch-${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
   const [focused, setFocused] = useState<string | null>(null);
+  const scrollerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const el = scrollerRef.current;
+    if (el) el.scrollLeft = Math.max(0, (el.scrollWidth - el.clientWidth) / 2);
+  }, [zoomed]);
 
   const objects = useMemo<PlacedObject[]>(() => {
     const list: PlacedObject[] = [];
@@ -131,6 +211,38 @@ export default function TownMap({ scene, label, onSelect, onMailbox, fresh, arra
     }
     return list;
   }, [scene.trees, scene.details, hatchId]);
+
+  const layoutKey = scene.buildings.map((b) => `${b.id}:${b.slot}`).join(',');
+  const layout = useMemo(() => layoutFromKey(layoutKey), [layoutKey]);
+  const drawnPieces = useMemo(() => (pieces ? pieceObjects({ pieces, layout, hatchId }) : []), [pieces, layout, hatchId]);
+  const pieceElements: PlacedObject[] = drawnPieces.map((o) => {
+    const piece = o.piece;
+    if (!piece?.hasNote || !onPiece) {
+      return { key: o.key, depth: o.depth, element: <g key={o.key} aria-hidden="true">{o.nodes}</g> };
+    }
+    const action = (): void => onPiece(piece);
+    return {
+      key: o.key,
+      depth: o.depth,
+      element: (
+        <g
+          key={o.key}
+          data-piece={piece.id}
+          role="button"
+          tabIndex={0}
+          aria-label={`${pieceLabel(piece)}, ${formatTownDate(piece.date)}: ver placa`}
+          onClick={action}
+          onKeyDown={(e) => activate(e, action)}
+          onFocus={() => setFocused(o.key)}
+          onBlur={() => setFocused(null)}
+          className="cursor-pointer outline-none"
+        >
+          <polygon points={pieceDiamond(o.plot)} fill="transparent" stroke={focused === o.key ? 'currentColor' : 'none'} strokeWidth={1.5} />
+          {o.nodes}
+        </g>
+      ),
+    };
+  });
 
   const selected = arrange?.selected ?? null;
   const buildingObjects: PlacedObject[] = scene.buildings.map((b) => {
@@ -226,16 +338,15 @@ export default function TownMap({ scene, label, onSelect, onMailbox, fresh, arra
     ];
   })();
 
-  const sorted = [...objects, ...mailbox, ...freeSlots, ...buildingObjects].sort((a, b) => a.depth - b.depth);
+  const sorted = [...objects, ...pieceElements, ...mailbox, ...freeSlots, ...buildingObjects].sort((a, b) => a.depth - b.depth);
 
   return (
-    <div className="overflow-x-auto">
+    <div ref={scrollerRef} className={SCROLLER_CLASS} data-testid="town-map-scroller">
       <svg
         viewBox={VIEW_BOX}
         role="group"
         aria-label={label}
-        className="block h-auto text-ink"
-        style={{ width: zoomed ? ZOOMED_WIDTH : '100%', maxWidth: zoomed ? 'none' : '100%' }}
+        className={`block h-auto text-ink ${zoomed ? ZOOMED_WIDTH_CLASS : FIT_WIDTH_CLASS}`}
       >
         <defs>
           <HatchPattern id={hatchId} />

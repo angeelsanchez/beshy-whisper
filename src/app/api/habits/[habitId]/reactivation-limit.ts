@@ -25,7 +25,7 @@ const ACTION_COPY: Readonly<Record<HabitLimitSource, string>> = {
   link_accept: 'unirte a más hábitos',
 };
 
-async function countActiveHabits(userId: string, excludeHabitId?: string): Promise<number | null> {
+export async function countActiveHabits(userId: string, excludeHabitId?: string): Promise<number | null> {
   const base = supabaseAdmin
     .from('habits')
     .select('id', { count: 'exact', head: true })

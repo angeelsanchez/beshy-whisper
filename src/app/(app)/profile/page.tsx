@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, Suspense } from 'react';
+import { clearWhisperDrafts } from '@/lib/whisper-draft';
 import { useAuthSession } from '@/hooks/useAuthSession';
 import { useRouter } from 'next/navigation';
 import { signOut } from 'next-auth/react';
@@ -30,6 +31,8 @@ import StatsSection from '@/components/StatsSection';
 import PlanStatusCard from '@/components/PlanStatusCard';
 import UserSafetyActions from '@/components/UserSafetyActions';
 import { useBlockedUsers } from '@/hooks/useBlockedUsers';
+import { useFollowRelation } from '@/hooks/useFollowRelation';
+import { MUTUAL_FOLLOW_REQUIRED_MESSAGE } from '@/lib/follow-relation';
 import { useTheme } from '@/context/ThemeContext';
 
 const ProfileEditForm = dynamic(() => import('@/components/ProfileEditForm'), {
@@ -530,7 +533,7 @@ export default function Profile() {
           loaded = isOwn ? await loadOwnProfileEntries() : await loadPublicProfileEntries(userId);
         } catch (entriesError) {
           logger.error('Error fetching user entries', { error: String(entriesError), own: isOwn });
-          setError('Error al cargar los susurros. Por favor, intenta de nuevo más tarde.');
+          setError('Error al cargar los whispers. Por favor, intenta de nuevo más tarde.');
           setLoading(false);
           return;
         }
@@ -606,6 +609,11 @@ export default function Profile() {
   };
 
   const isOwnProfile = session?.user?.id === userId;
+  const { relation, loading: relationLoading } = useFollowRelation(userId, Boolean(session?.user?.id) && !isOwnProfile);
+  // A failed check (null) keeps the DM button: /api/messages/start decides and the button explains a refusal.
+  const showDmButton = !relationLoading && relation?.canMessage !== false;
+  const showMutualHint = !relationLoading && relation?.mutual === false;
+  const showTownLink = !relationLoading && relation?.canVisitTown === true;
   const showCounts = isOwnProfile || SHOW_PUBLIC_COUNTS;
   const displayName = userProfile?.name || (isOwnProfile ? session?.user?.name : 'Usuario');
   const profileStats = [
@@ -650,7 +658,7 @@ export default function Profile() {
   if (loading) {
     return (
       <div className="w-full max-w-[600px] mx-auto px-4 py-8 text-center text-ink bg-canvas">
-        <p className="text-meta text-ink/70">Cargando susurros...</p>
+        <p className="text-meta text-ink/70">Cargando whispers…</p>
       </div>
     );
   }
@@ -708,17 +716,24 @@ export default function Profile() {
         )}
 
         {userProfile && userId && !isOwnProfile && (
-          <div className="flex items-center gap-2 mt-4">
-            <FollowButton targetUserId={userId} />
-            <StartDmButton targetUserId={userId} />
-            <Link
-              href={`/pueblo?visitar=${userId}`}
-              className="rounded-full border border-ink/20 px-3 py-1.5 text-meta transition-opacity active:opacity-60"
-            >
-              Su pueblo
-            </Link>
-            <UserSafetyActions targetUserId={userId} targetName={displayName || 'Usuario'} />
-          </div>
+          <>
+            <div className="flex items-center gap-2 mt-4">
+              <FollowButton targetUserId={userId} />
+              {showDmButton && <StartDmButton targetUserId={userId} />}
+              {showTownLink && (
+                <Link
+                  href={`/pueblo?visitar=${userId}`}
+                  className="rounded-full border border-ink/20 px-3 py-1.5 text-meta transition-opacity active:opacity-60"
+                >
+                  Su pueblo
+                </Link>
+              )}
+              <UserSafetyActions targetUserId={userId} targetName={displayName || 'Usuario'} />
+            </div>
+            {showMutualHint && (
+              <p className="mt-2 max-w-xs text-meta text-ink/70">{MUTUAL_FOLLOW_REQUIRED_MESSAGE}</p>
+            )}
+          </>
         )}
 
         {isOwnProfile && userProfile && (
@@ -732,6 +747,9 @@ export default function Profile() {
             </button>
             <Link href="/invitar" className={textAction}>
               Invitar amigos
+            </Link>
+            <Link href="/ayuda" className={textAction}>
+              Ayuda
             </Link>
             <button
               onClick={() => setIsNotificationsExpanded(prev => !prev)}
@@ -782,7 +800,7 @@ export default function Profile() {
                 Cancelar
               </button>
               <button
-                onClick={() => signOut({ callbackUrl: '/login' })}
+                onClick={() => { clearWhisperDrafts(); void signOut({ callbackUrl: '/login' }); }}
                 className="px-4 py-2 bg-ink text-canvas text-sm font-medium rounded-lg hover:bg-ink-hover transition-colors active:opacity-60"
               >
                 Cerrar sesión
@@ -878,10 +896,10 @@ export default function Profile() {
       {entries.length === 0 ? (
         <div className="py-10 text-center">
           <p>
-            {isOwnProfile ? 'No has publicado susurros aún.' : 'Este usuario no ha publicado susurros aún.'}
+            {isOwnProfile ? 'Aún no has publicado whispers.' : 'Esta persona aún no ha publicado whispers.'}
           </p>
           <p className="text-meta text-ink/70 mt-2">
-            {isOwnProfile ? 'Tus susurros aparecerán aquí cuando los publiques.' : 'Los susurros aparecerán aquí cuando se publiquen.'}
+            {isOwnProfile ? 'Tus whispers aparecerán aquí cuando los publiques.' : 'Los whispers aparecerán aquí cuando se publiquen.'}
           </p>
         </div>
       ) : (

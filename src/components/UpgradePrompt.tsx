@@ -12,6 +12,10 @@ interface UpgradePromptProps {
   readonly onClose: () => void;
   /** Texto del servidor (`error` del 403 `upgradeRequired`). */
   readonly message?: string;
+  /** Titular que dice qué ha pasado (p. ej. un cupo alcanzado) en vez del genérico "Esta función es de Plus/Pro". */
+  readonly title?: string;
+  /** Sustituye a "Ahora no" (p. ej. "Guardar como borrador"); cerrar sigue disponible con la X. */
+  readonly secondaryAction?: { readonly label: string; readonly onClick: () => void };
 }
 
 /**
@@ -20,7 +24,7 @@ interface UpgradePromptProps {
  * `setUpgrade(getUpgradeMessage(await res.json()))` → `<UpgradePrompt open … />`.
  * Dentro de la TWA (política de pagos de Play) solo avisa y se cierra: sin enlace ni texto del servidor.
  */
-export default function UpgradePrompt({ open, onClose, message }: UpgradePromptProps) {
+export default function UpgradePrompt({ open, onClose, message, title, secondaryAction }: UpgradePromptProps) {
   const pricingHref = getPricingHref(useIsTwa());
   const linkRef = useRef<HTMLAnchorElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -54,7 +58,7 @@ export default function UpgradePrompt({ open, onClose, message }: UpgradePromptP
       >
         <div className="flex items-start justify-between gap-4">
           <h2 id="upgrade-prompt-title" className="text-heading font-semibold">
-            {pricingHref ? 'Esta función es de Plus/Pro' : TWA_UPGRADE_MESSAGE}
+            {title ?? (pricingHref ? 'Esta función es de Plus/Pro' : TWA_UPGRADE_MESSAGE)}
           </h2>
           <button
             type="button"
@@ -79,10 +83,10 @@ export default function UpgradePrompt({ open, onClose, message }: UpgradePromptP
           <button
             ref={closeRef}
             type="button"
-            onClick={onClose}
+            onClick={secondaryAction?.onClick ?? onClose}
             className="py-2 text-sm font-medium text-ink underline-offset-4 active:opacity-60"
           >
-            {pricingHref ? 'Ahora no' : 'Cerrar'}
+            {secondaryAction?.label ?? (pricingHref ? 'Ahora no' : 'Cerrar')}
           </button>
         </div>
       </div>

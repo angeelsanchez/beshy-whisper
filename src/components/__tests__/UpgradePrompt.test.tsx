@@ -40,6 +40,29 @@ describe('UpgradePrompt', () => {
   });
 });
 
+describe('UpgradePrompt with a specific title and secondary action', () => {
+  it('uses the given title instead of the generic one', () => {
+    render(<UpgradePrompt open onClose={vi.fn()} title="Has llegado a 3 hábitos activos" message="Tu plan permite 3 hábitos activos." />);
+    expect(screen.getByRole('dialog', { name: 'Has llegado a 3 hábitos activos' })).toBeInTheDocument();
+    expect(screen.queryByText('Esta función es de Plus/Pro')).not.toBeInTheDocument();
+  });
+
+  it('replaces "Ahora no" with the secondary action; the close icon still closes', async () => {
+    const onClose = vi.fn();
+    const onDraft = vi.fn();
+    const user = userEvent.setup();
+    render(<UpgradePrompt open onClose={onClose} secondaryAction={{ label: 'Guardar como borrador', onClick: onDraft }} />);
+
+    expect(screen.queryByRole('button', { name: 'Ahora no' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Guardar como borrador' }));
+    expect(onDraft).toHaveBeenCalledTimes(1);
+    expect(onClose).not.toHaveBeenCalled();
+
+    await user.click(screen.getAllByRole('button', { name: 'Cerrar' })[1]);
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe('UpgradePrompt inside the TWA', () => {
   const enterTwa = (): void => sessionStorage.setItem(TWA_STORAGE_KEY, '1');
 

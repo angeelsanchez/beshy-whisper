@@ -172,7 +172,7 @@ export default function WhisperHabitSelector({
       {expanded && (
         <div className="border-t border-ink/10 pt-3">
           <p className="text-meta mb-2 text-ink/70">
-            Selecciona los hábitos que quieres compartir en tu whisper nocturno
+            Selecciona los hábitos que quieres compartir en tu whisper de la noche
           </p>
           <div className="divide-y divide-ink/10">
             {habits.map(habit => {

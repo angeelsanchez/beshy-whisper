@@ -3,7 +3,11 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 const { mockCheckLockout } = vi.hoisted(() => ({ mockCheckLockout: vi.fn() }));
 
 vi.mock('@/lib/entitlements', () => ({ getEntitlements: vi.fn() }));
-vi.mock('@/lib/supabase-admin', () => ({ supabaseAdmin: { from: vi.fn() } }));
+vi.mock('@/lib/supabase-admin', () => ({
+  supabaseAdmin: {
+    from: () => ({ select: () => ({ eq: () => ({ single: () => Promise.resolve({ data: null, error: null }) }) }) }),
+  },
+}));
 vi.mock('@/lib/auth-lockout', () => ({
   checkLockout: mockCheckLockout,
   recordLoginAttempt: vi.fn(),
